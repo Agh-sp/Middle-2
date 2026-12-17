@@ -351,7 +351,7 @@ Or will you join the underground civilization that awaits the end of war in this
 
 # How to build
 
-*(Main article: [BUILDING.md](BUILDING.md))*
+*(Main article: [BUILDING.md](BUILDING.md); Persian AI-oriented guide: [BUILDING_AI.fa.md](BUILDING_AI.fa.md))*
 
 # Contributing
 
