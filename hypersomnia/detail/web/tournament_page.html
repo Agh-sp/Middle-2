@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tournament - Hypersomnia</title>
+<!--
+	A tournament's live page, served by the tournament's server itself (run_tournament.cpp) - the bracket from
+	/tournament.json, read again every second. The look of hypersomnia.io/tournament (the site's main.css, "Tournament"),
+	with the live score of a match being played in the middle.
+-->
+<style>
+	/*
+		The look of the first hypersomnia.io/tournament: glowing rounded cards, the shimmering WINNER -
+		in hypersomnia.io's amber instead of its purple. Calibri everywhere (Carlito on Linux - the same metrics).
+	*/
+
+	:root {
+		--amber: 255, 176, 64;
+		--amber-text: rgb(255, 226, 184);
+		--gold: 255, 215, 0;
+		--green: 74, 222, 128;
+		--red: 248, 113, 113;
+		--font: Calibri, Carlito, "Segoe UI", system-ui, sans-serif;
+		/* one measure: a round's header is this tall - the rounds' panel's padding and the room between them too */
+		--rhythm: 2.6rem;
+		--rainbow: linear-gradient(90deg, #ffe680, #ffd700, #ffb040, #ff8a3d, #ff5a3d, #ff8a3d, #ffb040, #ffd700, #ffe680);
+	}
+
+	* {
+		box-sizing: border-box;
+	}
+
+	/* the config generator's colors: the page almost black, its bars and boxes a shade lighter */
+	html {
+		background: #030303;
+	}
+
+	/* a column: the footer at the window's bottom also when the page is short */
+	body {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		min-height: 100vh;
+		color: rgba(255, 255, 255, 0.85);
+		font-family: var(--font);
+		background: #030303;
+	}
+
+	/* across the whole page - the rounds' panel too, like the bars above and below it */
+	.tournament-page {
+		flex: 1;
+		width: 100%;
+		padding: 3em 0 0;
+	}
+
+	.tournament-winner-label {
+		background: var(--rainbow);
+		background-size: 200% auto;
+		-webkit-background-clip: text;
+		-webkit-text-fill-color: transparent;
+		background-clip: text;
+		animation: shimmer 4s linear infinite;
+	}
+
+	@keyframes shimmer {
+		to {
+			background-position: 200% center;
+		}
+	}
+
+	/* the name in a bar across the whole page - darker, its edges barely there */
+	/* the cup, then the name - centered together */
+	.title-bar {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6em;
+		padding: 2.1em 1.875em 1.4em;
+		background: #080808;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+	}
+
+	.title-cup {
+		flex: none;
+		width: clamp(1.8rem, 4.4vw, 2.9rem);
+		height: clamp(1.8rem, 4.4vw, 2.9rem);
+	}
+
+	.tournament-name {
+		color: rgb(var(--gold));
+		text-align: center;
+		font-size: clamp(2rem, 5vw, 3.25rem);
+		font-weight: 800;
+		letter-spacing: 0.02em;
+		margin: 0;
+	}
+
+	.tournament-empty {
+		text-align: center;
+		margin: 4em 0;
+		font-size: 1.1rem;
+		color: rgba(255, 255, 255, 0.55);
+		letter-spacing: 0.02em;
+	}
+
+	.tournament-winner {
+		display: flex;
+		justify-content: center;
+		margin: 1em 0 3em;
+	}
+
+	/* the label and the whole team inside the button - its frame drawn by game_button_frame */
+	.winner-button {
+		position: relative;
+		isolation: isolate;
+		/* as wide as a round's box */
+		width: min(100%, 1080px);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6em;
+		padding: 44px 58px 56px 48px;
+	}
+
+	.winner-button-frame {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		z-index: -1;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	.frame-inside {
+		fill: rgba(var(--amber), 0.035);
+		stroke: none;
+	}
+
+	.frame-border,
+	.frame-corners {
+		fill: none;
+		stroke-width: 1;
+		stroke-linecap: square;
+	}
+
+	.frame-border {
+		stroke: rgba(var(--amber), 0.75);
+	}
+
+	.frame-corners {
+		stroke: rgb(var(--amber));
+	}
+
+	.tournament-winner-label {
+		font-size: clamp(2.5rem, 6vw, 4.25rem);
+		font-weight: 800;
+		letter-spacing: 0.22em;
+		margin: 0;
+		filter: drop-shadow(0 0 14px rgba(var(--gold), 0.35));
+	}
+
+	/* the winners centered - their boxes as wide as the longest nickname, the lines aligned left within */
+	.tournament-winner .team-card.won {
+		width: auto;
+		align-items: center;
+		font-size: 2.6rem;
+	}
+
+	/* twice the size - their avatars too */
+	.tournament-winner .avatar-slot,
+	.tournament-winner .avatar {
+		width: 52px;
+		height: 52px;
+	}
+
+	.tournament-winner .team-card.won .players {
+		width: max-content;
+		max-width: 90vw;
+		border-color: transparent;
+		background: none;
+	}
+
+	/* the winners: no boxes - their names in gold, glowing */
+	.tournament-winner .team-card.won .player {
+		padding: 8px 22px;
+		min-height: 64px;
+		gap: 16px;
+		color: rgb(var(--gold));
+	}
+
+	.tournament-winner .nickname {
+		filter: drop-shadow(0 0 10px rgba(var(--gold), 0.35));
+	}
+
+	/* the rounds together in one panel across the page - as dark as the bars, its edges barely there */
+	.bracket-stack {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 100%;
+		padding: var(--rhythm);
+		gap: var(--rhythm);
+	}
+
+	.site-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.6em 2em;
+		padding: 1.8em 2em;
+		background: #080808;
+		border-top: 1px solid rgba(255, 255, 255, 0.07);
+		color: rgba(255, 255, 255, 0.45);
+		font-size: 0.95rem;
+	}
+
+	.site-footer a {
+		color: rgb(255, 176, 64);
+		text-decoration: none;
+	}
+
+	.site-footer a:hover {
+		text-decoration: underline;
+	}
+
+	.footer-logo img {
+		display: block;
+		filter: grayscale(1);
+	}
+
+	/* a round in a box of its own: its arena on the left, its matches on the right */
+	.bracket-round-section {
+		display: grid;
+		/* one width for every round's arena column - the widest miniature's (fit_miniatures) - the ladders line up */
+		grid-template-columns: min(var(--map-column, 240px), 320px, 45vw) 1fr;
+		align-items: center;
+		gap: 24px;
+		/* room for the widest miniature (320px) and the ladder (about 630px) side by side */
+		width: min(100%, 1080px);
+		/* the frame's cut corners clear of the content (game_button_frame) */
+		padding: 30px 42px 44px 36px;
+		margin: 0;
+		position: relative;
+		isolation: isolate;
+	}
+
+	/* a round's frame: the winners' menu button, a shade lighter than the page - as the config generator's tiles */
+	.bracket-round-frame .frame-inside {
+		fill: #080808;
+	}
+
+	.bracket-round-frame .frame-border {
+		stroke: rgba(255, 255, 255, 0.1);
+	}
+
+	.bracket-round-frame .frame-corners {
+		stroke: rgba(255, 255, 255, 0.22);
+	}
+
+	.bracket-round-section.playing .frame-border,
+	.bracket-round-section.playing .frame-corners {
+		stroke: rgba(255, 255, 255, 0.25);
+		stroke-width: 1px;
+		vector-effect: non-scaling-stroke;
+	}
+
+	/* the box's header: the round, then its arena - a thin line under them, so the arena's name has its ground */
+	.bracket-round-head {
+		position: relative;
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		height: var(--rhythm);
+		box-sizing: border-box;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+	}
+
+	.bracket-round-label {
+		position: relative;
+		font-weight: 800;
+		/* in grey, a bit dark - the final's own in its rainbow */
+		color: rgba(255, 255, 255, 0.55);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+		font-size: 1.3rem;
+	}
+
+	/* the semifinals' name in white - the rounds before them stay grey */
+	.bracket-round-section.semifinal .bracket-round-label {
+		color: #fff;
+	}
+
+	.bracket-round-side {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.bracket-round-body {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		/* the matches apart - their teams' boxes close together - so each reads as one */
+		gap: 24px;
+	}
+
+	/* the arena: as big as the round's name, in grey italics */
+	.bracket-round-map {
+		color: rgba(255, 255, 255, 0.45);
+		font-size: 1.3rem;
+		font-style: italic;
+		letter-spacing: 0.02em;
+	}
+
+	/*
+		At its own size (1:1) - taller than the matches beside it if it is; smaller only when wider than 320px
+		(the arena column's most) or on a narrow screen.
+	*/
+
+	.bracket-round-miniature {
+		display: block;
+		max-width: 100%;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		image-rendering: pixelated;
+	}
+
+	/* the score's chip as tall as the teams' */
+	.match-pair {
+		display: flex;
+		flex-direction: row;
+		align-items: stretch;
+		justify-content: center;
+		position: relative;
+		gap: 8px;
+	}
+
+	.match-connector {
+		flex: 0 0 auto;
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		justify-content: center;
+		gap: 10px;
+		width: 130px;
+	}
+
+	.match-score {
+		font-family: var(--font);
+		font-variant-numeric: tabular-nums;
+		font-size: 2rem;
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		/* a played match's score in grey - amber is for what's still on */
+		color: rgba(255, 255, 255, 0.6);
+		background: #0a0909;
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		padding: 4px 0;
+		min-height: 54px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 18px;
+		line-height: 1.2;
+		white-space: pre;
+		width: 100%;
+		text-align: center;
+	}
+
+	/*
+		A score as on a scoreboard: the colon in the middle, each number right next to it - 13:3, never 13: 3
+		nor a leading zero. As tall as fits.
+	*/
+
+	.match-score.scored {
+		flex: 1;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: 0;
+		padding: 0 4px;
+		font-size: 2.6rem;
+		line-height: 1;
+		letter-spacing: 0;
+	}
+
+	.score-number {
+		position: relative;
+		text-align: right;
+	}
+
+	.score-colon + .score-number {
+		text-align: left;
+	}
+
+	/* centered in its half, then back towards the colon (0.19em - 8 px at 13 : 9) */
+	.score-number.centered,
+	.score-colon + .score-number.centered {
+		text-align: center;
+	}
+
+	.score-number.centered {
+		left: 0.19em;
+	}
+
+	.score-colon + .score-number.centered {
+		left: -0.19em;
+	}
+
+	.score-colon {
+		padding: 0 0.3em;
+		font-size: 0.6em;
+		opacity: 0.5;
+	}
+
+	/* a number that just changed: drawn again over it, going up and fading away (pop_scores) */
+	.score-pop {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		color: rgb(var(--amber));
+		-webkit-text-fill-color: rgb(var(--amber));
+	}
+
+	/* why a team goes on alone - in the score's chip, its size */
+	/* WALKOVER, BYE, FORFEIT: as big as fits the chip */
+	.match-score.reason {
+		font-size: 1.35rem;
+		letter-spacing: 0.02em;
+		padding: 4px 2px;
+		color: rgba(255, 255, 255, 0.5);
+		border-color: rgba(255, 255, 255, 0.15);
+	}
+
+	/* a match waiting for its players: where its score will be, a call to come in - the round's time to enter under it */
+	.match-score.join:has(.join-timer) {
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	/* the grace: the whole chip pulses red - the last moment to come */
+	.match-score.join.last-call {
+		color: #ff4d4d;
+		border-color: rgba(255, 77, 77, 0.8);
+		animation: last-call-pulse 1s ease-in-out infinite;
+	}
+
+	.match-score.join.last-call .join-timer {
+		color: #ff8080;
+	}
+
+	/* both teams in, the countdown on: still joinable, pulsing amber */
+	.match-score.join.starting {
+		animation: starting-pulse 1s ease-in-out infinite;
+	}
+
+	@keyframes starting-pulse {
+		0%, 100% { background: rgba(var(--amber), 0.08); box-shadow: 0 0 0 rgba(var(--amber), 0); }
+		50% { background: rgba(var(--amber), 0.26); box-shadow: 0 0 14px rgba(var(--amber), 0.45); }
+	}
+
+	@keyframes last-call-pulse {
+		0%, 100% { background: rgba(255, 60, 60, 0.08); box-shadow: 0 0 0 rgba(255, 60, 60, 0); }
+		50% { background: rgba(255, 60, 60, 0.28); box-shadow: 0 0 14px rgba(255, 60, 60, 0.45); }
+	}
+
+	.match-score.join {
+		font-family: var(--font);
+		font-size: 1.6rem;
+		font-weight: 800;
+		letter-spacing: 0.02em;
+		line-height: 1;
+		white-space: normal;
+		padding: 8px 4px;
+		color: rgb(var(--amber));
+		background: rgba(var(--amber), 0.08);
+		border-color: rgba(var(--amber), 0.55);
+		animation: join-pulse 1.6s ease-in-out infinite;
+	}
+
+	/* the call to come in, pulsing */
+	@keyframes join-pulse {
+		0%, 100% {
+			border-color: rgba(var(--amber), 0.3);
+			background-color: rgba(var(--amber), 0.04);
+			color: rgba(var(--amber), 0.7);
+		}
+
+		50% {
+			border-color: rgba(var(--amber), 1);
+			background-color: rgba(var(--amber), 0.16);
+			color: rgb(var(--amber));
+		}
+	}
+
+	/* the final: framed as every round - its name in gold, bigger, tells it apart */
+	.bracket-round-section.final .bracket-round-label {
+		font-size: 1.7rem;
+		color: rgb(var(--gold));
+	}
+
+	.match-line {
+		display: block;
+		width: 100%;
+		height: 2px;
+		background: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(var(--amber), 0.7), rgba(0, 0, 0, 0));
+	}
+
+	/*
+		A team as the config generator shows one: a box per player, all of one width - the avatars in one column,
+		the nicknames starting in one line; a long nickname cut with "..." (whole on hover), never wider.
+		A team's players in one box - one border around them all, no lines between them; the team's colors on it.
+	*/
+
+	.team-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		width: 240px;
+		font-weight: 700;
+		font-size: 1.2rem;
+		line-height: 1.2;
+		color: var(--amber-text);
+	}
+
+	.team-card .player,
+	.team-card.empty {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 40px;
+		padding: 6px 10px;
+		text-align: left;
+	}
+
+	.team-card .players,
+	.team-card.empty {
+		border: 1px solid rgba(var(--amber), 0.25);
+		background: #120e09;
+	}
+
+	.match-score.live {
+		position: relative;
+		border-color: transparent;
+	}
+
+	.team-card.live .players {
+		border-color: rgba(255, 255, 255, 0.25);
+	}
+
+	.match-score.live .score-number {
+		background: var(--rainbow);
+		background-size: 200% auto;
+		-webkit-background-clip: text;
+		-webkit-text-fill-color: transparent;
+		background-clip: text;
+		animation: shimmer 4s linear infinite;
+	}
+
+	.match-score.live::before {
+		content: '';
+		position: absolute;
+		inset: -1px;
+		padding: 1px;
+		background: var(--rainbow);
+		background-size: 200% auto;
+		animation: shimmer 4s linear infinite;
+		-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+		-webkit-mask-composite: xor;
+		mask-composite: exclude;
+		pointer-events: none;
+	}
+
+	.team-card.empty {
+		justify-content: center;
+		color: rgba(255, 255, 255, 0.35);
+		font-weight: 600;
+	}
+
+	.team-card.won .players {
+		border-color: rgba(var(--green), 0.3);
+		background: #09170d;
+		color: rgb(var(--green));
+	}
+
+	.team-card.lost .players {
+		border-color: rgba(var(--red), 0.25);
+		background: #170909;
+		color: rgba(var(--red), 0.85);
+		text-decoration: line-through;
+		text-decoration-thickness: 2px;
+		text-decoration-color: rgba(var(--red), 0.7);
+	}
+
+	/* where nobody is: the place kept, so the team stays left like every other */
+	.team-card.absent {
+		visibility: hidden;
+	}
+
+	/* who didn't come to a walkover: out, in grey - struck through as a loser */
+	.team-card.out .players {
+		border-color: rgba(255, 255, 255, 0.08);
+		background: #0e0c0a;
+		color: rgba(255, 255, 255, 0.35);
+		text-decoration: line-through;
+		text-decoration-thickness: 2px;
+		text-decoration-color: rgba(255, 255, 255, 0.35);
+	}
+
+	.team-card.bye .players {
+		border-color: rgba(255, 255, 255, 0.08);
+		background: #0e0c0a;
+		color: rgba(255, 255, 255, 0.35);
+		font-weight: 600;
+	}
+
+	.players {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.nickname {
+		min-width: 0;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	/*
+		The avatar's place is kept also without one - a grey figure (Lucide's "user", ISC),
+		the nicknames start in one line. A player's own avatar covers it.
+	*/
+
+	.avatar-slot {
+		flex: none;
+		width: 26px;
+		height: 26px;
+		background: rgba(0, 0, 0, 0.2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgb(120,120,120)' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E") center / 76% no-repeat;
+		/* a thin grey frame - around a player's own avatar too */
+		box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
+	}
+
+	.avatar {
+		display: block;
+		width: 26px;
+		height: 26px;
+		image-rendering: pixelated;
+	}
+
+	/* narrower than both side by side: the miniature over the ladder */
+	@media (max-width: 1120px) {
+		/* the column as narrow as the box - the miniature shrinks to it, never pushes the ladder out */
+		.bracket-round-section {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.bracket-round-section > * {
+			min-width: 0;
+		}
+
+		.bracket-round-side {
+			justify-self: center;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.tournament-page {
+			padding: 1.5em 0 0;
+		}
+
+		.bracket-round-section {
+			grid-template-columns: 1fr;
+			gap: 12px;
+		}
+
+		.bracket-round-miniature {
+			max-height: 160px !important;
+		}
+
+		.match-pair {
+			gap: 4px;
+		}
+
+		:root {
+			--rhythm: 1.8rem;
+		}
+
+		/* sideways only a little - the ladder needs the room */
+		.bracket-stack {
+			padding: var(--rhythm) 0.4em;
+		}
+
+		.bracket-round-section {
+			padding: 26px 14px 38px 18px;
+		}
+
+		.match-score.reason {
+			font-size: 0.85rem;
+		}
+
+		.match-connector {
+			width: 80px;
+			gap: 7px;
+		}
+
+		.match-score {
+			font-size: 1.3rem;
+			min-height: 40px;
+			gap: 10px;
+			padding: 3px 0;
+		}
+
+		.match-score.scored {
+			font-size: 1.6rem;
+			padding: 0 2px;
+		}
+
+		.team-card {
+			width: 118px;
+			font-size: 0.85rem;
+		}
+
+		.tournament-winner .team-card.won {
+			font-size: 1.6rem;
+		}
+
+		/* the frame's room smaller, a long name kept inside it */
+		.winner-button {
+			padding: 30px 30px 36px 26px;
+		}
+
+		.tournament-winner .team-card.won .players {
+			max-width: 100%;
+		}
+
+		.tournament-winner .avatar-slot,
+		.tournament-winner .avatar {
+			width: 36px;
+			height: 36px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*, *::before, *::after {
+			animation: none !important;
+			transition: none !important;
+		}
+	}
+
+	/*
+		Every chip between the teams as tall as a 2v2 team - whatever the state, whatever the team size.
+	*/
+
+	.match-connector .match-score {
+		box-sizing: border-box;
+		height: 82px;
+		min-height: 82px;
+		padding-top: 0;
+		padding-bottom: 0;
+	}
+
+	/* JOIN NOW on one line - the timer under it big */
+	.match-score.join {
+		line-height: 1;
+		white-space: nowrap;
+		font-size: 1.6rem;
+		letter-spacing: 0;
+		/* a little room at the sides, as STARTING has */
+		padding-left: 7px;
+		padding-right: 7px;
+		/* the caps and digits sit high in their lines - optically centered */
+		padding-top: 7px;
+	}
+
+	.match-score.join .join-timer {
+		display: block;
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+		margin-top: 0;
+		line-height: 1;
+		font-size: 2.3rem;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		color: rgba(255, 255, 255, 0.7);
+	}
+
+	@media (max-width: 600px) {
+		.match-score.join {
+			font-size: 0.95rem;
+			padding-left: 4px;
+			padding-right: 4px;
+			padding-top: 5px;
+		}
+
+		.match-score.join .join-timer {
+			font-size: 1.6rem;
+		}
+	}
+
+	/* a team shorter than the chip (1v1): centered against it */
+	.match-pair {
+		align-items: center;
+	}
+
+	/* the groups of a round apart: to join, being played, decided, byes */
+	.group-gap {
+		height: 1px;
+		margin: 0 8%;
+		background: rgba(255, 255, 255, 0.07);
+	}
+</style>
+</head>
+<body>
+<header class="title-bar">
+	<svg class="title-cup" viewBox="0 0 24 24" aria-hidden="true">
+		<defs>
+			<linearGradient id="cup-gold" x1="0" y1="0" x2="1" y2="1">
+				<stop offset="0" stop-color="#ffe680"/>
+				<stop offset="0.5" stop-color="#ffb040"/>
+				<stop offset="1" stop-color="#ff8a3d"/>
+			</linearGradient>
+		</defs>
+		<path fill="url(#cup-gold)" d="M6 2h12v3h3v3a5 5 0 0 1-5 5h-.3A6 6 0 0 1 13 15.9V19h4v3H7v-3h4v-3.1A6 6 0 0 1 8.3 13H8a5 5 0 0 1-5-5V5h3V2zm-1 5v1a3 3 0 0 0 1.4 2.5A6 6 0 0 1 6 9V7H5zm13 0v2c0 .5 0 1-.4 1.5A3 3 0 0 0 19 8V7h-1z"/>
+	</svg>
+	<h1 id="tournament-name" class="tournament-name"></h1>
+</header>
+<main class="tournament-page">
+	<div id="tournament-root"><p class="tournament-empty">Loading the tournament...</p></div>
+</main>
+<footer class="site-footer">
+	<a class="footer-logo" href="https://hypersomnia.io" target="_blank" rel="noopener"><img src="logo.png" srcset="logo.png 1x, logo@2x.png 2x" width="169" height="30" alt="Hypersomnia"></a>
+	<span>Host your own tournament: <a href="https://hypersomnia.io/generator" target="_blank" rel="noopener">hypersomnia.io/generator</a></span>
+	<a href="tournament.json" target="_blank">tournament.json</a>
+</footer>
+<script>
+
+(() => {
+	const root = document.getElementById('tournament-root');
+
+	const el = (tag, cls, text) => {
+		const e = document.createElement(tag);
+
+		if (cls) {
+			e.className = cls;
+		}
+
+		if (text !== undefined) {
+			e.textContent = text;
+		}
+
+		return e;
+	};
+
+	// a figure space - as wide as a digit
+	/*
+		The scores as last drawn, by match - a number that changed pops up once the page is drawn anew.
+	*/
+
+	let last_scores = new Map();
+	let seen_scores = new Map();
+	let pending_pops = [];
+
+	function pop_scores() {
+		pending_pops.forEach(([number, value]) => {
+			const ghost = el('span', 'score-pop', String(value));
+			number.appendChild(ghost);
+
+			const fade = ghost.animate(
+				[
+					{ transform: 'translateY(0)', opacity: 1 },
+					{ transform: 'translateY(-1.1em)', opacity: 0 }
+				],
+				{ duration: 1000, easing: 'ease-out' }
+			);
+
+			fade.onfinish = () => ghost.remove();
+		});
+
+		pending_pops = [];
+		last_scores = seen_scores;
+		seen_scores = new Map();
+	}
+
+	/*
+		A team's players, one per line, each after their avatar - served by this server, by the account;
+		a faint square where a player has none (or hasn't come yet).
+	*/
+
+	function players(team) {
+		const list = el('div', 'players');
+
+		(team || []).forEach(p => {
+			const line = el('div', 'player');
+			const slot = el('span', 'avatar-slot');
+			const avatar = el('img', 'avatar');
+			avatar.alt = '';
+			// none of their own: just its place, a faint square
+			avatar.onerror = () => avatar.remove();
+
+			if (p.account) {
+				avatar.src = `avatar?account=${encodeURIComponent(p.account)}`;
+				slot.appendChild(avatar);
+			}
+			line.appendChild(slot);
+			const nickname = el('span', 'nickname', p.nickname);
+			nickname.title = p.nickname;
+			line.appendChild(nickname);
+			list.appendChild(line);
+		});
+
+		return list;
+	}
+
+	/*
+		The winners on a frame drawn as hypersomnia.io's menu buttons (menu_buttons.js) - the game's own menu buttons:
+		the corners cut top left and bottom right, small inner corners, a faint fill - in amber, three pixels per game pixel.
+		Drawn again whenever the box changes size (the avatars arriving, the window).
+	*/
+
+	const BUTTON_SCALE = 3;
+	const SIDE_L = 8, SIDE_T = 8, SIDE_R = 12, SIDE_B = 12;
+
+	function game_button_frame(box, variant) {
+		const ns = 'http://www.w3.org/2000/svg';
+		const svg = document.createElementNS(ns, 'svg');
+		svg.setAttribute('class', 'winner-button-frame' + (variant ? ' ' + variant : ''));
+		svg.setAttribute('aria-hidden', 'true');
+		svg.setAttribute('shape-rendering', 'crispEdges');
+
+		const path = cls => {
+			const p = document.createElementNS(ns, 'path');
+			p.setAttribute('class', cls);
+			svg.appendChild(p);
+			return p;
+		};
+
+		const inside = path('frame-inside');
+		const border = path('frame-border');
+		const corners = path('frame-corners');
+		box.prepend(svg);
+
+		const draw = () => {
+			// in game pixels: (0, 0, W, H) is the inside rect, coordinates are pixel centers
+			const bw = Math.round(box.offsetWidth / BUTTON_SCALE);
+			const bh = Math.round(box.offsetHeight / BUTTON_SCALE);
+			const W = bw - SIDE_L - SIDE_R, H = bh - SIDE_T - SIDE_B;
+
+			svg.setAttribute('viewBox', `${-SIDE_L} ${-SIDE_T} ${bw} ${bh}`);
+
+			const outline =
+				`M-7.5 -0.5L-0.5 -7.5L${W + 11.5} -7.5L${W + 11.5} ${H + 0.5}` +
+				`L${W + 0.5} ${H + 11.5}L-7.5 ${H + 11.5}Z`
+			;
+
+			inside.setAttribute('d', outline);
+			border.setAttribute('d', outline);
+			corners.setAttribute('d',
+				`M-0.5 -3.5L-3.5 -0.5` +
+				`M${W + 0.5} -3.5L${W + 7.5} -3.5L${W + 7.5} -0.5` +
+				`M${W + 7.5} ${H + 0.5}L${W + 0.5} ${H + 7.5}` +
+				`M-3.5 ${H + 0.5}L-3.5 ${H + 7.5}L-0.5 ${H + 7.5}`
+			);
+		};
+
+		draw();
+
+		if (window.ResizeObserver) {
+			new ResizeObserver(draw).observe(box);
+		}
+	}
+
+	function card(cls, team) {
+		const c = el('div', 'team-card' + (cls ? ' ' + cls : ''));
+		c.appendChild(players(team));
+		return c;
+	}
+
+	function teamCard(team, cls, placeholder) {
+		if (!team || !team.length) {
+			return el('div', 'team-card empty' + (cls ? ' ' + cls : ''), placeholder);
+		}
+
+		return card(cls, team);
+	}
+
+	function connector(m) {
+		const box = el('div', 'match-connector');
+
+		// the two numbers by the colon between them - a number changed since the last time pops up (pop_scores)
+		const score = cls => {
+			const chip = el('span', cls);
+			/*
+				13 : 9 - with a two-digit score on one side, the one-digit one centered in its half instead of
+				pressed to the colon.
+			*/
+
+			const wide = Math.max(m.score_a, m.score_b) >= 10;
+			const number = v => el('span', 'score-number' + (wide && v < 10 ? ' centered' : ''), String(v));
+			const a = number(m.score_a);
+			const b = number(m.score_b);
+			chip.appendChild(a);
+			chip.appendChild(el('span', 'score-colon', ':'));
+			chip.appendChild(b);
+
+			/*
+				Kept by the match's own sides: a decided match shows its winner on the left, so its sides may swap.
+			*/
+
+			const key = m.key || '';
+			const ours = m.swapped ? [m.score_b, m.score_a] : [m.score_a, m.score_b];
+			const before = last_scores.get(key);
+			const [left, right] = m.swapped ? [b, a] : [a, b];
+
+			if (before) {
+				if (before[0] !== ours[0]) {
+					pending_pops.push([left, ours[0]]);
+				}
+
+				if (before[1] !== ours[1]) {
+					pending_pops.push([right, ours[1]]);
+				}
+			}
+
+			seen_scores.set(key, ours);
+			return chip;
+		};
+
+		if ((m.status === 'done' || m.status === 'live') && m.score_a !== undefined) {
+			box.appendChild(score('match-score scored' + (m.status === 'live' ? ' live' : '')));
+		}
+		else if (m.status === 'starting') {
+			box.appendChild(el('span', 'match-score join starting', 'STARTING'));
+		}
+		else if (m.status === 'waiting') {
+			// its players are to come in - the server's name on hover
+			const join = el('span', 'match-score join', 'JOIN NOW');
+			join.title = m.server_name || '';
+
+			if (m.deadline) {
+				const timer = el('span', 'join-timer');
+				timer.dataset.deadline = m.deadline;
+				timer.dataset.grace = m.grace_secs || 0;
+				timer.title = 'A team that doesn\'t show up by then is out';
+				join.appendChild(timer);
+			}
+
+			box.appendChild(join);
+		}
+		else {
+			box.appendChild(el('span', 'match-line'));
+		}
+
+		return box;
+	}
+
+	/*
+		A team that goes on without playing - by a walkover, or a bye: in its place on the left, the reason where
+		the score goes, nobody on the right.
+	*/
+
+	function alonePair(team, reason) {
+		const pair = el('div', 'match-pair');
+		const box = el('div', 'match-connector');
+		box.appendChild(el('span', 'match-score reason', reason));
+
+		pair.appendChild(card('bye', team));
+		pair.appendChild(box);
+		pair.appendChild(el('div', 'team-card absent'));
+		return pair;
+	}
+
+	/*
+		A match nobody came to: both teams out, struck through, FORFEIT where the score goes.
+	*/
+
+	function forfeitPair(m) {
+		const pair = el('div', 'match-pair');
+		const box = el('div', 'match-connector');
+		box.appendChild(el('span', 'match-score reason', 'FORFEIT'));
+
+		pair.appendChild(teamCard(m.team_a, 'lost', '?'));
+		pair.appendChild(box);
+		pair.appendChild(teamCard(m.team_b, 'lost', '?'));
+		return pair;
+	}
+
+	/*
+		As on hypersomnia.io/tournament: a decided match with its winner on the left, the loser struck through
+		on the right, the score between them - a match being played with its live score there.
+	*/
+
+	function matchPair(m) {
+		if (m.status === 'coming') {
+			return null;
+		}
+
+		if (m.status === 'empty') {
+			return forfeitPair(m);
+		}
+
+		/*
+			A walkover: who came won it, in green on the left - who didn't, in grey, struck through on the right.
+			Nobody to name on the other side (an open match): the winner alone.
+		*/
+
+		if (m.status === 'walkover') {
+			const winner = m.winner === 'b' ? m.team_b : m.team_a;
+			const out = m.winner === 'b' ? m.team_a : m.team_b;
+
+			if (!out || !out.length) {
+				return alonePair(winner, 'WALKOVER');
+			}
+
+			const pair = el('div', 'match-pair');
+			const box = el('div', 'match-connector');
+			box.appendChild(el('span', 'match-score reason', 'WALKOVER'));
+
+			pair.appendChild(card('won', winner));
+			pair.appendChild(box);
+			pair.appendChild(card('out', out));
+			return pair;
+		}
+
+		const pair = el('div', 'match-pair');
+		const decided = m.status === 'done';
+		const winnerIsB = decided && m.winner === 'b';
+
+		const left = winnerIsB ? m.team_b : m.team_a;
+		const right = winnerIsB ? m.team_a : m.team_b;
+		const leftScore = winnerIsB ? m.score_b : m.score_a;
+		const rightScore = winnerIsB ? m.score_a : m.score_b;
+
+		const waiting = m.status === 'waiting' ? (m.server_name || 'waiting...') : '?';
+
+		const playing = m.status === 'live' ? 'live' : '';
+
+		pair.appendChild(teamCard(left, decided ? 'won' : playing, waiting));
+		const names = team => (team || []).map(p => p.nickname).join(',');
+		const key = `${names(m.team_a)}|${names(m.team_b)}`;
+		pair.appendChild(connector(Object.assign({}, m, { score_a: leftScore, score_b: rightScore, key, swapped: winnerIsB })));
+		pair.appendChild(teamCard(right, decided ? 'lost' : playing, waiting));
+
+		return pair;
+	}
+
+	function render(t) {
+		root.innerHTML = '';
+
+		document.title = `${t.name || 'My Tournament'} - Hypersomnia`;
+
+		const heading = document.getElementById('tournament-name');
+
+		if (heading) {
+			heading.textContent = t.name || 'My Tournament';
+		}
+
+		const finished = t.state === 'FINISHED';
+
+		if (finished && t.winner_team && t.winner_team.length) {
+			const winner = el('div', 'tournament-winner');
+			const button = el('div', 'winner-button');
+			button.appendChild(el('h2', 'tournament-winner-label', t.winner_team.length > 1 ? 'WINNERS' : 'WINNER'));
+			button.appendChild(card('won', t.winner_team));
+			winner.appendChild(button);
+			root.appendChild(winner);
+			game_button_frame(button);
+		}
+
+		// the rounds played and the one being played - the final first, as they come
+		const played = t.rounds.filter(r => r.state !== 'COMING');
+
+		if (!played.length) {
+			root.appendChild(el('p', 'tournament-empty', 'No matches found.'));
+			return;
+		}
+
+		const stack = el('div', 'bracket-stack');
+
+		played.forEach((r, idx) => {
+
+			/*
+				A round: its arena on the left - the miniature big, served by this server (gone if it has none) -
+				its name and matches on the right. The final (the first of the rounds) framed in gold.
+			*/
+
+			const section = el('div', 'bracket-round-section' + (r === t.rounds[0] ? ' final' : r === t.rounds[1] ? ' semifinal' : '') + (r.state === 'PLAYING' ? ' playing' : ''));
+			const head = el('div', 'bracket-round-head');
+			const side = el('div', 'bracket-round-side');
+			const body = el('div', 'bracket-round-body');
+
+			head.appendChild(el('div', 'bracket-round-label', r.name));
+
+			if (r.map) {
+				head.appendChild(el('div', 'bracket-round-map', r.map));
+
+				const miniature = el('img', 'bracket-round-miniature');
+				miniature.alt = '';
+				miniature.src = `miniature/${encodeURIComponent(r.map.split(' ')[0])}.png`;
+				miniature.onerror = () => miniature.remove();
+				side.appendChild(miniature);
+			}
+
+			section.appendChild(head);
+
+			/*
+				Its matches by what they need: the ones to join on top, then those being played, the decided below.
+			*/
+
+			const order = { waiting: 0, starting: 0, live: 2, done: 3, walkover: 4, empty: 5, coming: 6 };
+			const sorted = r.matches.slice().sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
+
+			let last_group;
+
+			sorted.forEach(m => {
+				// the round's one deadline - the same for each of its matches
+				const pair = matchPair(Object.assign({}, m, { deadline: r.deadline, grace_secs: r.grace_secs }));
+
+				const group = { waiting: 0, starting: 0, live: 1, done: 2, walkover: 2, empty: 2 }[m.status] ?? 3;
+
+				if (last_group !== undefined && group !== last_group) {
+					body.appendChild(el('div', 'group-gap'));
+				}
+
+				last_group = group;
+
+				if (pair) {
+					body.appendChild(pair);
+				}
+			});
+
+			if (last_group !== undefined && (r.byes || []).length) {
+				body.appendChild(el('div', 'group-gap'));
+			}
+
+			(r.byes || []).forEach(b => {
+				body.appendChild(alonePair(b, 'BYE'));
+			});
+
+			section.appendChild(side);
+			section.appendChild(body);
+			stack.appendChild(section);
+			game_button_frame(section, 'bracket-round-frame');
+		});
+
+		root.appendChild(stack);
+		fit_miniatures();
+	}
+
+	/*
+		The arena column as wide as the widest miniature - known once each is loaded.
+	*/
+
+	let map_column = 0;
+
+	function fit_miniatures() {
+		document.querySelectorAll('.bracket-round-miniature').forEach(miniature => {
+			const widen = () => {
+				if (miniature.naturalWidth > map_column) {
+					map_column = miniature.naturalWidth;
+					document.documentElement.style.setProperty('--map-column', `${map_column + 2}px`);
+				}
+			};
+
+			if (miniature.complete) {
+				widen();
+			}
+			else {
+				miniature.addEventListener('load', () => {
+					widen();
+					align_arena_names();
+				});
+			}
+		});
+
+		align_arena_names();
+	}
+
+	/*
+		Each arena's name ends where its miniature ends - right edge over right edge;
+		left in place next to the round's name where they'd meet.
+	*/
+
+	function align_arena_names() {
+		document.querySelectorAll('.bracket-round-section').forEach(section => {
+			const head = section.querySelector('.bracket-round-head');
+			const label = section.querySelector('.bracket-round-label');
+			const name = section.querySelector('.bracket-round-map');
+			const miniature = section.querySelector('.bracket-round-miniature');
+
+			if (!head || !name) {
+				return;
+			}
+
+			name.style.position = '';
+			name.style.right = '';
+
+			if (!miniature || !miniature.complete || !miniature.naturalWidth) {
+				return;
+			}
+
+			const head_box = head.getBoundingClientRect();
+			const right = head_box.right - miniature.getBoundingClientRect().right;
+			const left = head_box.width - right - name.offsetWidth;
+
+			if (left > label.offsetWidth + 14) {
+				name.style.position = 'absolute';
+				name.style.right = `${right}px`;
+			}
+		});
+	}
+
+	window.addEventListener('resize', align_arena_names);
+
+	/*
+		Drawn anew only when something changed - and then every animation is put back on one clock,
+		so the shimmers run on instead of starting over.
+	*/
+
+	let shown = '';
+
+	async function refresh() {
+		try {
+			const res = await fetch('tournament.json', { cache: 'no-store' });
+			const t = JSON.parse(await res.text());
+
+			// the server's time changes every second - compared without it, the page redraws only when the rest does
+			// "now" is up to a second old (cached) and in whole seconds: the largest offset seen is the closest - the timers don't stutter
+			if (t.now) {
+				const offset = t.now - Date.now() / 1000;
+				server_clock_offset = server_clock_offset === null ? offset : Math.max(server_clock_offset, offset);
+				delete t.now;
+			}
+
+			const text = JSON.stringify(t);
+
+			if (text !== shown) {
+				shown = text;
+				render(t);
+				tick_timers();
+
+				if (document.getAnimations) {
+					document.getAnimations().forEach(a => { a.startTime = 0; });
+				}
+
+				pop_scores();
+			}
+		}
+		catch (e) {}
+
+		setTimeout(refresh, 1000);
+	}
+
+	/*
+		The time to enter, counted down every second - the JSON stays the same meanwhile, so nothing else redraws.
+		The advertised minutes first, then the grace as "last call".
+	*/
+
+	const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+	// the server's clock minus the viewer's (tournament.json's now) - a viewer's wrong clock shows the right time
+	let server_clock_offset = null;
+
+	function tick_timers() {
+		document.querySelectorAll('.join-timer').forEach(t => {
+			const left = Math.max(0, Math.floor(Number(t.dataset.deadline) - (Date.now() / 1000 + server_clock_offset)));
+			const before_grace = Math.max(0, left - Number(t.dataset.grace));
+			// after the grace: no timer - the match plays with whoever came, the rest may still join
+			// the grace: the same clock, the chip red (last-call)
+			t.textContent = before_grace > 0 ? clock(before_grace) : left > 0 ? clock(left) : '';
+			t.parentElement.classList.toggle('last-call', before_grace === 0 && left > 0);
+		});
+	}
+
+	setInterval(tick_timers, 1000);
+
+	refresh();
+})();
+</script>
+</body>
+</html>
