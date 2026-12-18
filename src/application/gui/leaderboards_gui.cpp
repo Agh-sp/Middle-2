@@ -50,14 +50,14 @@ static all_leaderboards to_players_list(const augs::http_response& response, std
 	const auto& json = response.body;
 
     if (status == -1) {
-        error_message = "Couldn't connect to the server list host.";
+        error_message = "اتصال به میزبان فهرست سرورها ممکن نشد.";
         return {};
     }
 
     LOG("Leaderboards response status: %x", status);
 
     if (!successful(status)) {
-        const auto couldnt_download = std::string("Couldn't download the leaderboards.\n");
+        const auto couldnt_download = std::string("دریافت جدول امتیازها ممکن نشد.\n");
 
         error_message = couldnt_download + "HTTP response: " + std::to_string(status);
         return {};
@@ -72,7 +72,7 @@ static all_leaderboards to_players_list(const augs::http_response& response, std
 		error_message = err.what();
 	}
 	catch (...) {
-		error_message = "Unknown error during deserialization.";
+		error_message = "هنگام خواندن پاسخ سرور خطای نامشخصی رخ داد.";
 	}
 
 	return all_leaderboards();
@@ -219,7 +219,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 	};
 
 	if (!error_message.empty()) {
-		text_color(typesafe_sprintf("Failed to download leaderboards from:\n%x\n%x", in.provider_url, error_message), red);
+		text_color(typesafe_sprintf("دریافت جدول امتیازها از نشانی زیر ناموفق بود:\n%x\n%x", in.provider_url, error_message), red);
 
 		if (ImGui::Button("تلاش دوباره برای تازه‌سازی")) {
 			request_refresh();
@@ -278,7 +278,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 		text_color(std::string("در حال تازه‌سازی")+loading_dots, yellow);
 	}
 	else {
-		text_color(typesafe_sprintf("خوش آمدی،", in.nickname), rgba(255, 215, 0, 255));
+		text_color("خوش آمدی،", rgba(255, 215, 0, 255));
 	}
 
 	changelog_button();
@@ -382,15 +382,15 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 				rgba(255, 255, 255, 60) * leaderboards_tint
 			});
 
-			text_disabled("(Guest)");
+			text_disabled("(مهمان)");
 
 			if (ImGui::Selectable("برای رقابت در جدول امتیازها وارد شوید.", true)) {
 				wants_sign_in = true;
 			}
 		}
 		else {
-			text("No matches yet!");
-			tooltip_on_hover("Your account gets onto the leaderboards with its first ranked match.");
+			text("هنوز مسابقه‌ای ثبت نشده است!");
+			tooltip_on_hover("حساب شما پس از نخستین مسابقهٔ رتبه‌ای در جدول امتیازها نمایش داده می‌شود.");
 
 			ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
 
@@ -484,7 +484,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 	}
 
 	if (in.sign_in_failed) {
-		text_color(typesafe_sprintf("وارد حساب %x نشده‌اید.", in.provider_label), orange);
+		text_color("ورود به حساب ناموفق بود.", orange);
 		ImGui::SameLine();
 
 		if (ImGui::SmallButton("تلاش دوباره##SignIn")) {

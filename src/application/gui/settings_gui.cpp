@@ -2461,7 +2461,7 @@ void settings_gui_state::perform(
 					const auto found_k = key_or_default(config.app_controls, app_intent_type::TOGGLE_STREAMER_MODE);
 
 					if (found_k == augs::event::keys::key()) {
-						return "(UNASSIGNED)";
+						return "(تعیین‌نشده)";
 					}
 
 					return key_to_string(found_k);
@@ -2469,7 +2469,7 @@ void settings_gui_state::perform(
 
 				auto label = std::string("حالت پخش زنده");
 
-				if (streamer_hotkey != "(UNASSIGNED)") {
+				if (streamer_hotkey != "(تعیین‌نشده)") {
 					label += "(" + streamer_hotkey + ")";
 				}
 
@@ -2971,7 +2971,7 @@ void settings_gui_state::perform(
 							revertable_slider(SCOPE_CFG_NVP(sound_effects), 0.f, 1.f);
 							revertable_slider(SCOPE_CFG_NVP(music), 0.f, 1.f);
 
-							revertable_checkbox("Mute Main menu background", config.audio.mute_main_menu_background);
+							revertable_checkbox("بی‌صداکردن موسیقی پس‌زمینهٔ منو", config.audio.mute_main_menu_background);
 						}
 
 						break;
@@ -2979,55 +2979,55 @@ void settings_gui_state::perform(
 					case audio_settings_pane::SPATIALIZATION: {
 						revertable_enum("Output mode", config.audio.output_mode);
 
-						text("Disable this for speakers!\nFor headphones, HRTF is the best.");
+						text("برای بلندگوها این گزینه را غیرفعال کنید!\nبرای هدفون، HRTF بهترین انتخاب است.");
 
 #if !PLATFORM_WEB
 						{
 							auto scope = scoped_indent(); 
 
-							text(" Device output status:");
+							text(" وضعیت خروجی صدا:");
 							ImGui::SameLine();
 							text_color(audio.get_device().get_output_mode(), gray4);
 						}
 #endif
 
 						ImGui::Separator();
-						text_color("Listener", yellow);
+						text_color("شنونده", yellow);
 						ImGui::Separator();
 
 						{
 							auto& scope_cfg = config.sound;
 
 							revertable_enum_radio("Keep listener position at:", scope_cfg.listener_reference);
-							revertable_checkbox("Make listener face the same direction as character", scope_cfg.set_listener_orientation_to_character_orientation);
+							revertable_checkbox("هم‌جهت‌کردن شنونده با شخصیت", scope_cfg.set_listener_orientation_to_character_orientation);
 						}
 
 						ImGui::Separator();
-						text_color("Sound physics", yellow);
+						text_color("فیزیک صدا", yellow);
 						ImGui::Separator();
 
-						revertable_slider("Speed of sound (m/s)", config.audio.sound_meters_per_second, 50.f, 400.f);
-						revertable_slider("Max object speed for doppler calculation", config.sound.max_speed_for_doppler_calculation, 0.f, 10000.f);
+						revertable_slider("سرعت صوت (متر بر ثانیه)", config.audio.sound_meters_per_second, 50.f, 400.f);
+						revertable_slider("بیشینهٔ سرعت جسم برای محاسبهٔ داپلر", config.sound.max_speed_for_doppler_calculation, 0.f, 10000.f);
 
 						break;
 					}
 					case audio_settings_pane::HRTF: {
 						if (config.audio.output_mode != audio_output_mode::STEREO_HRTF) {
-							text_color("Set the Output mode to HRTF in Spatialization for these to apply.", orange);
+							text_color("برای اعمال این گزینه‌ها، حالت خروجی را در بخش مکان‌مندی صدا روی HRTF بگذارید.", orange);
 						}
 
 						{
 							auto scope = scoped_indent(); 
 
 							const auto stat = audio.get_device().get_hrtf_status();
-							text(" Device HRTF status:");
+							text(" وضعیت HRTF دستگاه:");
 							ImGui::SameLine();
 
 							const auto col = stat.success ? green : red;
 							text_color(stat.message, col);
 #if !PLATFORM_WEB
 							if (stat.success) {
-								text(" Loaded HRTF:");
+								text(" HRTF بارگذاری‌شده:");
 								ImGui::SameLine();
 								text_color(audio.get_device().get_hrtf_name(), gray4);
 							}
@@ -3080,7 +3080,7 @@ void settings_gui_state::perform(
 										preset_selectable(built_in_label, "", false);
 									}
 									else if (stems.empty()) {
-										text_disabled("  (Empty)");
+										text_disabled("  (خالی)");
 									}
 
 									for (const auto& stem : stems) {
@@ -3106,7 +3106,7 @@ void settings_gui_state::perform(
 									auto id = scoped_id("hrtf_preset_revert");
 									ImGui::SameLine();
 
-									if (ImGui::Button("Revert")) {
+									if (ImGui::Button("بازگردانی")) {
 										audio_cfg.hrtf_preset = last_saved_audio.hrtf_preset;
 										audio_cfg.hrtf_preset_is_user = last_saved_audio.hrtf_preset_is_user;
 									}
@@ -3115,11 +3115,11 @@ void settings_gui_state::perform(
 
 							ImGui::EndDisabled();
 
-							if (ImGui::Button("Open user HRTF presets folder")) {
+							if (ImGui::Button("بازکردن پوشهٔ پیش‌تنظیم‌های HRTF کاربر")) {
 								window.reveal_in_explorer(USER_HRTFS_DIR);
 							}
 
-							text_disabled("Every head hears directions differently - try a few presets to find the one\nthat tells you best whether a sound is above, below, left or right.\nUser presets are OpenAL Soft .mhr files.");
+							text_disabled("شنوایی هر فرد در تشخیص جهت صدا متفاوت است؛ چند پیش‌تنظیم را امتحان کنید\nتا بهترین گزینه را برای تشخیص بالا، پایین، چپ و راست بیابید.\nپیش‌تنظیم‌های کاربر فایل‌های .mhr از OpenAL Soft هستند.");
 						}
 #endif
 
@@ -3136,23 +3136,23 @@ void settings_gui_state::perform(
 					}
 					case audio_settings_pane::QUALITY: {
 #if !PLATFORM_WEB
-						text_color("Latency", yellow);
+						text_color("تأخیر", yellow);
 						ImGui::Separator();
 
 						{
 							auto& audio_cfg = config.audio;
 							const auto& device = audio.get_device();
 
-							revertable_slider("Audio period (samples)", audio_cfg.period_size, 64u, 2048u);
+							revertable_slider("بازهٔ صدا (نمونه)", audio_cfg.period_size, 64u, 2048u);
 
-							text_disabled("Lower is more responsive, but too low will crackle when the CPU can't keep up.");
+							text_disabled("مقدار کمتر پاسخ‌گویی را بهتر می‌کند؛ اما اگر بیش از حد کم باشد و پردازنده نرسد، صدا خش‌خش می‌کند.");
 
 							if (const auto latency_ms = device.get_latency_ms(); latency_ms.has_value()) {
-								text_disabled(typesafe_sprintf("Current output latency: %2f ms", *latency_ms));
+								text_disabled(typesafe_sprintf("تأخیر فعلی خروجی: %2f میلی‌ثانیه", *latency_ms));
 							}
 
 							if (audio_cfg.period_size != device.get_period_size_at_launch()) {
-								text_color("Restart the game to apply the new period.", orange);
+								text_color("برای اعمال بازهٔ جدید، بازی را دوباره اجرا کنید.", orange);
 							}
 						}
 
@@ -3160,7 +3160,7 @@ void settings_gui_state::perform(
 
 						ImGui::Separator();
 #endif
-						text_color("Sound quality", yellow);
+						text_color("کیفیت صدا", yellow);
 						ImGui::Separator();
 
 						{
@@ -3174,16 +3174,16 @@ void settings_gui_state::perform(
 							if (scope_cfg.processing_frequency == sound_processing_frequency::PERIODIC) {
 								auto indent = scoped_indent();
 
-								revertable_slider("Hz", scope_cfg.custom_processing_frequency, 1, 60);
+								revertable_slider("هرتز", scope_cfg.custom_processing_frequency, 1, 60);
 							}
 
 							revertable_slider(SCOPE_CFG_NVP(max_simultaneous_bullet_trace_sounds), 0, 20);
 							revertable_slider(SCOPE_CFG_NVP(max_short_sounds), 0, static_cast<int>(SOUNDS_SOURCES_IN_POOL));
 
 							if (auto shell_sounds_node = scoped_tree_node("Shell sounds")) {
-								revertable_slider("Gain", scope_cfg.shell_sounds_gain, 0.f, 1.f);
-								revertable_slider("Max floor hits per gun", scope_cfg.max_shell_sounds_per_gun, 0, 7);
-								revertable_slider("Max rolls per gun", scope_cfg.max_shell_roll_sounds_per_gun, 0, 7);
+								revertable_slider("بهره", scope_cfg.shell_sounds_gain, 0.f, 1.f);
+								revertable_slider("بیشینهٔ برخورد پوکه با زمین برای هر سلاح", scope_cfg.max_shell_sounds_per_gun, 0, 7);
+								revertable_slider("بیشینهٔ غلتیدن پوکه برای هر سلاح", scope_cfg.max_shell_roll_sounds_per_gun, 0, 7);
 							}
 
 #if 0
@@ -3217,16 +3217,16 @@ void settings_gui_state::perform(
 							auto& separate_axes = *separate_sensitivity_axes;
 
 							if (separate_axes) {
-								revertable_slider("Horizontal sensitivity", scope_cfg.crosshair_sensitivity.x, 0.1f, 5.0f, "%.3f");
-								revertable_slider("Vertical sensitivity", scope_cfg.crosshair_sensitivity.y, 0.1f, 5.0f, "%.3f");
+								revertable_slider("حساسیت افقی", scope_cfg.crosshair_sensitivity.x, 0.1f, 5.0f, "%.3f");
+								revertable_slider("حساسیت عمودی", scope_cfg.crosshair_sensitivity.y, 0.1f, 5.0f, "%.3f");
 							}
 							else {
-								if (revertable_slider("Mouse sensitivity", scope_cfg.crosshair_sensitivity.x, 0.1f, 5.0f, "%.3f")) {
+								if (revertable_slider("حساسیت ماوس", scope_cfg.crosshair_sensitivity.x, 0.1f, 5.0f, "%.3f")) {
 									scope_cfg.crosshair_sensitivity.y = scope_cfg.crosshair_sensitivity.x;
 								}
 							}
 
-							if (checkbox("Separate sensitivity x & y", separate_axes)) {
+							if (checkbox("تنظیم جداگانهٔ حساسیت افقی و عمودی", separate_axes)) {
 								if (separate_axes == false) {
 									scope_cfg.crosshair_sensitivity.y = scope_cfg.crosshair_sensitivity.x;
 								}
@@ -3341,10 +3341,10 @@ void settings_gui_state::perform(
 
 									const auto label = [&]() -> std::string {
 										if (captured) {
-											return "Press a key, ESC to abort, Enter to clear...";
+											return "کلیدی را فشار دهید؛ ESC برای لغو، Enter برای پاک‌کردن...";
 										}
 
-										return key ? key_to_string(*key) : "(Unassigned)";
+										return key ? key_to_string(*key) : "(تعیین‌نشده)";
 									}();
 
 									const auto captured_bg_col = rgba(255, 20, 0, 80);
@@ -3395,14 +3395,14 @@ void settings_gui_state::perform(
 											const auto current_action_str = format_enum(a);
 
 											const auto description = typesafe_sprintf(
-												"\"%x\" is already assigned to \"%x\"!\n\nPress \"Reassign\" to clear \"%x\" from \"%x\"\nand assign \"%x\" to \"%x\".\n\n",
+												"کلید \"%x\" از قبل به \"%x\" اختصاص دارد!\n\nبرای پاک‌کردن آن از \"%x\" و اختصاصش به \"%x\"،\nگزینهٔ \"تغییر تخصیص\" را بزنید.\n\n",
 												key_name, *found, key_name, *found, key_name, current_action_str
 											);
 
 											reassignment_request = hijacking;
 
 											already_bound_popup = simple_popup {
-												"Failed",
+												"ناموفق",
 												description,
 												""
 											};
@@ -3469,25 +3469,25 @@ void settings_gui_state::perform(
 							case keybindings_settings_pane::COMBAT: {
 								map_i = 0;
 								control_i = 0;
-								do_bindings_map("Combat controls", config.game_controls);
+								do_bindings_map("کنترل‌های مبارزه", config.game_controls);
 								break;
 							}
 							case keybindings_settings_pane::GUI: {
 								map_i = 1;
 								control_i = 1000;
-								do_bindings_map("GUI controls", config.general_gui_controls);
+								do_bindings_map("کنترل‌های رابط کاربری", config.general_gui_controls);
 								break;
 							}
 							case keybindings_settings_pane::INVENTORY: {
 								map_i = 2;
 								control_i = 2000;
-								do_bindings_map("Inventory controls", config.inventory_gui_controls);
+								do_bindings_map("کنترل‌های کوله‌پشتی", config.inventory_gui_controls);
 								break;
 							}
 							case keybindings_settings_pane::APPLICATION: {
 								map_i = 3;
 								control_i = 3000;
-								do_bindings_map("General application controls", config.app_controls);
+								do_bindings_map("کنترل‌های عمومی برنامه", config.app_controls);
 								break;
 							}
 							default: {
@@ -3501,7 +3501,7 @@ void settings_gui_state::perform(
 
 						text_disabled("\n");
 
-						if (ImGui::Button("Restore all keybindings from factory defaults")) {
+						if (ImGui::Button("بازگردانی همهٔ کلیدهای میانبر به پیش‌فرض کارخانه")) {
 							config.app_controls = canon_config.app_controls;
 							config.game_controls = canon_config.game_controls;
 							config.general_gui_controls = canon_config.general_gui_controls;
@@ -3515,7 +3515,7 @@ void settings_gui_state::perform(
 							auto& scope_cfg = config.input;
 
 							revertable_checkbox(SCOPE_CFG_NVP(auto_zoom_out_near_screen_edges));
-							tooltip_on_hover("If on, camera will zoom out on its own\nwhen you move the crosshair beyond the screen.\n\nIf disabled, remember to setup\n\"Toggle camera zoom\" in Keybindings.");
+							tooltip_on_hover("اگر فعال باشد، با بردن نشانه‌گیر به بیرون صفحه، دوربین خودکار کوچک‌نمایی می‌کند.\n\nاگر غیرفعال است، گزینهٔ \"تغییر بزرگ‌نمایی دوربین\" را در کلیدهای میانبر تنظیم کنید.");
 						}
 
 						auto& scope_cfg = config.camera;
@@ -3547,7 +3547,7 @@ void settings_gui_state::perform(
 							auto& scope_cfg = config.input.character;
 
 							revertable_checkbox(SCOPE_CFG_NVP(pickup_swaps_wielded_firearm));
-							tooltip_on_hover("When picking up a firearm over the limit:\nON - swap it for the firearm in hands (with none in hands, the one hidden the longest ago),\nOFF - swap it for the firearm on top of the back, keeping what you hold.");
+							tooltip_on_hover("هنگام برداشتن سلاحی بیش از حد مجاز:\nروشن: آن را با سلاح دست عوض کنید (اگر دستی نیست، با سلاحی که بیشترین زمان پنهان بوده).\nخاموش: آن را با سلاح بالای کوله‌پشتی عوض کنید و سلاح دست را نگه دارید.");
 						}
 
 						{
@@ -3587,12 +3587,12 @@ void settings_gui_state::perform(
 
 				switch (active_interface_pane) {
 					case interface_settings_pane::LAYOUT: {
-						revertable_slider("UI scale", config.ui_scale, 1.0f, 4.0f);
+						revertable_slider("مقیاس رابط کاربری", config.ui_scale, 1.0f, 4.0f);
 						config.ui_scale = std::clamp(config.ui_scale, 1.0f, 4.0f);
 
 						{
 							auto& scope_cfg = config.arena_mode_gui;
-							revertable_checkbox("Show contextual tips", scope_cfg.context_tip_settings.is_enabled);
+							revertable_checkbox("نمایش راهنمای زمینه‌ای", scope_cfg.context_tip_settings.is_enabled);
 
 #if 0
 							if (scope_cfg.context_tip_settings.is_enabled) {
@@ -3607,30 +3607,30 @@ void settings_gui_state::perform(
 #endif
 						}
 
-						revertable_enum("Minimap position", config.drawing.minimap.position);
-						revertable_enum("Knockout indicators position", config.arena_mode_gui.knockout_indicators_position);
+						revertable_enum("موقعیت نقشهٔ کوچک", config.drawing.minimap.position);
+						revertable_enum("موقعیت نشانگرهای ناک‌اوت", config.arena_mode_gui.knockout_indicators_position);
 
 						break;
 					}
 					case interface_settings_pane::HUD: {
 						auto& scope_cfg = config.drawing;
 
-						revertable_checkbox("Cinematic mode", config.drawing.cinematic_mode);
+						revertable_checkbox("حالت سینمایی", config.drawing.cinematic_mode);
 
 						if (config.drawing.cinematic_mode) {
-							text_disabled("(hides the HUD regardless of the settings below)");
+							text_disabled("(نمایشگر بازی را مستقل از گزینه‌های زیر پنهان می‌کند)");
 						}
 
 						ImGui::Separator();
 
-						revertable_color_edit("Enemy color", config.drawing.enemy_color);
-						revertable_color_edit("Friendly color", config.drawing.friendly_color);
-						revertable_color_edit("Flashbang color", config.drawing.flashbang_color, ImGuiColorEditFlags_NoAlpha);
-						tooltip_on_hover("Color the screen turns when you are blinded by a flashbang.");
+						revertable_color_edit("رنگ دشمن", config.drawing.enemy_color);
+						revertable_color_edit("رنگ هم‌تیمی", config.drawing.friendly_color);
+						revertable_color_edit("رنگ نارنجک نوری", config.drawing.flashbang_color, ImGuiColorEditFlags_NoAlpha);
+						tooltip_on_hover("رنگ صفحه هنگام کورشدن با نارنجک نوری.");
 
-						revertable_checkbox("Colorize enemies", config.drawing.colorize_enemies);
-						revertable_checkbox("Colorize teammates", config.drawing.colorize_teammates);
-						revertable_checkbox("Colorize yourself", config.drawing.colorize_yourself);
+						revertable_checkbox("رنگی‌کردن دشمنان", config.drawing.colorize_enemies);
+						revertable_checkbox("رنگی‌کردن هم‌تیمی‌ها", config.drawing.colorize_teammates);
+						revertable_checkbox("رنگی‌کردن شخصیت خود", config.drawing.colorize_yourself);
 
 						/*
 							Clamped also after the slider - Ctrl+click would let any number be typed in.
@@ -3643,65 +3643,65 @@ void settings_gui_state::perform(
 						};
 
 						if (config.drawing.colorize_enemies) {
-							border_width_slider("Enemy border width", config.drawing.enemy_border_width);
+							border_width_slider("ضخامت حاشیهٔ دشمن", config.drawing.enemy_border_width);
 						}
 
 						if (config.drawing.colorize_teammates || config.drawing.colorize_yourself) {
-							border_width_slider("Teammate border width", config.drawing.teammate_border_width);
+							border_width_slider("ضخامت حاشیهٔ هم‌تیمی", config.drawing.teammate_border_width);
 						}
 
-						revertable_slider("Enemy darkening", config.drawing.enemy_darkening, 0.0f, 0.8f, "%.2f");
-						revertable_slider("Teammate darkening", config.drawing.teammate_darkening, 0.0f, 0.8f, "%.2f");
+						revertable_slider("تیرگی دشمن", config.drawing.enemy_darkening, 0.0f, 0.8f, "%.2f");
+						revertable_slider("تیرگی هم‌تیمی", config.drawing.teammate_darkening, 0.0f, 0.8f, "%.2f");
 
-						revertable_enum("Teammates behind walls", config.drawing.teammates_behind_walls);
-						revertable_checkbox("Draw enemy silhouettes in Spectator", config.drawing.draw_enemy_silhouettes_in_spectator);
+						revertable_enum("هم‌تیمی‌ها پشت دیوار", config.drawing.teammates_behind_walls);
+						revertable_checkbox("نمایش سایهٔ دشمنان برای تماشاگر", config.drawing.draw_enemy_silhouettes_in_spectator);
 
-						revertable_enum("Teammate HUD mode", config.drawing.teammate_hud_mode);
+						revertable_enum("حالت نمایش هم‌تیمی‌ها", config.drawing.teammate_hud_mode);
 
 						if (config.drawing.teammate_hud_mode == teammate_hud_type::MINIMAL) {
 							auto indent = scoped_indent();
-							revertable_enum("Teammate nickname position", config.drawing.teammate_nickname_position);
-							revertable_slider("Teammate nickname offset", config.drawing.teammate_nickname_offset, -30, 30);
+							revertable_enum("موقعیت نام هم‌تیمی", config.drawing.teammate_nickname_position);
+							revertable_slider("فاصلهٔ نام هم‌تیمی", config.drawing.teammate_nickname_offset, -30, 30);
 						}
 
-						revertable_slider("Small health bar offset", config.drawing.small_health_bar_offset, -30, 30);
-						text_disabled("(for both enemies and teammates)");
+						revertable_slider("فاصلهٔ نوار سلامتی کوچک", config.drawing.small_health_bar_offset, -30, 30);
+						text_disabled("(برای دشمنان و هم‌تیمی‌ها)");
 
 						ImGui::Separator();
 
 						revertable_checkbox(SCOPE_CFG_NVP(draw_inventory));
 						revertable_checkbox(SCOPE_CFG_NVP(draw_hotbar));
 
-						revertable_checkbox("Draw Health bar and ammo bar", config.drawing.draw_hp_bar);
-						revertable_checkbox("Draw Personal Electricity bar", config.drawing.draw_pe_bar);
-						revertable_checkbox("Draw Consciousness bar", config.drawing.draw_cp_bar);
-						revertable_slider("Raise money and health bars", config.drawing.right_bottom_bars_raise, 0, 800);
-						text_disabled("(in pixels, e.g. to make room for a facecam)");
-						revertable_checkbox("Draw character status", config.drawing.draw_character_status);
-						revertable_checkbox("Draw remaining ammo", config.drawing.draw_remaining_ammo);
-						revertable_checkbox("Draw damage indicators", config.drawing.draw_damage_indicators);
+						revertable_checkbox("نمایش نوار سلامتی و مهمات", config.drawing.draw_hp_bar);
+						revertable_checkbox("نمایش نوار انرژی شخصی", config.drawing.draw_pe_bar);
+						revertable_checkbox("نمایش نوار هوشیاری", config.drawing.draw_cp_bar);
+						revertable_slider("بالابردن نوار پول و سلامتی", config.drawing.right_bottom_bars_raise, 0, 800);
+						text_disabled("(برحسب پیکسل؛ مثلاً برای بازکردن جا برای دوربین چهره)");
+						revertable_checkbox("نمایش وضعیت شخصیت", config.drawing.draw_character_status);
+						revertable_checkbox("نمایش مهمات باقی‌مانده", config.drawing.draw_remaining_ammo);
+						revertable_checkbox("نمایش نشانگرهای آسیب", config.drawing.draw_damage_indicators);
 
 						revertable_checkbox(SCOPE_CFG_NVP(draw_crosshairs));
 						revertable_checkbox(SCOPE_CFG_NVP(draw_nicknames));
 						revertable_checkbox(SCOPE_CFG_NVP(draw_health_numbers));
 						revertable_checkbox(SCOPE_CFG_NVP(draw_small_health_bars));
 
-						revertable_checkbox("Draw teammate indicators", config.drawing.draw_teammate_indicators.is_enabled);
+						revertable_checkbox("نمایش نشانگرهای هم‌تیمی", config.drawing.draw_teammate_indicators.is_enabled);
 
 						if (config.drawing.draw_teammate_indicators.is_enabled) {
 							auto indent = scoped_indent();
 							revertable_slider("Alpha##colors", config.drawing.draw_teammate_indicators.value, 0.f, 1.f);
 						}
 
-						revertable_checkbox("Draw tactical indicators", config.drawing.draw_tactical_indicators.is_enabled);
-						text_disabled("(for example, the dropped bomb's location)");
+						revertable_checkbox("نمایش نشانگرهای تاکتیکی", config.drawing.draw_tactical_indicators.is_enabled);
+						text_disabled("(برای نمونه، محل بمبِ رهاشده)");
 
 						if (config.drawing.draw_tactical_indicators.is_enabled) {
 							auto indent = scoped_indent();
 							revertable_slider("Alpha##colors2", config.drawing.draw_tactical_indicators.value, 0.f, 1.f);
 						}
 
-						revertable_checkbox("Draw danger indicators", config.drawing.draw_danger_indicators.is_enabled);
+						revertable_checkbox("نمایش نشانگرهای خطر", config.drawing.draw_danger_indicators.is_enabled);
 
 						if (config.drawing.draw_danger_indicators.is_enabled) {
 							auto indent = scoped_indent();
@@ -3725,31 +3725,31 @@ void settings_gui_state::perform(
 							revertable_slider(SCOPE_CFG_NVP(fade_death_indicator_for_seconds), 0.f, 20.f);
 						}
 
-						revertable_checkbox("Draw callout indicators", config.drawing.draw_callout_indicators.is_enabled);
-						revertable_checkbox("Draw current character callout", config.drawing.print_current_character_callout);
+						revertable_checkbox("نمایش نشانگرهای فراخوان", config.drawing.draw_callout_indicators.is_enabled);
+						revertable_checkbox("نمایش فراخوان شخصیت فعلی", config.drawing.print_current_character_callout);
 
 						if (config.drawing.draw_callout_indicators.is_enabled) {
 							auto indent = scoped_indent();
 							revertable_slider("Alpha##callouts", config.drawing.draw_callout_indicators.value, 0.f, 1.f);
 						}
 
-						revertable_checkbox("Draw area markers", config.drawing.draw_area_markers.is_enabled);
+						revertable_checkbox("نمایش نشانگرهای ناحیه", config.drawing.draw_area_markers.is_enabled);
 
 						if (config.drawing.draw_area_markers.is_enabled) {
 							auto indent = scoped_indent();
 							revertable_slider("Alpha##markers", config.drawing.draw_area_markers.value, 0.f, 1.f);
 						}
 
-						if (auto tutorial_bar_node = scoped_tree_node("Tutorial progress bar")) {
-							revertable_checkbox("Show value", config.drawing.draw_value_on_aura_bar);
+						if (auto tutorial_bar_node = scoped_tree_node("نوار پیشرفت آموزش")) {
+							revertable_checkbox("نمایش مقدار", config.drawing.draw_value_on_aura_bar);
 
 							if (config.drawing.draw_value_on_aura_bar) {
 								auto indent = scoped_indent();
 
-								revertable_checkbox("As percentage", config.drawing.aura_bar_value_as_percent);
+								revertable_checkbox("به‌صورت درصد", config.drawing.aura_bar_value_as_percent);
 
 								if (config.drawing.aura_bar_value_as_percent) {
-									revertable_slider("Decimal places", config.drawing.aura_bar_percent_decimal_places, 0, 3);
+									revertable_slider("رقم‌های اعشار", config.drawing.aura_bar_percent_decimal_places, 0, 3);
 								}
 							}
 						}
@@ -3759,7 +3759,7 @@ void settings_gui_state::perform(
 #if 0
 						{
 							auto& scope_cfg = config;
-							revertable_checkbox("Show HUD messages", scope_cfg.hud_messages.is_enabled);
+							revertable_checkbox("نمایش پیام‌های رابط بازی", scope_cfg.hud_messages.is_enabled);
 
 							if (scope_cfg.hud_messages.is_enabled) {
 								auto& scope_cfg = config.hud_messages.value;
@@ -3879,13 +3879,13 @@ void settings_gui_state::perform(
 							const auto found_k = key_or_default(config.general_gui_controls, general_gui_intent_type::TOGGLE_WEAPON_LASER);
 
 							if (found_k == augs::event::keys::key()) {
-								return "(UNASSIGNED)";
+								return "(تعیین‌نشده)";
 							}
 
 							return key_to_string(found_k);
 						}();
 
-						text_disabled(typesafe_sprintf("Toggle the laser in game with %x.", laser_hotkey));
+						text_disabled(typesafe_sprintf("لیزر را در بازی با %x روشن یا خاموش کنید.", laser_hotkey));
 
 						auto trajectory_options = [&](const auto label, bool& drawn, throw_trajectory_mode& mode) {
 							revertable_checkbox(label, drawn);
@@ -3897,8 +3897,8 @@ void settings_gui_state::perform(
 							}
 						};
 
-						trajectory_options("Grenade trajectory", scope_cfg.draw_grenade_trajectories, scope_cfg.grenade_trajectory_mode);
-						trajectory_options("Melee weapon trajectory", scope_cfg.draw_melee_trajectories, scope_cfg.melee_trajectory_mode);
+						trajectory_options("مسیر پرتاب نارنجک", scope_cfg.draw_grenade_trajectories, scope_cfg.grenade_trajectory_mode);
+						trajectory_options("مسیر پرتاب سلاح سرد", scope_cfg.draw_melee_trajectories, scope_cfg.melee_trajectory_mode);
 
 						const bool any_trajectories = scope_cfg.draw_grenade_trajectories || scope_cfg.draw_melee_trajectories;
 
@@ -3911,25 +3911,25 @@ void settings_gui_state::perform(
 							ImGui::Separator();
 
 							if (scope_cfg.draw_grenade_trajectories) {
-								revertable_checkbox("Show trajectories right before a throw, even with the laser off (grenades)", scope_cfg.draw_grenade_trajectory_when_throwing);
-								tooltip_on_hover("Of an armed grenade.");
+								revertable_checkbox("نمایش مسیر پیش از پرتاب نارنجک، حتی با لیزر خاموش", scope_cfg.draw_grenade_trajectory_when_throwing);
+								tooltip_on_hover("برای نارنجک آمادهٔ پرتاب.");
 							}
 
 							if (scope_cfg.draw_melee_trajectories) {
-								revertable_checkbox("Show trajectories right before a throw, even with the laser off (melee)", scope_cfg.draw_melee_trajectory_when_throwing);
-								tooltip_on_hover("Of a melee weapon about to be thrown.");
+								revertable_checkbox("نمایش مسیر پیش از پرتاب سلاح سرد، حتی با لیزر خاموش", scope_cfg.draw_melee_trajectory_when_throwing);
+								tooltip_on_hover("برای سلاح سردی که قرار است پرتاب شود.");
 							}
 
 							if (any_silhouettes) {
-								revertable_checkbox("Keep silhouettes when throwing with a gun in the other hand", scope_cfg.draw_throw_trajectories_during_side_throws);
+								revertable_checkbox("هنگام پرتاب با سلاح در دست دیگر، سایه‌ها حفظ شوند", scope_cfg.draw_throw_trajectories_during_side_throws);
 								tooltip_on_hover("Otherwise the trajectory is drawn as a laser for that short moment,\nin place of the laser of the gun.");
 
-								revertable_slider("Silhouette alpha", scope_cfg.throw_trajectory_alpha, 0.f, 1.f);
-								revertable_slider("Silhouette gap", scope_cfg.throw_trajectory_gap, 0.f, 5.f);
+								revertable_slider("شفافیت سایه", scope_cfg.throw_trajectory_alpha, 0.f, 1.f);
+								revertable_slider("فاصلهٔ سایه‌ها", scope_cfg.throw_trajectory_gap, 0.f, 5.f);
 								tooltip_on_hover("Between the silhouettes, in their radii.");
 							}
 
-							revertable_slider("Landing silhouette alpha", scope_cfg.throw_trajectory_end_alpha, 0.f, 1.f);
+							revertable_slider("شفافیت سایهٔ محل فرود", scope_cfg.throw_trajectory_end_alpha, 0.f, 1.f);
 						}
 
 						ImGui::Separator();
@@ -3937,11 +3937,11 @@ void settings_gui_state::perform(
 						{
 							auto& scope_cfg = config.drawing.minimap;
 
-							revertable_checkbox("Draw lasers on the minimap", scope_cfg.draw_lasers);
+							revertable_checkbox("نمایش لیزرها روی نقشهٔ کوچک", scope_cfg.draw_lasers);
 
 							if (scope_cfg.draw_lasers) {
 								auto indent = scoped_indent();
-								revertable_checkbox("Animate their dashes", scope_cfg.animate_laser_dashes);
+								revertable_checkbox("متحرک‌کردن خط‌چین‌ها", scope_cfg.animate_laser_dashes);
 							}
 						}
 
@@ -3950,19 +3950,19 @@ void settings_gui_state::perform(
 					case interface_settings_pane::FOG_OF_WAR: {
 						auto& scope_cfg = config.drawing.fog_of_war_appearance;
 
-						revertable_color_edit("Field of view overlay color", scope_cfg.overlay_color);
+						revertable_color_edit("رنگ پوشش میدان دید", scope_cfg.overlay_color);
 
-						text("Overlay color on:");
+						text("نمایش رنگ پوشش روی:");
 
 						{
 							auto indent = scoped_indent();
 
 							auto& f = scope_cfg.overlay_color_on_visible;
-							if (ImGui::RadioButton("Visible area", f)) {
+							if (ImGui::RadioButton("ناحیهٔ قابل‌دید", f)) {
 								f = true;
 							}
 
-							if (ImGui::RadioButton("The occlusion fog", !f)) {
+							if (ImGui::RadioButton("مهِ پوشاننده", !f)) {
 								f = false;
 							}
 							text("\n");
@@ -3985,7 +3985,7 @@ void settings_gui_state::perform(
 						break;
 					}
 					case interface_settings_pane::HUD_SKIN: {
-						if (auto node = scoped_tree_node("Scoreboard")) {
+						if (auto node = scoped_tree_node("جدول امتیازها")) {
 							auto scope = scoped_indent();
 							auto& scope_cfg = config.arena_mode_gui.scoreboard_settings;
 
@@ -4010,7 +4010,7 @@ void settings_gui_state::perform(
 							revertable_checkbox(SCOPE_CFG_NVP(dark_color_overlay_under_score));
 						}
 
-						if (auto node = scoped_tree_node("Buy menu")) {
+						if (auto node = scoped_tree_node("فهرست خرید")) {
 							auto scope = scoped_indent();
 							auto& scope_cfg = config.arena_mode_gui.buy_menu_settings;
 
@@ -4030,7 +4030,7 @@ void settings_gui_state::perform(
 
 						auto& scope_cfg = config.arena_mode_gui;
 
-						if (auto node = scoped_tree_node("Knockouts indicators")) {
+						if (auto node = scoped_tree_node("نشانگرهای ناک‌اوت")) {
 							auto scope = scoped_indent();
 
 							revertable_slider(SCOPE_CFG_NVP(between_knockout_boxes_pad), 0u, 20u);
@@ -4041,7 +4041,7 @@ void settings_gui_state::perform(
 							revertable_slider("Max weapon icon height (0 for no limit)", scope_cfg.max_weapon_icon_height, 0u, 100u);
 						}
 
-						if (auto node = scoped_tree_node("Money indicator")) {
+						if (auto node = scoped_tree_node("نشانگر پول")) {
 							auto scope = scoped_indent();
 
 							drag("Money indicator position X", scope_cfg.money_indicator_pos.x, 0.3f, -vec2i(screen_size).x, vec2i(screen_size).x);
@@ -4058,9 +4058,9 @@ void settings_gui_state::perform(
 					}
 					case interface_settings_pane::STYLE_EDITOR: {
 						text(
-							"This is the ImGUI-provided style tweaker.\n"
-							"To save your changes to the local configuration file,\n"
-							"You need to push Save Ref and only then Save settings at the bottom."
+							"این ابزار تغییر سبکِ ImGui است.\n"
+							"برای ذخیرهٔ تغییرات در پروندهٔ پیکربندی محلی،\n"
+							"ابتدا «ذخیرهٔ مرجع» و سپس دکمهٔ ذخیرهٔ تنظیمات در پایین را بزنید."
 						);
 
 						ImGui::Separator();
@@ -4270,13 +4270,13 @@ void settings_gui_state::perform(
 
 						if (!current_account_seed().has_value()) {
 #if PLATFORM_WEB
-							text_color("No account - your account key in this browser is damaged. See Backup.", orange);
+							text_color("حسابی پیدا نشد؛ کلید حساب در این مرورگر آسیب دیده است. بخش پشتیبان‌گیری را ببینید.", orange);
 #else
-							text_color("No account - your account.key file is damaged. See Backup.", orange);
+							text_color("حسابی پیدا نشد؛ پروندهٔ account.key آسیب دیده است. بخش پشتیبان‌گیری را ببینید.", orange);
 #endif
 						}
 						else if (current_account_id.empty()) {
-							spinner_line("Signing in...", white);
+							spinner_line("در حال ورود...", white);
 						}
 						else {
 							const bool is_key = identity_cert::is_key_account(current_account_id);
@@ -4289,83 +4289,65 @@ void settings_gui_state::perform(
 
 							const auto label = [&]() -> std::string {
 								if (is_key) {
-									return identity_key::account_kind_name();
+									return "حساب محلی";
 								}
 
 								const auto name = identity != nullptr ? identity->get_profile().name : std::string();
-								return (provider.empty() ? std::string("Steam") : provider) + ": " + (name.empty() ? current_account_id : name);
+								return "حساب کاربری: " + (name.empty() ? current_account_id : name);
 							}();
 
 							const auto copied_id = is_key ? "0x" + current_account_id.substr(4) : current_account_id;
 							const auto shown_id = is_key ? identity_key::short_form_of_account(current_account_id) : current_account_id;
 
-							text("Account:");
+							text("حساب:");
 							ImGui::SameLine();
 							text_color(label, is_key ? rgba(white) : rgba(green));
 
-#if !WEB_CRAZYGAMES
-							/*
-								No links out of the game on CrazyGames.
-							*/
-
-							ImGui::SameLine();
-
-							if (ImGui::Button("View profile")) {
-								augs::open_url(config.website_url + "/user/" + current_account_id);
-							}
-#endif
-
-							text("Account id:");
+							text("شناسهٔ حساب:");
 							ImGui::SameLine();
 							text_disabled(shown_id);
 							ImGui::SameLine();
-							copy_icon_button("AccountId", copied_id, "Copy account id");
+							copy_icon_button("AccountId", copied_id, "کپی شناسهٔ حساب");
 
 							if (is_key && !signed_in.provider_label.empty()) {
 								/*
 									The account is Steam's or CrazyGames' - only not signed in right now.
 								*/
 
-								text_disabled(typesafe_sprintf("Until you are signed in to %x,\nprogress counts towards this %x.", signed_in.provider_label, identity_key::account_kind_name_lowercase()));
+								text_disabled(typesafe_sprintf("تا پیش از ورود، پیشرفت بازی برای %x ثبت می‌شود.", signed_in.provider_label, identity_key::account_kind_name_lowercase()));
 							}
 							else if (is_key) {
 #if WEB_CRAZYGAMES
-								text_disabled("Sign in to CrazyGames to keep your progress and play ranked.");
+								text_disabled("برای نگه‌داشتن پیشرفت و بازی رتبه‌ای وارد حساب شوید.");
 
-								if (ImGui::Button("Sign in")) {
+								if (ImGui::Button("ورود")) {
 									wants_crazygames_sign_in = true;
 								}
 #elif WEB_ITCH
-								text_disabled("Progress is saved only in this browser.\nRanked and linking with Steam: play.hypersomnia.io or Steam.");
+								text_disabled("پیشرفت فقط در این مرورگر ذخیره می‌شود.\nبرای بازی رتبه‌ای، سرور رتبه‌ای را پیکربندی کنید.");
 #endif
 
 #if PLATFORM_WEB && !WEB_CRAZYGAMES
 								if (::web_storage_may_be_cleared() != 0) {
 #if WEB_ITCH
-									text_color("This browser may clear your account after a few days without playing - back it up.", orange);
+									text_color("اگر چند روز بازی نکنید، ممکن است مرورگر حساب شما را پاک کند؛ از آن نسخهٔ پشتیبان بگیرید.", orange);
 #else
-									text_color("This browser may clear your account after a few days without playing -\nback it up or link with Steam.", orange);
+									text_color("اگر چند روز بازی نکنید، ممکن است مرورگر حساب شما را پاک کند؛\nاز آن نسخهٔ پشتیبان بگیرید.", orange);
 #endif
 								}
 #endif
-							}
-							else if (current_account_id.rfind("steam_", 0) == 0) {
-								if (external_link("InfoSteamProfile", current_account_id, "View Steam profile", ImGui::GetColorU32(ImGuiCol_TextDisabled))) {
-									augs::open_url(::steam_profile_url(current_account_id));
-								}
-
 							}
 						}
 
 						if (identity != nullptr && identity->sign_in_failed(identity_input, augs::steady_secs())) {
 							if (identity->is_requesting()) {
-								spinner_line(typesafe_sprintf("Signing in to your %x account...", signed_in.provider_label), white);
+								spinner_line(typesafe_sprintf("در حال ورود به حساب کاربری...", signed_in.provider_label), white);
 							}
 							else {
-								text_color(typesafe_sprintf("Couldn't sign in to your %x account.", signed_in.provider_label), orange);
+								text_color(typesafe_sprintf("ورود به حساب کاربری ناموفق بود.", signed_in.provider_label), orange);
 								ImGui::SameLine();
 
-								if (ImGui::Button("Retry##SignIn")) {
+								if (ImGui::Button("تلاش دوباره##SignIn")) {
 									sign_in_retry_wanted = true;
 								}
 

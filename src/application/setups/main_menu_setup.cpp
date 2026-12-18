@@ -249,7 +249,7 @@ void main_menu_setup::draw_overlays(
 	const auto s = style { gui_font, white };
 
 	using FS = formatted_string;
-	const auto build_number_text = FS(typesafe_sprintf("Build %x", hypersomnia_version().get_version_string()), s);
+	const auto build_number_text = FS(typesafe_sprintf("نسخهٔ ساخت %x", hypersomnia_version().get_version_string()), s);
 
 	auto colored = [&](const auto& text, const auto& color) {
 		return FS(std::string(text) + " ", { gui_font, color });
@@ -264,27 +264,27 @@ void main_menu_setup::draw_overlays(
 
 		switch (t) {
 			case R::NONE:
-				return colored("Automatic updates are disabled.", gray * menu_buttons_colors.rgb());
+				return colored("به‌روزرسانی خودکار غیرفعال است.", gray * menu_buttons_colors.rgb());
 			case R::CANCELLED:
-				return colored("Automatic update was cancelled!", orange);
+				return colored("به‌روزرسانی خودکار لغو شد!", orange);
 			case R::FIRST_LAUNCH_AFTER_UPGRADE:
 				return colored("Success! Middle 2 was upgraded to the latest version.", green);
 			case R::COULDNT_DOWNLOAD_VERSION_FILE:
-				return colored("Version file not found on the update server!", red);
+				return colored("فایل نسخه در سرور به‌روزرسانی پیدا نشد!", red);
 			case R::COULDNT_DOWNLOAD_BINARY:
-				return colored("Latest binary not found on the update server!", red);
+				return colored("نسخهٔ اجرایی جدید در سرور به‌روزرسانی پیدا نشد!", red);
 			case R::FAILED_TO_VERIFY_BINARY:
-				return colored("FAILED TO AUTHENTICATE THE UPDATE! The official server might be compromised!!!", red);
+				return colored("اعتبارسنجی به‌روزرسانی ناموفق بود! ممکن است سرور رسمی دستکاری شده باشد!", red);
 			case R::COULDNT_SAVE_BINARY:
-				return colored("Failed to save the downloaded binary! Ensure you have sufficient space.", red);
+				return colored("ذخیرهٔ فایل اجرایی دریافت‌شده ناموفق بود! فضای کافی را بررسی کنید.", red);
 			case R::FAILED_TO_OPEN_SSH_KEYGEN:
-				return colored("Failed to open ssh-keygen! The updated version's signature could not be verified.", red);
+				return colored("اجرای ssh-keygen ناموفق بود! امضای نسخهٔ به‌روزشده تأیید نشد.", red);
 			case R::DOWNLOADED_BINARY_WAS_OLDER:
-				return colored("The update server has provided an older version of the game.", red);
+				return colored("سرور به‌روزرسانی نسخه‌ای قدیمی‌تر از بازی فرستاده است.", red);
 			case R::UP_TO_DATE:
 				return colored("Middle 2 is up to date.", green);
 			case R::FAILED:
-				return colored("Failed to connect with the update server.", red);
+				return colored("اتصال به سرور به‌روزرسانی ناموفق بود.", red);
 			case R::UPDATE_AVAILABLE:
 				return colored(get_update_available_status(last_update_result), yellow);
 
