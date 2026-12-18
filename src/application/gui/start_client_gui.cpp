@@ -177,14 +177,14 @@ bool start_client_gui_state::perform(
 			{
 				auto scope = maybe_disabled_cols({}, demo_path.empty());
 
-				if (ImGui::Button("Demo in explorer")) {
+				if (ImGui::Button("نمایش بازپخش در فایل‌منیجر")) {
 					window.reveal_in_explorer(demo_path);
 				}
 
 				ImGui::SameLine();
 			}
 
-			if (ImGui::Button("Demo folder in explorer")) {
+			if (ImGui::Button("بازکردن پوشهٔ بازپخش‌ها")) {
 				window.reveal_in_explorer(DEMOS_DIR);
 			}
 #endif
@@ -426,7 +426,7 @@ bool start_client_gui_state::perform(
 			{
 				auto scope = maybe_disabled_cols({}, refresh_in_progress);
 
-				if (ImGui::Button("Refresh")) {
+				if (ImGui::Button("تازه‌سازی")) {
 					request_refresh_best_server = true;
 				}
 			}
@@ -438,9 +438,9 @@ bool start_client_gui_state::perform(
 				The nickname and the avatar are in Settings - Account.
 			*/
 
-			checkbox("Record demo", into_vars.record_demo);
+			checkbox("ضبط بازپخش", into_vars.record_demo);
 			ImGui::SameLine();
-			text_disabled("You can later rewatch your match in Replay tab.");
+			text_disabled("بعداً می‌توانید مسابقه را در زبانهٔ بازپخش دوباره تماشا کنید.");
 
 			//text_disabled("Tip: to quickly connect, you can press Shift+C here or in the main menu,\ninstead of clicking \"Connect!\" with your mouse.");
 		}
@@ -458,7 +458,7 @@ bool start_client_gui_state::perform(
 
 			auto scope = maybe_disabled_cols({}, !result_good || demo_path.empty());
 
-			if (ImGui::Button("Replay!")) {
+			if (ImGui::Button("تماشای بازپخش")) {
 				result = true;
 				into_connect_string = typesafe_sprintf("%x%x", demo_address_preffix_v, demo_path);
 				into_displayed_connecting_server_name = demo_path.filename().string();
@@ -482,7 +482,7 @@ bool start_client_gui_state::perform(
 
 			auto scope = maybe_disabled_cols({}, best_still_unresolved || custom_addr_empty || !is_nickname_valid_characters(into_vars.nickname) || !::nickname_len_in_range(into_vars.nickname.length()));
 
-			if (ImGui::Button("Connect!")) {
+			if (ImGui::Button("اتصال")) {
 				switch (current_tab) {
 					case start_client_tab_type::BEST_SERVER:
 						if (best_server) {
@@ -515,7 +515,7 @@ bool start_client_gui_state::perform(
 
 		ImGui::SameLine();
 
-		if (ImGui::Button("Cancel")) {
+		if (ImGui::Button("لغو")) {
 			show = false;
 		}
 	}

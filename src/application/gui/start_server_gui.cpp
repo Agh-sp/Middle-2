@@ -102,7 +102,7 @@ as well as to test your skills in a laggy environment.
 
 		text_color(help_3, tutorial_col);
 
-		if (ImGui::Button("Close")) {
+		if (ImGui::Button("بستن")) {
 			show_help = false;
 		}
 	}
@@ -278,7 +278,7 @@ as well as to test your skills in a laggy environment.
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("Details")) {
+					if (ImGui::Button("جزئیات")) {
 						show_nat_details = true;
 					}
 
@@ -294,7 +294,7 @@ as well as to test your skills in a laggy environment.
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("Details")) {
+					if (ImGui::Button("جزئیات")) {
 						show_nat_details = true;
 					}
 				}
@@ -347,7 +347,7 @@ as well as to test your skills in a laggy environment.
 
 			auto scope = maybe_disabled_cols({}, !valid);
 
-			if (ImGui::Button("Launch!")) {
+			if (ImGui::Button("راه‌اندازی سرور")) {
 				result = true;
 				//show = false;
 			}
@@ -355,7 +355,7 @@ as well as to test your skills in a laggy environment.
 
 		ImGui::SameLine();
 
-		if (ImGui::Button("Cancel")) {
+		if (ImGui::Button("لغو")) {
 			show = false;
 		}
 	}
