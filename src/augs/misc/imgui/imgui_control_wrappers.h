@@ -3,6 +3,7 @@
 #include <cstdint>
 #include "3rdparty/imgui/imgui.h"
 #include "augs/string/typesafe_sprintf.h"
+#include "augs/string/arabic_text.h"
 
 #include "augs/templates/folded_finders.h"
 #include "augs/templates/identity_templates.h"
@@ -30,6 +31,10 @@ namespace augs {
 			being edited, and none writes back what it held while edited - else the field that was active would put
 			its old text over the new value on the next frame.
 		*/
+
+		inline std::string shape_rtl_label(const std::string& text) {
+			return augs::arabic_text::shape_utf8(text);
+		}
 
 		inline void stop_editing_text() {
 			ImGui::ClearActiveID();
@@ -72,7 +77,8 @@ namespace augs {
 			const auto considered_n = std::min(buffer_size - 1, value.size());
 			std::copy(value.data(), value.data() + considered_n + 1, buf.data());
 
-			if (ImGui::InputText(label.c_str(), buf.data(), buffer_size, std::forward<Args>(args)...)) {
+			const auto shaped_label = shape_rtl_label(label);
+			if (ImGui::InputText(shaped_label.c_str(), buf.data(), buffer_size, std::forward<Args>(args)...)) {
 				value = std::string(buf.data());
 				return true;
 			}
@@ -87,7 +93,9 @@ namespace augs {
 			const auto considered_n = std::min(buffer_size - 1, value.size());
 			std::copy(value.data(), value.data() + considered_n + 1, buf.data());
 
-			if (ImGui::InputTextWithHint(label.c_str(), hint, buf.data(), buffer_size, std::forward<Args>(args)...)) {
+			const auto shaped_label = shape_rtl_label(label);
+			const auto shaped_hint = shape_rtl_label(hint ? hint : "");
+			if (ImGui::InputTextWithHint(shaped_label.c_str(), shaped_hint.c_str(), buf.data(), buffer_size, std::forward<Args>(args)...)) {
 				value = std::string(buf.data());
 				return true;
 			}
@@ -133,7 +141,8 @@ namespace augs {
 
 			std::copy(value.data(), value.data() + value.size() + 1, buf.data());
 
-			if (ImGui::InputTextMultiline(label.c_str(), buf.data(), buffer_size, ImVec2(0.f, ImGui::GetTextLineHeight() * num_lines), std::forward<Args>(args)...)) {
+			const auto shaped_label = shape_rtl_label(label);
+			if (ImGui::InputTextMultiline(shaped_label.c_str(), buf.data(), buffer_size, ImVec2(0.f, ImGui::GetTextLineHeight() * num_lines), std::forward<Args>(args)...)) {
 				value = std::string(buf.data());
 				return true;
 			}
@@ -147,7 +156,8 @@ namespace augs {
 
 			std::copy(value.data(), value.data() + value.size() + 1, buf.data());
 
-			if (ImGui::InputTextMultiline(label.c_str(), buf.data(), buffer_size, ImVec2(0.f, ImGui::GetTextLineHeight() * num_lines), std::forward<Args>(args)...)) {
+			const auto shaped_label = shape_rtl_label(label);
+			if (ImGui::InputTextMultiline(shaped_label.c_str(), buf.data(), buffer_size, ImVec2(0.f, ImGui::GetTextLineHeight() * num_lines), std::forward<Args>(args)...)) {
 				value = std::string(buf.data());
 				return true;
 			}
@@ -156,7 +166,8 @@ namespace augs {
 		}
 
 		inline bool checkbox(const std::string& label, bool& into) {
-			return ImGui::Checkbox(label.c_str(), &into);
+			const auto shaped_label = shape_rtl_label(label);
+			return ImGui::Checkbox(shaped_label.c_str(), &into);
 		}
 
 		template <class T>
@@ -207,15 +218,16 @@ namespace augs {
 			using namespace detail;
 
 			fix_integral_bounds(v_min, v_max);
+			const auto shaped_label = shape_rtl_label(label);
 
 			if constexpr(std::is_integral_v<T>) {
 				return direct_or_convert(into, [&](vec2i& input) {
-					return ImGui::DragInt2(label.c_str(), &input.x, speed, v_min, v_max, fmt);
+					return ImGui::DragInt2(shaped_label.c_str(), &input.x, speed, v_min, v_max, fmt);
 				});
 			}
 			else if constexpr(std::is_floating_point_v<T>) {
 				return direct_or_convert(into, [&](vec2& input) {
-					return ImGui::DragFloat2(label.c_str(), &input.x, speed, v_min, v_max, fmt);
+					return ImGui::DragFloat2(shaped_label.c_str(), &input.x, speed, v_min, v_max, fmt);
 				});
 			}
 			else {
@@ -234,6 +246,7 @@ namespace augs {
 		) {
 			using namespace detail;
 			using namespace ImGui;
+			const auto shaped_label = shape_rtl_label(label_s);
 
 			ImGuiDataType pos_data_type;
 
@@ -251,7 +264,7 @@ namespace augs {
 			bool value_changed = false;
 			BeginGroup();
 
-			const auto* label = label_s.c_str();
+			const auto* label = shaped_label.c_str();
 			PushID(label);
 			PushMultiItemsWidths(3, CalcItemWidth());
 
@@ -296,15 +309,16 @@ namespace augs {
 			using namespace detail;
 
 			fix_integral_bounds(v_min, v_max);
+			const auto shaped_label = shape_rtl_label(label);
 
 			if constexpr(std::is_integral_v<T>) {
 				return direct_or_convert(into, [&](bound<int>& input) {
-					return ImGui::DragIntRange2(label.c_str(), std::addressof(input.first), std::addressof(input.second), speed, v_min, v_max, fmt);
+					return ImGui::DragIntRange2(shaped_label.c_str(), std::addressof(input.first), std::addressof(input.second), speed, v_min, v_max, fmt);
 				});
 			}
 			else if constexpr(std::is_floating_point_v<T>) {
 				return direct_or_convert(into, [&](bound<float>& input) {
-					return ImGui::DragFloatRange2(label.c_str(), std::addressof(input.first), std::addressof(input.second), speed, v_min, v_max, fmt);
+					return ImGui::DragFloatRange2(shaped_label.c_str(), std::addressof(input.first), std::addressof(input.second), speed, v_min, v_max, fmt);
 				});
 			}
 			else {
@@ -324,15 +338,16 @@ namespace augs {
 			using namespace detail;
 
 			fix_integral_bounds(v_min, v_max);
+			const auto shaped_label = shape_rtl_label(label);
 
 			if constexpr(std::is_integral_v<T>) {
 				return direct_or_convert(into, [&](int& input) {
-					return ImGui::DragInt(label.c_str(), &input, speed, v_min, v_max, fmt);
+					return ImGui::DragInt(shaped_label.c_str(), &input, speed, v_min, v_max, fmt);
 				});
 			}
 			else if constexpr(std::is_floating_point_v<T>) {
 				return direct_or_convert(into, [&](float& input) {
-					return ImGui::DragFloat(label.c_str(), &input, speed, v_min, v_max, fmt);
+					return ImGui::DragFloat(shaped_label.c_str(), &input, speed, v_min, v_max, fmt);
 				});
 			}
 			else {
@@ -386,7 +401,8 @@ namespace augs {
 		template <class... Args>
 		void text(const std::string& format, Args&&... args) {
 			if constexpr(sizeof...(Args) == 0) {
-				ImGui::TextUnformatted(format.c_str());
+				const auto shaped = shape_rtl_label(format);
+				ImGui::TextUnformatted(shaped.c_str());
 			}
 			else {
 				text(typesafe_sprintf(format, std::forward<Args>(args)...));
@@ -401,7 +417,8 @@ namespace augs {
 		}
 
 		inline void text(const char* const t) {
-			ImGui::TextUnformatted(t);
+			const auto shaped = shape_rtl_label(t ? t : "");
+			ImGui::TextUnformatted(shaped.c_str());
 		}
 
 		inline void text_color(const std::string& t, const rgba& r) {
@@ -461,30 +478,31 @@ namespace augs {
 			using namespace detail;
 
 			fix_integral_bounds(lower_bound, upper_bound);
+			const auto shaped_label = shape_rtl_label(label);
 
 			if constexpr(std::is_integral_v<T>) {
 				return direct_or_convert(into, [&](int& input) {
-					return ImGui::SliderInt(label.c_str(), &input, lower_bound, upper_bound, fmt);
+					return ImGui::SliderInt(shaped_label.c_str(), &input, lower_bound, upper_bound, fmt);
 				});
 			}
 			else if constexpr(std::is_floating_point_v<T>) {
 				return direct_or_convert(into, [&](float& input) {
-					return ImGui::SliderFloat(label.c_str(), &input, lower_bound, upper_bound, fmt);
+					return ImGui::SliderFloat(shaped_label.c_str(), &input, lower_bound, upper_bound, fmt);
 				});
 			}
 			else if constexpr(std::is_same_v<T, ImVec2>) {
 				return direct_or_convert(into, [&](ImVec2& input) {
-					return ImGui::SliderFloat2(label.c_str(), &input.x, lower_bound, upper_bound, fmt);
+					return ImGui::SliderFloat2(shaped_label.c_str(), &input.x, lower_bound, upper_bound, fmt);
 				});
 			}
 			else if constexpr(std::is_same_v<T, vec2> || std::is_same_v<T, vec2d>) {
 				return direct_or_convert(into, [&](vec2& input) {
-					return ImGui::SliderFloat2(label.c_str(), &input.x, lower_bound, upper_bound, fmt);
+					return ImGui::SliderFloat2(shaped_label.c_str(), &input.x, lower_bound, upper_bound, fmt);
 				});
 			}
 			else if constexpr(std::is_same_v<T, vec2i> || std::is_same_v<T, vec2u>) {
 				return direct_or_convert(into, [&](vec2i& input) {
-					return ImGui::SliderInt2(label.c_str(), &input.x, lower_bound, upper_bound, fmt);
+					return ImGui::SliderInt2(shaped_label.c_str(), &input.x, lower_bound, upper_bound, fmt);
 				});
 			}
 		}

@@ -3,6 +3,7 @@
 #include "augs/log.h"
 
 #include "augs/string/string_templates.h"
+#include "augs/string/arabic_text.h"
 #include "augs/templates/container_templates.h"
 
 #include "augs/gui/formatted_string.h"
@@ -38,6 +39,26 @@ namespace augs {
 
 					push_back({ utf8[color_idx].format, c});
 					color_idx += eaten;
+				}
+
+				std::vector<utf32_point> codepoints;
+				codepoints.reserve(size());
+				bool has_arabic = false;
+				for (const auto& c : *this) {
+					codepoints.push_back(c.utf_unit);
+					has_arabic = has_arabic || augs::arabic_text::is_arabic(c.utf_unit);
+				}
+
+				if (has_arabic) {
+					const auto visual = augs::arabic_text::to_visual_order(codepoints);
+					const auto original = *this;
+					clear();
+					reserve(visual.size());
+					for (const auto c : visual) {
+						auto styled = original[c.source_index];
+						styled.utf_unit = c.codepoint;
+						push_back(styled);
+					}
 				}
 			}
 

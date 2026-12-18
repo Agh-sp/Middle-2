@@ -50,14 +50,14 @@ static all_leaderboards to_players_list(const augs::http_response& response, std
 	const auto& json = response.body;
 
     if (status == -1) {
-        error_message = "Couldn't connect to the server list host.";
+        error_message = "اتصال به میزبان فهرست سرورها ممکن نشد.";
         return {};
     }
 
     LOG("Leaderboards response status: %x", status);
 
     if (!successful(status)) {
-        const auto couldnt_download = std::string("Couldn't download the leaderboards.\n");
+        const auto couldnt_download = std::string("دریافت جدول امتیازها ممکن نشد.\n");
 
         error_message = couldnt_download + "HTTP response: " + std::to_string(status);
         return {};
@@ -72,7 +72,7 @@ static all_leaderboards to_players_list(const augs::http_response& response, std
 		error_message = err.what();
 	}
 	catch (...) {
-		error_message = "Unknown error during deserialization.";
+		error_message = "هنگام خواندن پاسخ سرور خطای نامشخصی رخ داد.";
 	}
 
 	return all_leaderboards();
@@ -199,7 +199,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 	*/
 
 	auto changelog_button = [&]() {
-		const auto label = "Changelog";
+		const auto label = "تغییرات بازی";
 		const auto label_w = ImGui::CalcTextSize(label).x;
 
 		ImGui::SameLine();
@@ -219,9 +219,9 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 	};
 
 	if (!error_message.empty()) {
-		text_color(typesafe_sprintf("Failed to download leaderboards from:\n%x\n%x", in.provider_url, error_message), red);
+		text_color(typesafe_sprintf("دریافت جدول امتیازها از نشانی زیر ناموفق بود:\n%x\n%x", in.provider_url, error_message), red);
 
-		if (ImGui::Button("Try to refresh")) {
+		if (ImGui::Button("تلاش دوباره برای تازه‌سازی")) {
 			request_refresh();
 		}
 
@@ -264,7 +264,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 #endif
 
 	if (refresh_in_progress() && !refreshed_once) {
-		text_color("Downloading leaderboards...", yellow);
+		text_color("در حال دریافت جدول امتیازها...", yellow);
 		changelog_button();
 		return;
 	}
@@ -275,10 +275,10 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 		const auto num_dots = uint64_t(secs * 3) % 3 + 1;
 		const auto loading_dots = std::string(num_dots, '.');
 
-		text_color(std::string("Refreshing")+loading_dots, yellow);
+		text_color(std::string("در حال تازه‌سازی")+loading_dots, yellow);
 	}
 	else {
-		text_color(typesafe_sprintf("Welcome home,", in.nickname), rgba(255, 215, 0, 255));
+		text_color("خوش آمدی،", rgba(255, 215, 0, 255));
 	}
 
 	changelog_button();
@@ -293,12 +293,12 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 		const auto one_letter = ImGui::CalcTextSize("9");
 		const auto nick_w = ImGui::CalcTextSize(in.nickname.c_str()).x + one_letter.x*4;
 		ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
-		const auto mmr_w = ImGui::CalcTextSize("MMR: 9.99999999").x;
+		const auto mmr_w = ImGui::CalcTextSize("امتیاز: 9.99999999").x;
 		ImGui::PopFont();
 		auto col_w = std::max(nick_w, mmr_w);
 
 		if (!logged_in) {
-			col_w = std::max(col_w, ImGui::CalcTextSize("Sign in to compete on Leaderboards.").x + one_letter.x*4);
+			col_w = std::max(col_w, ImGui::CalcTextSize("برای رقابت در جدول امتیازها وارد شوید.").x + one_letter.x*4);
 		}
 
 		ImGui::SetColumnWidth(1, col_w);
@@ -347,13 +347,13 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 	};
 
 
-	const auto mmr_text = "MMR:";
+	const auto mmr_text = "امتیاز:";
 	const auto mmr_num_text = typesafe_sprintf("%4f", our_mmr);
 
 	const auto our_rank = ::get_rank_for(our_mmr);
 
 	if (played) {
-		text("Place:");
+		text("رتبه:");
 		ImGui::SameLine();
 		text_color(std::string("#")+std::to_string(our_place), place_col(our_place));
 
@@ -382,15 +382,15 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 				rgba(255, 255, 255, 60) * leaderboards_tint
 			});
 
-			text_disabled("(Guest)");
+			text_disabled("(مهمان)");
 
-			if (ImGui::Selectable("Sign in to compete on Leaderboards.", true)) {
+			if (ImGui::Selectable("برای رقابت در جدول امتیازها وارد شوید.", true)) {
 				wants_sign_in = true;
 			}
 		}
 		else {
-			text("No matches yet!");
-			tooltip_on_hover("Your account gets onto the leaderboards with its first ranked match.");
+			text("هنوز مسابقه‌ای ثبت نشده است!");
+			tooltip_on_hover("حساب شما پس از نخستین مسابقهٔ رتبه‌ای در جدول امتیازها نمایش داده می‌شود.");
 
 			ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
 
@@ -436,7 +436,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 	}
 	else {
 		if (!played) {
-			text_disabled("No rank yet.");
+			text_disabled("هنوز رتبه‌ای ندارید.");
 		}
 	}
 
@@ -454,7 +454,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 	*/
 
 	if (!in.account_label.empty()) {
-		text_disabled("Account:");
+		text_disabled("حساب کاربری:");
 		ImGui::SameLine();
 
 #if WEB_CRAZYGAMES
@@ -474,7 +474,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 			}
 		}
 
-		tooltip_on_hover("View profile on hypersomnia.io");
+		tooltip_on_hover("مشاهدهٔ نمایه");
 #endif
 
 		if (!in.copyable_public_key.empty()) {
@@ -484,10 +484,10 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 	}
 
 	if (in.sign_in_failed) {
-		text_color(typesafe_sprintf("Not signed in to %x.", in.provider_label), orange);
+		text_color("ورود به حساب ناموفق بود.", orange);
 		ImGui::SameLine();
 
-		if (ImGui::SmallButton("Retry##SignIn")) {
+		if (ImGui::SmallButton("تلاش دوباره##SignIn")) {
 			wants_sign_in_retry = true;
 		}
 	}
@@ -498,14 +498,14 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 		{
 			auto sc = scoped_style_color(ImGuiCol_FrameBg, rgba(255,255,255,10) * leaderboards_tint);
 
-			filter_with_hint(filter, "##HierarchyFilter", "Search players...");
+			filter_with_hint(filter, "##HierarchyFilter", "جست‌وجوی بازیکنان...");
 		}
 
 		const auto avail_x = ImGui::GetContentRegionAvail().x;
 
-#define MMR_label "MMR"
+#define MMR_label "امتیاز"
 
-		const auto col0_w = ImGui::CalcTextSize("Place 99").x;
+		const auto col0_w = ImGui::CalcTextSize("رتبه 99").x;
 		const auto col2_w = ImGui::CalcTextSize(MMR_label " 99999").x;
 		const auto col1_w = avail_x - col0_w - col2_w;
 
@@ -520,9 +520,9 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 		ImGui::SetColumnWidth(1, col1_w);
 		ImGui::SetColumnWidth(2, col2_w);
 
-		text_disabled("Place");
+		text_disabled("رتبه");
 		ImGui::NextColumn();
-		text_disabled("Name");
+		text_disabled("نام");
 		ImGui::NextColumn();
 		text_disabled(MMR_label);
 		ImGui::NextColumn();
@@ -672,8 +672,8 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 		type,
 		leaderboards_type::TEAM,
 		leaderboards_type::FFA,
-		"Bomb Defusal",
-		"FFA",
+		"خنثی‌سازی بمب",
+		"همه علیه همه",
 		[]() {},
 
 		{

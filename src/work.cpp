@@ -4797,10 +4797,10 @@ work_result work(
 
 			if (signed_in_account) {
 				const auto& name = identity->get_profile().name;
-				return provider_name() + ": " + (name.empty() ? account : name);
+				return "حساب کاربری: " + (name.empty() ? account : name);
 			}
 
-			return identity_key::account_kind_name() + " (" + identity_key::short_form(identity->public_key()) + ")";
+			return "حساب محلی (" + identity_key::short_form(identity->public_key()) + ")";
 		}();
 
 		leaderboards_gui.perform({

@@ -57,7 +57,7 @@ constexpr auto max_packets_per_frame_v = 64;
 #endif
 
 /*
-	Between a tournament's trophy and its "Results": as much room as from the trophy to the cell's edge - with the
+	Between a tournament's trophy and its "نتایج": as much room as from the trophy to the cell's edge - with the
 	default 22 px font 0.3 of the trophy less 2 px, scaled with the font.
 */
 
@@ -206,9 +206,9 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
 			The browser joins through the same host's signalling - by address too.
 		*/
 
-		error_message = "Couldn't connect to the server list host.";
+		error_message = "اتصال به میزبان فهرست سرورها ممکن نشد.";
 #else
-		error_message = "Couldn't connect to the server list host.\nYou can still join a server by its address (Connect to server).";
+		error_message = "اتصال به میزبان فهرست سرورها ممکن نشد.\nهمچنان می‌توانید با واردکردن نشانی سرور به آن وصل شوید.";
 #endif
 		return {};
 	}
@@ -216,7 +216,7 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
     LOG("Server list response status: %x", status);
 
     if (!successful(status)) {
-        const auto couldnt_download = std::string("Couldn't download the server list.\n");
+        const auto couldnt_download = std::string("دریافت فهرست سرورها ممکن نشد.\n");
 
         error_message = couldnt_download + "HTTP response: " + std::to_string(status);
         return {};
@@ -247,7 +247,7 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
         }
     }
     catch (const augs::stream_read_error& err) {
-        error_message = "There was a problem deserializing the server list:\n" + std::string(err.what()) + "\n\nTry restarting the game and updating your client!";
+        error_message = "در پردازش فهرست سرورها مشکلی رخ داد:\n" + std::string(err.what()) + "\n\nبازی را دوباره اجرا و کارخواه را به‌روزرسانی کنید!";
         new_server_list.clear();
     }
 
@@ -313,11 +313,11 @@ std::optional<std::pair<std::string, server_list_entry>> browse_servers_gui_stat
 
 	if (auto popup = cond_scoped_modal_popup(
 		show_password_popup,
-		"Server password required",
+		"گذرواژهٔ سرور لازم است",
 		nullptr,
 		ImGuiWindowFlags_AlwaysAutoResize
 	)) {
-		text("Server '%x' requires a password.", pending_password_entry->heartbeat.server_name);
+		text("سرور «%x» گذرواژه می‌خواهد.", pending_password_entry->heartbeat.server_name);
 
 		/*
 			Don't use ImGuiInputTextFlags_EnterReturnsTrue here: the input_text wrapper
@@ -334,7 +334,7 @@ std::optional<std::pair<std::string, server_list_entry>> browse_servers_gui_stat
 			At most what a handshake carries - a longer one would never get in.
 		*/
 
-		input_text<65>("Password##server_password_prompt", password_prompt_input, flags);
+		input_text<65>("گذرواژه##server_password_prompt", password_prompt_input, flags);
 
 		const bool enter_pressed =
 			ImGui::IsItemFocused()
@@ -345,7 +345,7 @@ std::optional<std::pair<std::string, server_list_entry>> browse_servers_gui_stat
 
 		const bool connect_clicked = [&]() {
 			auto scope = maybe_disabled_cols(!can_connect);
-			return ImGui::Button("Connect!");
+			return ImGui::Button("اتصال!");
 		}();
 
 		if (can_connect && (connect_clicked || enter_pressed)) {
@@ -358,7 +358,7 @@ std::optional<std::pair<std::string, server_list_entry>> browse_servers_gui_stat
 
 		const bool escape_pressed = ImGui::IsKeyPressed(ImGuiKey_Escape);
 
-		if (ImGui::Button("Cancel") || escape_pressed) {
+		if (ImGui::Button("لغو") || escape_pressed) {
 			pending_password_entry.reset();
 			password_prompt_input.clear();
 			ImGui::CloseCurrentPopup();
@@ -970,7 +970,7 @@ static void name_column_row(const std::function<void()> content) {
 #if PLATFORM_LINUX && !PLATFORM_WEB
 /*
 	Below the community servers, only in the native Linux build (Steam or not) - the ones who would host a 24/7 server.
-	"Click here!" looks like a changelog link and opens the server config generator.
+	"اینجا کلیک کنید!" looks like a changelog link and opens the server config generator.
 */
 
 static void host_server_invitation_row() {
@@ -987,10 +987,7 @@ static void host_server_invitation_row() {
 		const auto window_rb = ImVec2(window_lt.x + ImGui::GetWindowWidth(), window_lt.y + ImGui::GetWindowHeight());
 		ImGui::PushClipRect(window_lt, window_rb, false);
 
-		ImGui::TextUnformatted("Want to host your 24/7 server?");
-		ImGui::SameLine();
-
-		augs::imgui::text_link("Click here!", "https://hypersomnia.io/generator", true);
+		ImGui::TextUnformatted("می‌خواهید سرور اختصاصی و شبانه‌روزی میزبانی کنید؟");
 
 		ImGui::PopClipRect();
 	});
@@ -1018,7 +1015,7 @@ void browse_servers_gui_state::show_server_list(
 
 	if (server_list.empty()) {
 		name_column_row([&]() {
-			text_disabled(typesafe_sprintf("No %x servers match the applied filters.", label));
+			text_disabled(typesafe_sprintf("هیچ سرور %x با فیلترهای انتخاب‌شده مطابقت ندارد.", label));
 		});
 
 		return;
@@ -1073,7 +1070,7 @@ void browse_servers_gui_state::show_server_list(
 
 	auto tournament_prefix = [&](const std::string& label, const bool colored, const bool finished) {
 		if (finished) {
-			text_color(std::string("FINISHED"), cyan);
+			text_color(std::string("پایان‌یافته"), cyan);
 		}
 		else if (colored) {
 			text_color(label, wave_color);
@@ -1162,7 +1159,7 @@ void browse_servers_gui_state::show_server_list(
 		ImGui::NextColumn();
 
 		if (sp->meta.type == server_type::WEB) {
-			do_text("Web");
+			do_text("وب");
 		}
 		else {
 			if (progress.responding()) {
@@ -1205,12 +1202,12 @@ void browse_servers_gui_state::show_server_list(
 			}
 			else if (!s.favorite_only && (s.is_official_server() || s.is_internal_network())) {
 				if (d.is_ranked_server()) {
-					text_color(std::string("RANKED"), d.is_full() ? color : wave_color);
+					text_color(std::string("رتبه‌ای"), d.is_full() ? color : wave_color);
 
 					ImGui::SameLine();
 				}
 				else {
-					text_disabled("CASUAL");
+					text_disabled("معمولی");
 					ImGui::SameLine();
 				}
 			}
@@ -1238,7 +1235,7 @@ void browse_servers_gui_state::show_server_list(
 			}
 
 			if (streamer_mode && s.is_community_server()) {
-				displayed_name = "Community server";
+				displayed_name = "سرور اجتماعی";
 			}
 
 			if (is_selected) {
@@ -1262,22 +1259,22 @@ void browse_servers_gui_state::show_server_list(
 
 		if (star_hovered) {
 			auto tool = scoped_tooltip();
-			text(is_favorite ? "Remove from favorites" : "Add to favorites");
+			text(is_favorite ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها");
 		}
 		else if (ImGui::IsItemHovered() && !s.details_known()) {
 			auto tool = scoped_tooltip();
 
 			if (s.unlisted) {
-				text_disabled("Unlisted - added by hand.");
+				text_disabled("فهرست‌نشده؛ دستی اضافه شده است.");
 			}
 
 			if (s.other_server_at_address) {
-				text_color(std::string("Another server (another key) is at this address now."), orange);
-				text_disabled("Reinstalled? Add it again with its new key.");
+				text_color(std::string("اکنون سرور دیگری با کلید متفاوت در این نشانی قرار دارد."), orange);
+				text_disabled("سرور را دوباره نصب کرده‌اید؟ آن را با کلید جدید اضافه کنید.");
 			}
 
 			if (!streamer_mode) {
-				text_disabled(typesafe_sprintf(s.unlisted ? "Address: %x" : "Last seen at: %x", s.favorite_address));
+				text_disabled(typesafe_sprintf(s.unlisted ? "نشانی: %x" : "آخرین مشاهده: %x", s.favorite_address));
 			}
 		}
 		else if (ImGui::IsItemHovered()) {
@@ -1289,10 +1286,10 @@ void browse_servers_gui_state::show_server_list(
 			}
 
 			if (d.num_online == 0) {
-				text_disabled("No players online.");
+				text_disabled("بازیکنی آنلاین نیست.");
 			}
 			else {
-				text_color(typesafe_sprintf("%x players online:", d.num_online), green);
+				text_color(typesafe_sprintf("%x بازیکن آنلاین:", d.num_online), green);
 
 				auto do_faction_summary = [&](auto faction, auto& entries) {
 					if (entries.empty()) {
@@ -1307,7 +1304,7 @@ void browse_servers_gui_state::show_server_list(
 						auto nickname = e.nickname;
 
 						if (streamer_mode || augs::has_profanity(nickname)) {
-							nickname = "Player";
+							nickname = "بازیکن";
 						}
 
 						text_color(nickname, labcol);
@@ -1364,7 +1361,7 @@ void browse_servers_gui_state::show_server_list(
 				if (const auto result = augs::date_time::format_time_until_weekend_evening(secs_left)) {
 					if (const bool ongoing = *result == "") {
 						const auto event_name = std::string(d.next_event_name);
-						text_color(event_name.empty() ? std::string("Event") : event_name, wave_color);
+						text_color(event_name.empty() ? std::string("رویداد") : event_name, wave_color);
 					}
 					else {
 						text_disabled(*result);
@@ -1372,7 +1369,7 @@ void browse_servers_gui_state::show_server_list(
 				}
 			}
 			else {
-				text_disabled("None");
+				text_disabled("هیچ‌کدام");
 			}
 		}
 
@@ -1382,7 +1379,7 @@ void browse_servers_gui_state::show_server_list(
 			auto displayed_arena = std::string(d.current_arena);
 
 			if (streamer_mode && s.is_community_server()) {
-				displayed_arena = "Community arena";
+				displayed_arena = "نقشهٔ اجتماعی";
 			}
 
 			do_text(displayed_arena);
@@ -1394,13 +1391,13 @@ void browse_servers_gui_state::show_server_list(
 			auto displayed_mode = std::string(d.game_mode);
 
 			if (streamer_mode && s.is_community_server()) {
-				displayed_mode = "Game mode";
+				displayed_mode = "حالت بازی";
 			}
 
 			do_text(displayed_mode);
 		}
 		else {
-			do_text("<unknown>");
+			do_text("<ناشناخته>");
 		}
 
 		ImGui::NextColumn();
@@ -1541,11 +1538,11 @@ void browse_servers_gui_state::show_server_list(
 		ImGui::NextColumn();
 
 		const bool finished = r.is_finished_tournament();
-		tournament_prefix("TOURNAMENT", colored, finished);
+		tournament_prefix("مسابقات", colored, finished);
 
 		const auto name = [&]() {
 			if (streamer_mode && first_entry.is_community_server()) {
-				return std::string("Community tournament");
+				return std::string("مسابقات اجتماعی");
 			}
 
 			if (!first_entry.heartbeat.tournament_name.empty()) {
@@ -1561,7 +1558,7 @@ void browse_servers_gui_state::show_server_list(
 				ip = ip.substr(0, colon);
 			}
 
-			return "Tournament " + ip;
+			return "مسابقهٔ " + ip;
 		}();
 
 		const auto row_clicked = ImGui::Selectable(name.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowItemOverlap);
@@ -1616,7 +1613,7 @@ void browse_servers_gui_state::show_server_list(
 			const auto url = "http://" + ::ToString(page) + "/";
 			const auto size = ImGui::GetTextLineHeight();
 			const auto pos = ImGui::GetCursorScreenPos();
-			const auto label_w = ImGui::CalcTextSize("Results").x;
+			const auto label_w = ImGui::CalcTextSize("نتایج").x;
 
 			/*
 				The trophy's handles end short of its box - as much room again to the text as to the cell's edge.
@@ -1629,7 +1626,7 @@ void browse_servers_gui_state::show_server_list(
 
 			const auto col = ImGui::GetColorU32(ImVec4(results_hovered ? rgba(255, 220, 80, 255) : rgba(255, 200, 0, 200)));
 			trophy_shape(ImGui::GetWindowDrawList(), pos, size, col);
-			ImGui::GetWindowDrawList()->AddText(ImVec2(pos.x + size + gap, pos.y), col, "Results");
+			ImGui::GetWindowDrawList()->AddText(ImVec2(pos.x + size + gap, pos.y), col, "نتایج");
 
 			if (ImGui::IsItemClicked()) {
 				augs::open_url(url);
@@ -1643,11 +1640,11 @@ void browse_servers_gui_state::show_server_list(
 
 		if (star_hovered) {
 			auto tool = scoped_tooltip();
-			text(favorite ? "Remove from favorites" : "Add to favorites");
+			text(favorite ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها");
 		}
 		else if (row_hovered && !results_hovered && finished) {
 			auto tool = scoped_tooltip();
-			text_disabled("The tournament has finished.");
+			text_disabled("مسابقات به پایان رسیده است.");
 		}
 
 		if (row_clicked && !star_hovered && !results_hovered && !finished) {
@@ -1748,15 +1745,15 @@ void browse_servers_gui_state::advance_list(const browse_servers_input& in) {
 static std::optional<bool> ask_to_forget(const std::string& name, const bool streamer_mode) {
 	const auto question =
 		streamer_mode || name.empty() ?
-		std::string("Forget this server?") :
-		typesafe_sprintf("Forget \"%x\"?", name)
+		std::string("این سرور فراموش شود؟") :
+		typesafe_sprintf("«%x» فراموش شود؟", name)
 	;
 
-	auto popup = simple_popup { "Forget a server", question, "" };
+	auto popup = simple_popup { "فراموش‌کردن سرور", question, "" };
 
 	const auto buttons = std::vector<simple_popup::button> {
-		{ "Forget", rgba(200, 80, 0, 255), rgba(25, 20, 0, 255) },
-		{ "Cancel", rgba::zero, rgba::zero }
+		{ "فراموش‌کردن", rgba(200, 80, 0, 255), rgba(25, 20, 0, 255) },
+		{ "لغو", rgba::zero, rgba::zero }
 	};
 
 	if (const auto result = popup.perform(buttons)) {
@@ -1827,12 +1824,12 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		*/
 
 		if (data->lan.any_responding() && !fresh_list_arrived) {
-			text_disabled("Offline - showing LAN servers only.");
+			text_disabled("آفلاین هستید؛ فقط سرورهای شبکهٔ محلی نمایش داده می‌شوند.");
 		}
 		else {
 			text_color(error_message, red);
 #if BUILD_NATIVE_SOCKETS
-			text_disabled("At a LAN party without internet?\nAdd the local server to Favorites.");
+			text_disabled("در شبکهٔ محلی و بدون اینترنت هستید؟\nسرور محلی را به علاقه‌مندی‌ها اضافه کنید.");
 #endif
 		}
 	}
@@ -1876,7 +1873,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		int index = 0;
 
 		for (std::size_t i = 0; i < shown_tabs.size(); ++i) {
-			labels.push_back(shown_tabs[i] == browser_tab::LOCAL ? "Local" : shown_tabs[i] == browser_tab::ALL ? "All" : "Favorites");
+			labels.push_back(shown_tabs[i] == browser_tab::LOCAL ? "محلی" : shown_tabs[i] == browser_tab::ALL ? "همه" : "علاقه‌مندی‌ها");
 
 			if (shown_tabs[i] == current_tab) {
 				index = static_cast<int>(i);
@@ -1905,7 +1902,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 	thread_local ImGuiTextFilter filter;
 
-	filter_with_hint(filter, "##HierarchyFilter", "Filter server names/arenas, or paste a server's key...");
+	filter_with_hint(filter, "##HierarchyFilter", "جست‌وجو در نام سرورها و نقشه‌ها، یا جای‌گذاری کلید سرور...");
 
 	/*
 		A server's key pasted into the filter (with 0x or bare) shows that host's servers only.
@@ -2252,7 +2249,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 	}
 
 	/*
-		A white plus where the star is, "Add an unlisted server" where the name is - one row of the table's columns.
+		A white plus where the star is, "افزودن سرور فهرست‌نشده" where the name is - one row of the table's columns.
 	*/
 
 	auto draw_add_server_row = [&]() {
@@ -2269,7 +2266,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 		next_columns(2);
 
-		if (ImGui::Selectable("Add an unlisted server", false, ImGuiSelectableFlags_SpanAllColumns)) {
+		if (ImGui::Selectable("افزودن سرور فهرست‌نشده", false, ImGuiSelectableFlags_SpanAllColumns)) {
 			add_server_open = true;
 			editing_unlisted.reset();
 
@@ -2309,15 +2306,15 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		float col_3 = ImGui::CalcTextSize("99h 99m 9").x;
 
 		/*
-			The Event column: also a tournament's trophy and "Results", whole.
+			The Event column: also a tournament's trophy and "نتایج", whole.
 		*/
 
 		float col_4 = std::max(
-			ImGui::CalcTextSize("Players  9").x,
-			ImGui::GetTextLineHeight() + ::results_trophy_gap(ImGui::GetTextLineHeight()) + ImGui::CalcTextSize("Results").x + ImGui::GetStyle().ItemSpacing.x * 2
+			ImGui::CalcTextSize("بازیکنان  9").x,
+			ImGui::GetTextLineHeight() + ::results_trophy_gap(ImGui::GetTextLineHeight()) + ImGui::CalcTextSize("نتایج").x + ImGui::GetStyle().ItemSpacing.x * 2
 		);
 		float col_5 = ImGui::CalcTextSize("9").x * (max_arena_name_length_v / 2);
-		float col_6 = ImGui::CalcTextSize("Capture the flag 9").x;
+		float col_6 = ImGui::CalcTextSize("تسخیر پرچم 9").x;
 		float col_7 = ImGui::CalcTextSize("9").x * 25;
 
 		float total_width = col_star + col_1 + col_3 + col_4 + col_5 + col_6 + col_7;
@@ -2387,14 +2384,14 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 		auto do_column_labels = [&](const auto& with_label, const auto& col) {
 			ImGui::NextColumn();
-			do_column("Ping");
+			do_column("پینگ");
 			do_column(with_label, col);
-			do_column("Players");
-			do_column("Event");
-			do_column("Arena");
-			do_column("Game mode");
+			do_column("بازیکنان");
+			do_column("رویداد");
+			do_column("نقشه");
+			do_column("حالت بازی");
 #if !WEB_LOWEND
-			do_column("Uptime");
+			do_column("مدت فعالیت");
 #endif
 
 			ImGui::Separator();
@@ -2458,11 +2455,11 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		const auto officials = shown(official_server_list);
 		const auto communities = shown(community_server_list);
 
-		const auto local_servers_label = typesafe_sprintf("Local servers (%x)", locals.size());
-		const auto official_servers_label = typesafe_sprintf("Official servers (%x)", officials.size());
-		const auto community_servers_label = typesafe_sprintf("Community servers (%x)", communities.size());
+		const auto local_servers_label = typesafe_sprintf("سرورهای محلی (%x)", locals.size());
+		const auto official_servers_label = typesafe_sprintf("سرورهای رسمی (%x)", officials.size());
+		const auto community_servers_label = typesafe_sprintf("سرورهای اجتماعی (%x)", communities.size());
 #if !PLATFORM_WEB
-		const auto unlisted_label = typesafe_sprintf("Unlisted (%x)", unlisted_shown.size());
+		const auto unlisted_label = typesafe_sprintf("فهرست‌نشده (%x)", unlisted_shown.size());
 #endif
 
 		auto separate_with_label_only = [&](const auto& label, const auto& color) {
@@ -2524,17 +2521,17 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 #endif
 
 			if (first_section) {
-				do_column_labels(std::string("Favorites"), std::optional<rgba>());
+				do_column_labels(std::string("علاقه‌مندی‌ها"), std::optional<rgba>());
 
 				name_column_row([&]() {
 					if (any_favorite) {
-						text_disabled("No favorite servers match the applied filters.");
+						text_disabled("هیچ سرور محبوبی با فیلترهای انتخاب‌شده مطابقت ندارد.");
 					}
 					else {
 #if PLATFORM_WEB
-						text_disabled("No favorite servers yet. Click the star next to a server.");
+						text_disabled("هنوز سروری به علاقه‌مندی‌ها اضافه نشده؛ کنار سرور روی ستاره بزنید.");
 #else
-						text_disabled("No favorite servers yet. Click the star next to a server, or add an unlisted one below.");
+						text_disabled("هنوز سروری به علاقه‌مندی‌ها اضافه نشده؛ کنار سرور روی ستاره بزنید یا سروری را در پایین اضافه کنید.");
 #endif
 					}
 				});
@@ -2561,14 +2558,14 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		}
 
 		if (t == browser_tab::LOCAL) {
-			section(local_servers_label, green, "local", locals, has_local_servers ? "" : "No servers found on your local network.");
+			section(local_servers_label, green, "local", locals, has_local_servers ? "" : "هیچ سروری در شبکهٔ محلی شما پیدا نشد.");
 		}
 		else if (t == browser_tab::ALL && has_local_servers) {
 			section(local_servers_label, green, "local", locals, "");
 		}
 
 		if (t == browser_tab::ALL) {
-			section(official_servers_label, yellow, "official", officials, has_official_servers ? "" : "No official servers are online at the time.");
+			section(official_servers_label, yellow, "official", officials, has_official_servers ? "" : "اکنون هیچ سرور رسمی‌ای آنلاین نیست.");
 		}
 
 		if (t == browser_tab::ALL) {
@@ -2586,7 +2583,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			::host_server_invitation_row();
 #else
-			section(community_servers_label, orange, "community", communities, has_community_servers ? "" : "No community servers are online at the time.");
+			section(community_servers_label, orange, "community", communities, has_community_servers ? "" : "اکنون هیچ سرور اجتماعی‌ای آنلاین نیست.");
 #endif
 		}
 	};
@@ -2616,20 +2613,20 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		ImGui::Separator();
 
 		if (current_tab == browser_tab::FAVORITES) {
-			text_disabled(typesafe_sprintf("Favorite servers are remembered by their public key (%x), for security.", std::string(augs::key_scheme_name)));
+			text_disabled(typesafe_sprintf("برای امنیت، سرورهای محبوب با کلید عمومی‌شان (%x) شناسایی می‌شوند.", std::string(augs::key_scheme_name)));
 			ImGui::Separator();
 		}
 
-		checkbox("Only responding", only_responding);
+		checkbox("فقط سرورهای پاسخ‌گو", only_responding);
 		ImGui::SameLine();
 
-		checkbox("No password", no_password);
+		checkbox("بدون گذرواژه", no_password);
 		ImGui::SameLine();
 
-		checkbox("Show incompatible", show_incompatible);
+		checkbox("نمایش ناسازگارها", show_incompatible);
 		ImGui::SameLine();
 
-		checkbox("At least", at_least_players.is_enabled);
+		checkbox("حداقل", at_least_players.is_enabled);
 
 		{
 			auto& val = at_least_players.value;
@@ -2638,14 +2635,14 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			ImGui::SameLine();
 			auto input = std::to_string(val);
-			input_text(val == 1 ? "human player###playernumbox" : "human players###playernumbox", input);
+			input_text(val == 1 ? "بازیکن انسانی###playernumbox" : "بازیکنان انسانی###playernumbox", input);
 			val = std::clamp(std::atoi(input.c_str()), 1, int(max_incoming_connections_v));
 		}
 
 
 		ImGui::SameLine();
 
-		checkbox("At most", at_most_ping.is_enabled);
+		checkbox("حداکثر", at_most_ping.is_enabled);
 		
 		{
 			auto& val = at_most_ping.value;
@@ -2654,7 +2651,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			ImGui::SameLine();
 			auto input = std::to_string(val);
-			input_text(val == 1 ? "ping###pingnumbox" : "ping###pingnumbox", input);
+			input_text(val == 1 ? "پینگ###pingnumbox" : "پینگ###pingnumbox", input);
 			val = std::clamp(std::atoi(input.c_str()), 0, int(999));
 		}
 
@@ -2674,7 +2671,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			auto scope = maybe_disabled_cols({}, !selected_server.is_set() || ranked_unavailable || finished);
 
-			if (ImGui::Button("Connect") && !ranked_unavailable && !finished) {
+			if (ImGui::Button("اتصال") && !ranked_unavailable && !finished) {
 				auto& s = selected_server;
 
 				LOG("Chosen server list entry: %x (%x). Connecting.", ToString(s.address), s.heartbeat.server_name);
@@ -2685,7 +2682,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Server details")) {
+			if (ImGui::Button("جزئیات سرور")) {
 				server_details.open();
 			}
 
@@ -2698,13 +2695,13 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		{
 			auto scope = maybe_disabled_cols({}, refresh_in_progress());
 
-			if (ImGui::Button("Refresh ping")) {
+			if (ImGui::Button("تازه‌سازی پینگ")) {
 				refresh_server_pings();
 			}
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Refresh list")) {
+			if (ImGui::Button("تازه‌سازی فهرست")) {
 				refresh_server_list(in);
 			}
 		}
@@ -2717,7 +2714,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			ImGui::SameLine();
 			spinner(ImGui::GetTextLineHeight(), white);
 			ImGui::SameLine();
-			text_disabled("Downloading the server list...");
+			text_disabled("در حال دریافت فهرست سرورها...");
 		}
 	}
 	
@@ -2870,7 +2867,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			const bool can_add = add_server.ready() && !already_there;
 
 			const auto already_there_note = std::make_pair(
-				std::string("Already in your favorites."),
+				std::string("این سرور از قبل در علاقه‌مندی‌هاست."),
 				rgba(ImGui::GetStyle().Colors[ImGuiCol_TextDisabled])
 			);
 
@@ -2884,7 +2881,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			const bool add_clicked = [&]() {
 				auto scope = maybe_disabled_cols(!can_add);
-				return ImGui::Button(editing_unlisted.has_value() ? "Save" : "Add server");
+				return ImGui::Button(editing_unlisted.has_value() ? "ذخیره" : "افزودن سرور");
 			}();
 
 			if (can_add && add_clicked) {
@@ -2916,7 +2913,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+			if (ImGui::Button("لغو") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
 				add_server_open = false;
 				editing_unlisted.reset();
 			}
@@ -3089,7 +3086,7 @@ void invite_to_join_gui_state::perform(const invite_to_join_input& in) {
 		return;
 	}
 
-	text(in.server_name.empty() ? std::string("This server") : in.server_name);
+	text(in.server_name.empty() ? std::string("این سرور") : in.server_name);
 
 	/*
 		A favorite only once the server told which instance it is (its label) - see favorite_servers.h.
@@ -3099,10 +3096,10 @@ void invite_to_join_gui_state::perform(const invite_to_join_input& in) {
 		ImGui::SameLine();
 
 		if (in.favorites.contains(*in.server_key, in.server_label)) {
-			star_line("In favorites", green);
+			star_line("در علاقه‌مندی‌ها", green);
 			ImGui::SameLine();
 
-			if (ImGui::Button("Forget")) {
+			if (ImGui::Button("فراموش‌کردن")) {
 				forget_asked = true;
 			}
 
@@ -3116,7 +3113,7 @@ void invite_to_join_gui_state::perform(const invite_to_join_input& in) {
 				}
 			}
 		}
-		else if (star_button("Add to favorites")) {
+		else if (star_button("افزودن به علاقه‌مندی‌ها")) {
 			const auto target = invite_target::of(in.address, in.server_key, in.listed);
 			const auto official = in.listed != nullptr ? std::make_optional(in.listed->is_official_server()) : std::nullopt;
 			in.favorites.set(*in.server_key, in.server_label, target.native_address, in.server_name, official);
@@ -3129,7 +3126,7 @@ void invite_to_join_gui_state::perform(const invite_to_join_input& in) {
 		text_color(
 			in.hosting
 			? "The server's public address is not known yet -\nit learns it from the server list host."
-			: "Not connected to a server.",
+			: "به سروری متصل نیستید.",
 			orange
 		);
 
@@ -3166,24 +3163,24 @@ void invite_to_join_gui_state::perform(const invite_to_join_input& in) {
 
 	const bool hide = in.streamer_mode;
 
-	row("Browser join link", ::get_browser_join_link(connect_target { target.web_id, target.key }.to_web_string()), hide);
-	row("Steam join link", ::get_steam_join_link(target.join_string()), hide);
-	row("Address", target.native_address, hide);
+	row("پیوند اتصال از مرورگر", ::get_browser_join_link(connect_target { target.web_id, target.key }.to_web_string()), hide);
+	row("پیوند اتصال استیم", ::get_steam_join_link(target.join_string()), hide);
+	row("نشانی", target.native_address, hide);
 
 	if (!target.local_address.empty()) {
-		row("Local network address", target.local_address, hide);
+		row("نشانی شبکهٔ محلی", target.local_address, hide);
 	}
 
 	if (target.key.has_value()) {
-		row("Server public key", "0x" + augs::bytes_to_hex(*target.key), false, true);
+		row("کلید عمومی سرور", "0x" + augs::bytes_to_hex(*target.key), false, true);
 	}
 	else {
-		text_color("The server's key is not known - a join is not verified.", orange);
+		text_color("کلید سرور ناشناخته است؛ اتصال تأییدشده نیست.", orange);
 	}
 
 	if (target.local_network_only) {
 		ImGui::Separator();
-		text_color("An address in your local network - friends elsewhere need the server's public one\n(it shows here once the server list has this server).", orange);
+		text_color("این نشانی در شبکهٔ محلی شماست؛ دوستان بیرون از شبکه به نشانی عمومی سرور نیاز دارند.\n(پس از ثبت سرور در فهرست، اینجا نمایش داده می‌شود.)", orange);
 	}
 }
 
@@ -3261,15 +3258,15 @@ void server_details_gui_state::perform_online_players(
 
 	auto heartbeat = entry.heartbeat;
 
-	//input_text("Server version", heartbeat.server_version, ImGuiInputTextFlags_ReadOnly);
+	//input_text("نسخهٔ سرور", heartbeat.server_version, ImGuiInputTextFlags_ReadOnly);
 	if (heartbeat.num_online == 0) {
-		text_disabled("No players online.");
+		text_disabled("بازیکنی آنلاین نیست.");
 		return;
 	}
 
 #if 0
 	ImGui::Separator();
-	text("Faction scores");
+	text("امتیاز گروه‌ها");
 	ImGui::Separator();
 
 	auto do_faction_score = [&](const auto faction, const auto score) {
@@ -3288,7 +3285,7 @@ void server_details_gui_state::perform_online_players(
 
 	auto get_nickname = [&](const auto& e) -> std::string {
 		if (streamer_mode) {
-			return "Player";
+			return "بازیکن";
 		}
 
 		return e.nickname;
@@ -3304,7 +3301,7 @@ void server_details_gui_state::perform_online_players(
 		longest_nname = std::max(longest_nname, get_nickname(e).length());
 	}
 
-	text_color(typesafe_sprintf("Players online: %x", heartbeat.num_online), green);
+	text_color(typesafe_sprintf("بازیکنان آنلاین: %x", heartbeat.num_online), green);
 
 	ImGui::Columns(3);
 	//ImGui::SetColumnWidth(0, ImGui::CalcTextSize("9999999").x);
@@ -3313,13 +3310,13 @@ void server_details_gui_state::perform_online_players(
 	ImGui::SetColumnWidth(2, ImGui::CalcTextSize("Deaths90").x);
 
 #if 0
-	text_disabled("Nickname");
+	text_disabled("نام بازیکن");
 	ImGui::NextColumn();
 
-	//text_disabled("Score");
+	//text_disabled("امتیاز");
 	ImGui::NextColumn();
 
-	//text_disabled("Deaths");
+	//text_disabled("مرگ‌ها");
 	ImGui::NextColumn();
 #endif
 
@@ -3338,7 +3335,7 @@ void server_details_gui_state::perform_online_players(
 		ImGui::Separator();
 
 		if (faction == faction_type::SPECTATOR) {
-			text_disabled("Spectators");
+			text_disabled("تماشاگران");
 
 			ImGui::NextColumn();
 			ImGui::NextColumn();
@@ -3351,13 +3348,13 @@ void server_details_gui_state::perform_online_players(
 
 			ImGui::NextColumn();
 			if (once) {
-				text_disabled("Score");
+				text_disabled("امتیاز");
 			}
 			//text_disabled(typesafe_sprintf("%x", score));
 
 			ImGui::NextColumn();
 			if (once) {
-				text_disabled("Deaths");
+				text_disabled("مرگ‌ها");
 			}
 			ImGui::NextColumn();
 
@@ -3407,7 +3404,7 @@ bool server_details_gui_state::perform(
 	}
 
 	if (!entry.is_set()) {
-		text_disabled("No server selected.");
+		text_disabled("سروری انتخاب نشده است.");
 		return false;
 	}
 
@@ -3432,7 +3429,7 @@ bool server_details_gui_state::perform(
 	bool refresh_requested = false;
 
 	if (listed) {
-		if (ImGui::Button("Refresh")) {
+		if (ImGui::Button("تازه‌سازی")) {
 			refresh_requested = true;
 		}
 
@@ -3455,14 +3452,14 @@ bool server_details_gui_state::perform(
 				*/
 
 				if (manual && entry.favorite_only) {
-					if (ImGui::Button("Edit")) {
+					if (ImGui::Button("ویرایش")) {
 						edit_requested = true;
 					}
 
 					ImGui::SameLine();
 				}
 
-				if (ImGui::Button("Remove from favorites")) {
+				if (ImGui::Button("حذف از علاقه‌مندی‌ها")) {
 					if (manual) {
 						forget_requested = true;
 					}
@@ -3471,7 +3468,7 @@ bool server_details_gui_state::perform(
 					}
 				}
 			}
-			else if (star_button("Add to favorites")) {
+			else if (star_button("افزودن به علاقه‌مندی‌ها")) {
 				if (manual) {
 					favorites->add_manual(*key, entry.favorite_address, std::string(entry.heartbeat.server_name));
 				}
@@ -3502,10 +3499,10 @@ bool server_details_gui_state::perform(
 	auto internal_address =
 		internal_addr ?
 		connect_target::without_default_port(::ToString(*internal_addr)) :
-		std::string("Unknown yet")
+		std::string("هنوز نامشخص")
 	;
 
-	text_disabled("Join:");
+	text_disabled("اتصال:");
 
 	auto do_steam_join_link = [&](bool acquire) {
 		auto link = steam_link;
@@ -3522,7 +3519,7 @@ bool server_details_gui_state::perform(
 
 		ImGui::SameLine();
 
-		text_color("Steam join link", green);
+		text_color("پیوند اتصال استیم", green);
 	};
 
 	auto do_browser_join_link = [&](bool acquire) {
@@ -3539,7 +3536,7 @@ bool server_details_gui_state::perform(
 		copy_icon_button("BroJoin", link);
 
 		ImGui::SameLine();
-		text_color("Browser join link", green);
+		text_color("پیوند اتصال از مرورگر", green);
 	};
 
 	/*
@@ -3560,23 +3557,23 @@ bool server_details_gui_state::perform(
 		do_steam_join_link(true);
 	}
 
-	text_disabled("Details:");
+	text_disabled("جزئیات:");
 
 	ImGui::Separator();
 
 	bool do_show_ips = true;
 
 	if (streamer_mode) {
-		checkbox("Show IPs", show_ips);
+		checkbox("نمایش نشانی‌های IP", show_ips);
 		do_show_ips = show_ips;
 	}
 
 	if (!do_show_ips) {
-		text("IP address (hidden)");
+		text("نشانی IP (پنهان)");
 		ImGui::SameLine();
 		copy_icon_button("HiddenExtIp", external_address);
 
-		text("IP address (internal, hidden)");
+		text("نشانی IP (داخلی، پنهان)");
 		ImGui::SameLine();
 		copy_icon_button("HiddenIntIp", internal_address);
 	}
@@ -3589,7 +3586,7 @@ bool server_details_gui_state::perform(
 
 		ImGui::SameLine();
 
-		text("IP address");
+		text("نشانی IP");
 
 		if (external_address != internal_address && heartbeat.internal_network_address.has_value()) {
 			input_text("##IP address (internal)", internal_address, rdonly_flags);
@@ -3600,7 +3597,7 @@ bool server_details_gui_state::perform(
 
 			ImGui::SameLine();
 
-			text("IP address (internal)");
+			text("نشانی IP (داخلی)");
 		}
 	}
 
@@ -3615,11 +3612,11 @@ bool server_details_gui_state::perform(
 
 		ImGui::SameLine();
 
-		copy_icon_button("Domain", domain);
+		copy_icon_button("دامنه", domain);
 
 		ImGui::SameLine();
 
-		text("Domain");
+		text("دامنه");
 	}
 
 	{
@@ -3634,7 +3631,7 @@ bool server_details_gui_state::perform(
 
 			ImGui::SameLine();
 
-			text("WebRTC id");
+			text("شناسهٔ WebRTC");
 		}
 	}
 
@@ -3653,7 +3650,7 @@ bool server_details_gui_state::perform(
 
 		ImGui::SameLine();
 
-		text("Server public key");
+		text("کلید عمومی سرور");
 	}
 
 	if (!listed) {
@@ -3668,8 +3665,8 @@ bool server_details_gui_state::perform(
 	auto version = heartbeat.server_version;
 
 	if (streamer_mode && entry.is_community_server()) {
-		name = "Community server";
-		arena = "Community arena";
+		name = "سرور اجتماعی";
+		arena = "نقشهٔ اجتماعی";
 	}
 
 	auto copyable_row = [&](const std::string& label, std::string value) {
@@ -3680,8 +3677,8 @@ bool server_details_gui_state::perform(
 		text(label);
 	};
 
-	copyable_row("Server name", std::string(name));
-	copyable_row("Arena", std::string(arena));
+	copyable_row("نام سرور", std::string(name));
+	copyable_row("نقشه", std::string(arena));
 
 	/*
 		A favorite the list does not have now: only its name, address and key are known - nothing made up for the rest.
@@ -3693,21 +3690,21 @@ bool server_details_gui_state::perform(
 
 	auto nat = nat_type_to_string(heartbeat.nat.type); 
 
-	input_text("NAT type", nat, rdonly_flags);
+	input_text("نوع NAT", nat, rdonly_flags);
 	auto delta = std::to_string(heartbeat.nat.port_delta);
 
 	if (heartbeat.nat.type != nat_type::PUBLIC_INTERNET) {
-		input_text("Port delta", delta, rdonly_flags);
+		input_text("اختلاف درگاه", delta, rdonly_flags);
 	}
 
-	input_text("Server version", version, rdonly_flags);
+	input_text("نسخهٔ سرور", version, rdonly_flags);
 
 	if (heartbeat.speed_hundredths > 0 && heartbeat.bullet_speed_hundredths > 0) {
 		auto mult = [](const uint8_t hundredths) {
 			return ::format_multiplier(hundredths / 100.f);
 		};
 
-		text("Speeds: " + mult(heartbeat.speed_hundredths));
+		text("سرعت‌ها: " + mult(heartbeat.speed_hundredths));
 		ImGui::SameLine();
 		text_disabled("(game)");
 		ImGui::SameLine(0, 0);
