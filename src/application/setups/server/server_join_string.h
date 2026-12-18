@@ -154,13 +154,12 @@ namespace server_join_string {
 		const auto port = config.server_start.port;
 		const auto port_suffix = port == DEFAULT_GAME_PORT_V ? std::string() : ":" + std::to_string(port);
 
-		/*
-			Off the list (no notified_server_list): the default one is asked anyway - it answers anyone who asks.
-		*/
+		const auto server_list = std::string(config.server.notified_server_list);
+		auto public_address = decltype(ask_public_address(server_list)){};
 
-		const auto configured_list = std::string(config.server.notified_server_list);
-		const auto server_list = configured_list.empty() ? std::string("masterserver.hypersomnia.io:8430") : configured_list;
-		const auto public_address = ask_public_address(server_list);
+		if (!server_list.empty()) {
+			public_address = ask_public_address(server_list);
+		}
 
 		auto ip = std::string();
 

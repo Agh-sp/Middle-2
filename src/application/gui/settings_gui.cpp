@@ -64,6 +64,59 @@
 #include "augs/window_framework/platform_utils.h"
 #include "make_canon_config.hpp"
 
+static std::optional<std::string> persian_settings_tab_name(const std::string& name) {
+	if (name == "Account") return "حساب کاربری";
+	if (name == "General") return "عمومی";
+	if (name == "Controls") return "کنترل‌ها";
+	if (name == "Interface") return "رابط کاربری";
+	if (name == "Graphics") return "گرافیک";
+	if (name == "Audio") return "صدا";
+	if (name == "Client") return "کارخواه";
+	if (name == "Server") return "سرور";
+	if (name == "Editor") return "ویرایشگر";
+	if (name == "پیشرفته") return "پیشرفته";
+	if (name == "Info") return "اطلاعات";
+	if (name == "Link with Steam") return "پیوند به استیم";
+	if (name == "Backup") return "پشتیبان‌گیری";
+	if (name == "Volume") return "بلندی صدا";
+	if (name == "Spatialization") return "مکان‌مندی صدا";
+	if (name == "HRTF") return "اچ‌آر‌تی‌اف";
+	if (name == "Quality") return "کیفیت";
+	if (name == "Rendering") return "رندر";
+	if (name == "Lighting") return "نورپردازی";
+	if (name == "Effects") return "جلوه‌ها";
+	if (name == "Mouse") return "ماوس";
+	if (name == "Keybindings") return "کلیدهای میانبر";
+	if (name == "Camera") return "دوربین";
+	if (name == "Inventory") return "کوله‌پشتی";
+	if (name == "Layout") return "چیدمان";
+	if (name == "HUD") return "نمایشگر بازی";
+	if (name == "Laser") return "لیزر";
+	if (name == "Crosshair") return "نشانه‌گیر";
+	if (name == "Minimap") return "نقشهٔ کوچک";
+	if (name == "Fog of war") return "مه جنگ";
+	if (name == "Chat") return "گفت‌وگو";
+	if (name == "HUD skin") return "پوستهٔ نمایشگر";
+	if (name == "Style editor") return "ویرایشگر سبک";
+	if (name == "Lag compensation") return "جبران تأخیر";
+	if (name == "Game") return "بازی";
+	if (name == "Map cycle") return "چرخهٔ نقشه";
+	if (name == "Server list") return "فهرست سرورها";
+	if (name == "Network") return "شبکه";
+	if (name == "Time limits") return "محدودیت‌های زمانی";
+	if (name == "Ranked") return "رتبه‌بندی";
+	if (name == "Passwords") return "گذرواژه‌ها";
+	if (name == "System") return "سامانه";
+	if (name == "Performance") return "کارایی";
+	if (name == "Debug") return "عیب‌یابی";
+	if (name == "Autosave") return "ذخیرهٔ خودکار";
+	if (name == "Nodes") return "گره‌ها";
+	if (name == "Grid") return "شبکهٔ راهنما";
+	if (name == "Notifications") return "آگاه‌سازی‌ها";
+	if (name == "Uploading") return "بارگذاری";
+	return std::nullopt;
+}
+
 void configuration_subscribers::sync_back_into(config_json_table& into) const {
 	window.sync_back_into(into.window);
 }
@@ -2220,8 +2273,8 @@ void settings_gui_state::perform(
 
 		int field_id = 0;
 
-		do_pretty_tabs(active_pane, [](const settings_pane) -> std::optional<std::string> { 
-			return std::nullopt; 
+		do_pretty_tabs(active_pane, [](const settings_pane pane) -> std::optional<std::string> {
+			return persian_settings_tab_name(format_enum(pane));
 		});
 
 		auto revert = make_revert_button_lambda(config, last_saved_config);
@@ -2338,7 +2391,7 @@ void settings_gui_state::perform(
 				ImGui::Separator();
 			}
 
-			do_pretty_tabs(active_server_pane);
+			do_pretty_tabs(active_server_pane, [](const server_settings_pane p) { return persian_settings_tab_name(format_enum(p)); });
 
 			auto do_section = [&](const server_vars_section section) {
 				::do_server_vars_section(config.server, last_saved_config.server, section);
@@ -2400,7 +2453,7 @@ void settings_gui_state::perform(
 		switch (active_pane) {
 			case settings_pane::GENERAL: {
 #if !PLATFORM_WEB
-				text("At startup, launch.."); ImGui::SameLine();
+				text("هنگام شروع، اجرا شود..."); ImGui::SameLine();
 				revertable_enum("##LaunchAtStartup", config.launch_at_startup);
 #endif
 
@@ -2414,7 +2467,7 @@ void settings_gui_state::perform(
 					return key_to_string(found_k);
 				}();
 
-				auto label = std::string("Streamer mode");
+				auto label = std::string("حالت پخش زنده");
 
 				if (streamer_hotkey != "(UNASSIGNED)") {
 					label += "(" + streamer_hotkey + ")";
@@ -2422,34 +2475,34 @@ void settings_gui_state::perform(
 
 				revertable_checkbox(label, config.streamer_mode);
 
-				tooltip_on_hover(typesafe_sprintf("Quickly toggle with %x at any time.\nCensors all player-provided content to prevent abuse during streams.\n\nWARNING!\nCommunity servers can host custom arenas with explicit sprites/sounds.\nTo be 100% secure, only play on the official servers -\nor on the servers of people you trust.", streamer_hotkey));
+				tooltip_on_hover(typesafe_sprintf("هر زمان با %x آن را سریع روشن یا خاموش کنید.\nبرای جلوگیری از نمایش محتوای نامناسب هنگام پخش زنده، محتوای ارسالی بازیکنان را سانسور می‌کند.\n\nهشدار!\nسرورهای اجتماعی ممکن است نقشه‌های سفارشی با تصویرها یا صداهای نامناسب داشته باشند.\nبرای اطمینان کامل، فقط در سرورهای رسمی یا سرورهای افراد مورداعتماد بازی کنید.", streamer_hotkey));
 
 				if (config.streamer_mode) {
 					auto ind = scoped_indent();
 
 					auto& scope_cfg = config.streamer_mode_flags;
 
-					text("Censor:");
+					text("سانسور:");
 					revertable_checkbox(SCOPE_CFG_NVP(chat));
-					tooltip_on_hover("All messages of other players and their nicknames.");
-					revertable_checkbox("Chat (when opened)", scope_cfg.chat_open);
-					tooltip_on_hover("When off, shows uncensored chat after explicitly opening it with Y or U.");
+					tooltip_on_hover("همهٔ پیام‌ها و نام‌های بازیکنان دیگر.");
+					revertable_checkbox("گفت‌وگو (هنگام بازشدن)", scope_cfg.chat_open);
+					tooltip_on_hover("اگر خاموش باشد، پس از بازکردن گفت‌وگو با Y یا U، پیام‌ها بدون سانسور نمایش داده می‌شوند.");
 
-					revertable_checkbox("Nicknames above characters", scope_cfg.inworld_hud);
-					tooltip_on_hover("Player nicknames floating above your teammates.");
+					revertable_checkbox("نام بازیکنان بالای شخصیت‌ها", scope_cfg.inworld_hud);
+					tooltip_on_hover("نام بازیکنان بالای سر هم‌تیمی‌ها نمایش داده می‌شود.");
 
-					revertable_checkbox(SCOPE_CFG_NVP(scoreboard));
-					tooltip_on_hover("Nicknames and avatar on the scoreboard (available under Tab).");
-					revertable_checkbox("Spectator UI", scope_cfg.spectator_ui);
-					tooltip_on_hover("Nickname and avatar of the spectated player.");
-					revertable_checkbox(SCOPE_CFG_NVP(kill_notifications));
-					tooltip_on_hover("Nicknames in kill notifications at the top left.");
-					revertable_checkbox(SCOPE_CFG_NVP(death_summary));
-					tooltip_on_hover("Nickname and avatar of who killed you.");
-					revertable_checkbox(SCOPE_CFG_NVP(community_servers));
-					tooltip_on_hover("Server names and custom arena and game mode names.");
-					revertable_checkbox(SCOPE_CFG_NVP(map_catalogue));
-					tooltip_on_hover("Map descriptions and authors in the catalogue.");
+					revertable_checkbox("جدول امتیازها", scope_cfg.scoreboard);
+					tooltip_on_hover("نام‌ها و تصویر بازیکنان در جدول امتیازها (با کلید Tab).");
+					revertable_checkbox("رابط تماشاگر", scope_cfg.spectator_ui);
+					tooltip_on_hover("نام و تصویر بازیکنی که تماشا می‌کنید.");
+					revertable_checkbox("اعلان‌های کشتار", scope_cfg.kill_notifications);
+					tooltip_on_hover("نام بازیکنان در اعلان‌های کشتار در گوشهٔ بالا سمت چپ.");
+					revertable_checkbox("خلاصهٔ مرگ", scope_cfg.death_summary);
+					tooltip_on_hover("نام و تصویر بازیکنی که شما را کشته است.");
+					revertable_checkbox("سرورهای اجتماعی", scope_cfg.community_servers);
+					tooltip_on_hover("نام سرورها، نقشه‌های سفارشی و حالت‌های بازی.");
+					revertable_checkbox("فهرست نقشه‌ها", scope_cfg.map_catalogue);
+					tooltip_on_hover("توضیحات نقشه‌ها و نام سازندگان در فهرست.");
 				}
 
 				if (config.streamer_mode) {
@@ -2457,12 +2510,12 @@ void settings_gui_state::perform(
 				}
 
 #if !WEB_CRAZYGAMES
-				revertable_checkbox("Gore", config.gore);
-				tooltip_on_hover("Enables blood and gore visuals.");
+				revertable_checkbox("خشونت تصویری", config.gore);
+				tooltip_on_hover("نمایش خون و صحنه‌های خشن را فعال می‌کند.");
 #endif
 
 #if !PLATFORM_WEB
-				revertable_checkbox("Fullscreen", config.window.fullscreen);
+				revertable_checkbox("تمام‌صفحه", config.window.fullscreen);
 
 				if (!config.window.fullscreen) {
 					auto indent = scoped_indent();
@@ -2479,7 +2532,7 @@ void settings_gui_state::perform(
 							height = std::to_string(config.window.size.y);
 						}
 
-						text("Dimensions");
+						text("ابعاد");
 						ImGui::SameLine();
 
 						ImGui::PushItemWidth(ImGui::CalcTextSize("999999").x);
@@ -2507,7 +2560,7 @@ void settings_gui_state::perform(
 						if (vec2i(cx, cy) != config.window.size) {
 							ImGui::SameLine();
 
-							if (ImGui::Button("Apply")) {
+							if (ImGui::Button("اعمال")) {
 								config.window.size.set(cx, cy);
 
 								if (config.window.size.x < 300) {
@@ -2533,7 +2586,7 @@ void settings_gui_state::perform(
 							posy = std::to_string(config.window.position.y);
 						}
 
-						text("Position");
+						text("موقعیت");
 						ImGui::SameLine();
 
 						ImGui::PushItemWidth(ImGui::CalcTextSize("999999").x);
@@ -2559,7 +2612,7 @@ void settings_gui_state::perform(
 
 							const auto sz = display_size_for_clipping;
 
-							if (ImGui::Button("Apply##Pos")) {
+							if (ImGui::Button("اعمال##Pos")) {
 								config.window.position.set(cx, cy);
 
 								config.window.position.x = std::clamp(config.window.position.x, 0, sz.x - 100);
@@ -2568,7 +2621,7 @@ void settings_gui_state::perform(
 						}
 					}
 
-					revertable_checkbox("Border", config.window.border);
+					revertable_checkbox("حاشیهٔ پنجره", config.window.border);
 				}
 
 
@@ -2584,46 +2637,46 @@ void settings_gui_state::perform(
 				if (!config.drawing.auto_zoom) {
 					auto indent = scoped_indent();
 
-					revertable_slider("Custom zoom", config.drawing.custom_zoom, 1.0f, 10.0f, "%.1f");
+					revertable_slider("بزرگ‌نمایی دلخواه", config.drawing.custom_zoom, 1.0f, 10.0f, "%.1f");
 				}
 #endif
 
-				revertable_enum_rev("Vsync:", config.window.vsync_mode);
+				revertable_enum_rev("همگام‌سازی عمودی:", config.window.vsync_mode);
 
 #if !PLATFORM_WEB
 				{
 					auto& mf = config.window.max_fps;
 
-					revertable_checkbox("Limit maximum FPS", mf.is_enabled);
+					revertable_checkbox("محدودکردن بیشینهٔ نرخ فریم", mf.is_enabled);
 
 					if (mf.is_enabled) {
 						auto scope = scoped_indent();
 
-						revertable_slider("Max FPS", mf.value, 15, 400);
-						revertable_enum("Method", config.window.max_fps_method);
+						revertable_slider("بیشینهٔ نرخ فریم", mf.value, 15, 400);
+						revertable_enum("روش", config.window.max_fps_method);
 					}
 				}
 #endif
 
-				revertable_checkbox("Hide this window in-game", config.session.hide_settings_ingame);
+				revertable_checkbox("پنهان‌کردن این پنجره هنگام بازی", config.session.hide_settings_ingame);
 
 				ImGui::Separator();
 
 				{
-					text_disabled("Shooting range, Tutorial and Editor playtesting:");
+					text_disabled("میدان تیراندازی، آموزش و آزمایش بازی در ویرایشگر:");
 
-					const bool game_speed_changed = revertable_slider("Singleplayer game speed", config.singleplayer_game_speed, min_logic_speed_v, max_logic_speed_slider_v, "%.2fx");
+					const bool game_speed_changed = revertable_slider("سرعت بازی تک‌نفره", config.singleplayer_game_speed, min_logic_speed_v, max_logic_speed_slider_v, "%.2fx");
 					config.singleplayer_game_speed = ::sanitize_logic_speed(config.singleplayer_game_speed);
 					::do_original_speed_badge(config.singleplayer_game_speed, config.singleplayer_bullet_speed);
 
 					::do_bullet_speed_slider(
-						"Singleplayer bullet speed",
+						"سرعت گلوله در حالت تک‌نفره",
 						config.singleplayer_game_speed,
 						config.singleplayer_bullet_speed,
 						game_speed_changed
 					);
 
-					tooltip_on_hover("Follows the singleplayer game speed until moved.\nMoving the game speed again makes it follow once more.");
+					tooltip_on_hover("تا زمانی که سرعت بازی را تغییر نداده‌اید، از سرعت بازی تک‌نفره پیروی می‌کند.\nبا تغییر دوبارهٔ سرعت بازی، سرعت گلوله نیز دوباره از آن پیروی خواهد کرد.");
 					revert(config.singleplayer_bullet_speed);
 				}
 
@@ -2631,7 +2684,7 @@ void settings_gui_state::perform(
 				ImGui::Separator();
 
 #if !PLATFORM_WEB
-				if (ImGui::Button("Open user folder in explorer")) {
+				if (ImGui::Button("بازکردن پوشهٔ کاربر")) {
 					const auto config_path = USER_DIR / "config.json";
 
 					if (!augs::exists(config_path)) {
@@ -2653,7 +2706,7 @@ void settings_gui_state::perform(
 						scoped_style_color(ImGuiCol_ButtonActive, bcol + bincrement + bincrement)
 					);
 
-					if (ImGui::Button("Reset all settings to factory defaults")) {
+					if (ImGui::Button("بازنشانی همهٔ تنظیمات به پیش‌فرض کارخانه")) {
 						auto cvars = config.client;
 
 						config = config_json_table(augs::path_type("default_config.json"));
@@ -2676,31 +2729,31 @@ void settings_gui_state::perform(
 				break;
 			}
 			case settings_pane::GRAPHICS: {
-				do_pretty_tabs(active_graphics_pane);
+				do_pretty_tabs(active_graphics_pane, [](const graphics_settings_pane p) { return persian_settings_tab_name(format_enum(p)); });
 
 				switch (active_graphics_pane) {
 					case graphics_settings_pane::RENDERING: {
-						text_color("Filtering", yellow);
+						text_color("فیلترگذاری", yellow);
 
 						ImGui::Separator();
 
-						enum_combo("Default filtering", config.renderer.default_filtering);
+						enum_combo("فیلترگذاری پیش‌فرض", config.renderer.default_filtering);
 
 						{
 							auto scope = scoped_indent();
 
 							text_disabled(
-								"The nearest neighbor filtering will give you a nostalgic, pixel-art feeling.\n"
-								"The linear filtering is a little easier on the eyes.\n"
-								"Linear filtering is enabled automatically when the camera zooms out."
+								"فیلتر همسایهٔ نزدیک، حال‌وهوای نوستالژیک هنر پیکسلی می‌دهد.\n"
+								"فیلتر خطی چشم‌نوازتر است.\n"
+								"هنگام کوچک‌نمایی دوربین، فیلتر خطی به‌طور خودکار فعال می‌شود."
 							);
 						}
 
-						revertable_checkbox("Snap camera to screen pixels", config.drawing.snap_camera_to_screen_pixels);
-						tooltip_on_hover("If ticked, the camera and your character move by whole pixels of the screen, even when zoomed out,\nso fine patterns like tiled floors don't crawl or shimmer while you move.\nIf not ticked, the camera moves smoothly with linear filtering.\nCosts nothing.");
+						revertable_checkbox("هم‌ترازی دوربین با پیکسل‌های صفحه", config.drawing.snap_camera_to_screen_pixels);
+						tooltip_on_hover("اگر فعال باشد، دوربین و شخصیت شما حتی هنگام کوچک‌نمایی به‌اندازهٔ پیکسل‌های کامل صفحه حرکت می‌کنند؛\nدر نتیجه الگوهای ظریفی مثل کاشی کف هنگام حرکت نمی‌لرزند.\nاگر غیرفعال باشد، دوربین با فیلتر خطی نرم حرکت می‌کند.\nاین گزینه هزینهٔ پردازشی ندارد.");
 
 				
-						text_color("Interpolation", yellow);
+						text_color("درون‌یابی", yellow);
 
 						{
 							auto scope = scoped_indent();
@@ -2710,10 +2763,10 @@ void settings_gui_state::perform(
 							const auto preview =
 								uniform_mode.has_value() ?
 								format_enum(*uniform_mode) :
-								std::string("(Custom)")
+								std::string("(سفارشی)")
 							;
 
-							if (auto combo = scoped_combo("Method##interpolation", preview.c_str())) {
+							if (auto combo = scoped_combo("روش##interpolation", preview.c_str())) {
 								augs::for_each_enum_except_bounds([&](const interpolation_mode mode) {
 									if (ImGui::Selectable(format_enum(mode).c_str(), uniform_mode == mode)) {
 										config.interpolation.modes.set_all(mode);
@@ -2724,16 +2777,16 @@ void settings_gui_state::perform(
 							/* Only the modes - the smoothing speed below has its own. */
 							revert(config.interpolation.modes);
 
-							if (auto node = scoped_tree_node("Advanced")) {
-								revertable_enum("Controlled character position", config.interpolation.modes.controlled_character_position);
-								revertable_enum("Controlled character rotation", config.interpolation.modes.controlled_character_rotation);
-								revertable_enum("Other characters' position", config.interpolation.modes.other_characters_position);
-								revertable_enum("Other characters' rotation", config.interpolation.modes.other_characters_rotation);
-								revertable_enum("Bullets", config.interpolation.modes.bullets);
-								revertable_enum("Everything else", config.interpolation.modes.everything_else);
+							if (auto node = scoped_tree_node("پیشرفته")) {
+								revertable_enum("موقعیت شخصیت تحت کنترل", config.interpolation.modes.controlled_character_position);
+								revertable_enum("چرخش شخصیت تحت کنترل", config.interpolation.modes.controlled_character_rotation);
+								revertable_enum("موقعیت شخصیت‌های دیگر", config.interpolation.modes.other_characters_position);
+								revertable_enum("چرخش شخصیت‌های دیگر", config.interpolation.modes.other_characters_rotation);
+								revertable_enum("گلوله‌ها", config.interpolation.modes.bullets);
+								revertable_enum("سایر موارد", config.interpolation.modes.everything_else);
 							}
 
-							revertable_slider("Misprediction smoothing speed", config.interpolation.misprediction_smoothing_speed, 50.f, 1000.f);
+							revertable_slider("سرعت هموارسازی پیش‌بینی نادرست", config.interpolation.misprediction_smoothing_speed, 50.f, 1000.f);
 						}
 
 						//revertable_checkbox("Highlight hovered world items", config.drawing.draw_aabb_highlighter);
@@ -2744,7 +2797,7 @@ void settings_gui_state::perform(
 						{
 							auto& scope_cfg = config.performance;
 
-							text_color("Sun shadows", yellow);
+							text_color("سایه‌های خورشید", yellow);
 
 							ImGui::Separator();
 
@@ -2755,28 +2808,28 @@ void settings_gui_state::perform(
 								auto& sun = scope_cfg.sun_shadows;
 
 								text_disabled(
-									"Shadows along the map's sun, cast by walls and other objects that bullets can't fly over.\n"
-									"Low skips a correction for the lit side of tall objects - a little faster, a little less accurate."
+									"سایه‌هایی در راستای خورشید نقشه که دیوارها و اشیایی ایجاد می‌کنند که گلوله از رویشان عبور نمی‌کند.\n"
+									"کیفیت پایین اصلاح سمت روشن اجسام بلند را نادیده می‌گیرد؛ کمی سریع‌تر اما اندکی کم‌دقت‌تر است."
 								);
 
 								if (sun.quality != shadow_quality_type::NONE) {
-									revertable_checkbox("Foreground objects##sun_shadows", sun.foreground);
-									tooltip_on_hover("Shadows of foreground sprites set to cast them, like plants and insects.");
+									revertable_checkbox("اشیای پیش‌زمینه##sun_shadows", sun.foreground);
+									tooltip_on_hover("سایهٔ تصویرهای پیش‌زمینه‌ای که سایه می‌اندازند، مانند گیاهان و حشرات.");
 
-									revertable_checkbox("Background objects##sun_shadows", sun.background);
-									tooltip_on_hover("Shadows of sprites lying on the ground set to cast them, like fish or planters.");
+									revertable_checkbox("اشیای پس‌زمینه##sun_shadows", sun.background);
+									tooltip_on_hover("سایهٔ تصویرهای روی زمین که سایه می‌اندازند، مانند ماهی‌ها یا گلدان‌ها.");
 
-									revertable_slider("Strength##sun_shadows", sun.strength_mult, 0.f, 2.f);
-									tooltip_on_hover("Scales how dark sun shadows are relative to what the map sets.\n0 disables them entirely, same as None.");
+									revertable_slider("شدت##sun_shadows", sun.strength_mult, 0.f, 2.f);
+									tooltip_on_hover("تیرگی سایه‌های خورشید را نسبت به تنظیم نقشه تعیین می‌کند.\nصفر آن‌ها را کاملاً غیرفعال می‌کند؛ مانند گزینهٔ هیچ‌کدام.");
 
-									revertable_slider("Smoothness##sun_shadows", sun.smoothness_mult, 0.f, 1.f);
-									tooltip_on_hover("Scales how much sun shadows fade along their length relative to what the map sets.\n0 makes them hard. They stay as dark on average.\nDoesn't affect performance.");
+									revertable_slider("نرمی##sun_shadows", sun.smoothness_mult, 0.f, 1.f);
+									tooltip_on_hover("میزان محوشدن سایه‌های خورشید در امتداد طولشان را نسبت به تنظیم نقشه تعیین می‌کند.\nصفر لبه‌ها را تیز می‌کند؛ تیرگی میانگین ثابت می‌ماند.\nبر کارایی اثری ندارد.");
 								}
 							}
 
 							ImGui::Separator();
 
-							text_color("Point light shadows", yellow);
+							text_color("سایه‌های نور نقطه‌ای", yellow);
 
 							ImGui::Separator();
 
@@ -2784,39 +2837,39 @@ void settings_gui_state::perform(
 								auto scope = scoped_indent();
 								auto& point = scope_cfg.point_light_shadows;
 
-								revertable_checkbox("Soft edges##point_light_shadows", point.soft);
-								tooltip_on_hover("If not ticked, shadows of point lights have hard edges regardless of what the map sets.");
+								revertable_checkbox("لبه‌های نرم##point_light_shadows", point.soft);
+								tooltip_on_hover("اگر غیرفعال باشد، سایه‌های نورهای نقطه‌ای صرف‌نظر از تنظیم نقشه لبه‌های تیز خواهند داشت.");
 
 								if (point.soft) {
-									revertable_slider("Smoothness##point_light_shadows", point.smoothness_mult, 0.f, 1.f);
-									tooltip_on_hover("Scales how soft the edges of shadows cast by point lights are relative to what the map sets.\n0 makes them hard.\nDoesn't affect performance.");
+									revertable_slider("نرمی##point_light_shadows", point.smoothness_mult, 0.f, 1.f);
+									tooltip_on_hover("نرمی لبهٔ سایه‌های نور نقطه‌ای را نسبت به تنظیم نقشه تعیین می‌کند.\nصفر لبه‌ها را تیز می‌کند.\nبر کارایی اثری ندارد.");
 								}
 
-								revertable_checkbox("Heights##point_light_shadows", point.heights);
-								tooltip_on_hover("If not ticked, point lights ignore their Light height:\nevery shadow reaches the end of the light, computed from the visibility polygon.");
+								revertable_checkbox("ارتفاع‌ها##point_light_shadows", point.heights);
+								tooltip_on_hover("اگر غیرفعال باشد، نور نقطه‌ای ارتفاع نور خود را نادیده می‌گیرد:\nهر سایه تا انتهای نور امتداد می‌یابد که از چندضلعی دید محاسبه می‌شود.");
 							}
 
 							ImGui::Separator();
 
-							text_color("Neons", yellow);
+							text_color("نورهای نئونی", yellow);
 
 							ImGui::Separator();
 
-							revertable_checkbox("Quantize neons", scope_cfg.quantize_neons);
-							tooltip_on_hover("If ticked, neon maps, the glow of electric armor and muzzle flashes light the scene in a few discrete bands.\nOn maps with legacy lights that Brighten lights, all light is already banded.");
+							revertable_checkbox("گسسته‌سازی نورهای نئونی", scope_cfg.quantize_neons);
+							tooltip_on_hover("اگر فعال باشد، نور نقشه‌های نئونی، زره برقی و درخشش دهانهٔ سلاح صحنه را با چند نوار گسسته روشن می‌کنند.\nدر نقشه‌های دارای نورهای قدیمیِ روشن‌کننده، همهٔ نورها از پیش نواربندی شده‌اند.");
 						}
 
 						break;
 					}
 					case graphics_settings_pane::EFFECTS: {
-						text_color("General Effects", yellow);
+						text_color("جلوه‌های عمومی", yellow);
 
 						ImGui::Separator();
 
-						revertable_enum("Bullet trails", config.drawing.bullet_trails);
-						tooltip_on_hover("Only light: the long neon tails of bullets.\nParticles and light: also the particle trails.");
-						revertable_checkbox("Draw bullet shadows", config.drawing.draw_bullet_shadows);
-						tooltip_on_hover("Also the shadows of thrown and dropped items, grenades and shells in flight.");
+						revertable_enum("رد گلوله", config.drawing.bullet_trails);
+						tooltip_on_hover("فقط نور: دنبالهٔ نئونی بلند گلوله‌ها.\nذرات و نور: دنبالهٔ ذرات نیز افزوده می‌شود.");
+						revertable_checkbox("نمایش سایهٔ گلوله‌ها", config.drawing.draw_bullet_shadows);
+						tooltip_on_hover("همچنین سایهٔ اشیای پرتاب‌شده یا افتاده، نارنجک‌ها و پوکه‌های در حال پرواز.");
 
 						{
 							auto& scope_cfg = config.performance.special_effects;
@@ -2851,7 +2904,7 @@ void settings_gui_state::perform(
 
 						ImGui::Separator();
 
-						text_color("Explosion effects", yellow);
+						text_color("جلوه‌های انفجار", yellow);
 
 						ImGui::Separator();
 
@@ -2906,11 +2959,7 @@ void settings_gui_state::perform(
 			}
 			case settings_pane::AUDIO: {
 				do_pretty_tabs(active_audio_pane, [](const audio_settings_pane p) -> std::optional<std::string> {
-					if (p == audio_settings_pane::HRTF) {
-						return std::string("HRTF");
-					}
-
-					return std::nullopt;
+					return persian_settings_tab_name(format_enum(p));
 				});
 
 				switch (active_audio_pane) {
@@ -3154,7 +3203,7 @@ void settings_gui_state::perform(
 			}
 
 			case settings_pane::CONTROLS: {
-				do_pretty_tabs(active_controls_pane);
+				do_pretty_tabs(active_controls_pane, [](const controls_settings_pane p) { return persian_settings_tab_name(format_enum(p)); });
 
 				switch (active_controls_pane) {
 					case controls_settings_pane::MOUSE: {
@@ -3397,22 +3446,18 @@ void settings_gui_state::perform(
 						};
 
 						do_pretty_tabs(active_keybindings_pane, [](const keybindings_settings_pane p) -> std::optional<std::string> {
-							if (p == keybindings_settings_pane::GUI) {
-								return std::string("GUI");
-							}
-
-							return std::nullopt;
+							return persian_settings_tab_name(format_enum(p));
 						});
 
 						ImGui::Columns(3);
 
-						text_disabled("Action");
+						text_disabled("عملیات");
 						ImGui::NextColumn();
 
-						text_disabled("Key");
+						text_disabled("کلید");
 						ImGui::NextColumn();
 
-						text_disabled("Alternative key");
+						text_disabled("کلید جایگزین");
 						ImGui::NextColumn();
 
 						/*
@@ -3536,12 +3581,8 @@ void settings_gui_state::perform(
 
 			case settings_pane::INTERFACE: {
 				do_pretty_tabs(active_interface_pane, [](const interface_settings_pane p) -> std::optional<std::string> {
-					switch (p) {
-						case interface_settings_pane::HUD: return std::string("HUD");
-						case interface_settings_pane::HUD_SKIN: return std::string("HUD skin");
-						case interface_settings_pane::STYLE_EDITOR: return std::string("ImGui");
-						default: return std::nullopt;
-					}
+					if (p == interface_settings_pane::STYLE_EDITOR) return std::string("ویرایشگر سبک");
+					return persian_settings_tab_name(format_enum(p));
 				});
 
 				switch (active_interface_pane) {
@@ -4040,11 +4081,9 @@ void settings_gui_state::perform(
 					itch.io: every itch.io game shares the browser storage, so its key stays for casual play only.
 				*/
 
-#if WEB_CRAZYGAMES || WEB_ITCH
+				// The localized build keeps account details local and does not expose
+				// the original site's Steam-linking or cloud-backup panes.
 				const int num_account_panes = 1;
-#else
-				const int num_account_panes = is_steam_client ? 1 : static_cast<int>(account_settings_pane::COUNT);
-#endif
 
 				if (static_cast<int>(active_account_pane) >= num_account_panes) {
 					active_account_pane = account_settings_pane::INFO;
@@ -4061,10 +4100,10 @@ void settings_gui_state::perform(
 						active_account_pane,
 						[steam_icon_room](const account_settings_pane p) -> std::optional<std::string> {
 							if (p == account_settings_pane::LINK_WITH_STEAM) {
-								return steam_icon_room + "Link with Steam";
+								return steam_icon_room + "پیوند به استیم";
 							}
 
-							return std::nullopt;
+							return persian_settings_tab_name(format_enum(p));
 						},
 						num_account_panes,
 						[this](const account_settings_pane p) {
@@ -4374,7 +4413,7 @@ void settings_gui_state::perform(
 				break;
 			}
 			case settings_pane::CLIENT: {
-				do_pretty_tabs(active_client_pane);
+				do_pretty_tabs(active_client_pane, [](const client_settings_pane p) { return persian_settings_tab_name(format_enum(p)); });
 
 				auto& scope_cfg = config.client;
 
@@ -4398,7 +4437,7 @@ void settings_gui_state::perform(
 #endif
 
 #if 0
-						if (auto node = scoped_tree_node("Advanced")) {
+						if (auto node = scoped_tree_node("پیشرفته")) {
 							revertable_enum_radio("Spectate:", scope_cfg.spectated_arena_type, true);
 							revertable_slider(SCOPE_CFG_NVP(max_buffered_server_commands), 0u, 10000u);
 							revertable_slider(SCOPE_CFG_NVP(max_predicted_client_commands), 0u, 3000u);
@@ -4470,7 +4509,7 @@ void settings_gui_state::perform(
 				break;
 			}
 			case settings_pane::EDITOR: {
-				do_pretty_tabs(active_editor_pane);
+				do_pretty_tabs(active_editor_pane, [](const editor_settings_pane p) { return persian_settings_tab_name(format_enum(p)); });
 
 				switch (active_editor_pane) {
 					case editor_settings_pane::AUTOSAVE: {
@@ -4646,7 +4685,7 @@ void settings_gui_state::perform(
 #endif
 
 			case settings_pane::ADVANCED: {
-				do_pretty_tabs(active_advanced_pane);
+				do_pretty_tabs(active_advanced_pane, [](const advanced_settings_pane p) { return persian_settings_tab_name(format_enum(p)); });
 
 				switch (active_advanced_pane) {
 					case advanced_settings_pane::SYSTEM: {
@@ -4898,7 +4937,7 @@ void settings_gui_state::perform(
 		ImGui::Separator();
 
 		if (config != last_saved_config) {
-			if (ImGui::Button("Save changes")) {
+			if (ImGui::Button("ذخیرهٔ تغییرات")) {
 				augs::timer save_timer;
 				last_saved_config = config;
 				config.save_patch(canon_config_with_confd, config_path_for_saving, true);
@@ -4907,7 +4946,7 @@ void settings_gui_state::perform(
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Undo changes")) {
+			if (ImGui::Button("بازگردانی تغییرات")) {
 				config = last_saved_config;
 				ImGui::GetStyle() = config.gui_style;
 			}

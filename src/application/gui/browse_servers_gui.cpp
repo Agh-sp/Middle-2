@@ -433,6 +433,11 @@ void browse_servers_gui_state::refresh_server_list(const browse_servers_input in
 
 	error_message.clear();
 
+	if (in.server_list_provider.empty()) {
+		error_message = "فهرست سرورها پیکربندی نشده است؛ اتصال مستقیم همچنان در دسترس است.";
+		return;
+	}
+
 	if (selected_server.is_set()) {
 		reselect_after_refresh = selected_server;
 	}

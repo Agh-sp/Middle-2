@@ -149,7 +149,41 @@ struct main_menu_gui {
 
 		for (std::size_t i = 0; i < root.buttons.size(); ++i) {
 			const auto e = static_cast<main_menu_button_type>(i);
-			root.buttons[i].set_complete_caption(format_enum(e));
+			const char* caption = nullptr;
+
+			switch (e) {
+			case main_menu_button_type::STEAM: caption = "استیم"; break;
+			case main_menu_button_type::DISCORD: caption = "دیسکورد"; break;
+			case main_menu_button_type::TELEGRAM: caption = "تلگرام"; break;
+			case main_menu_button_type::GITHUB: caption = "گیت‌هاب"; break;
+			case main_menu_button_type::QUICK_PLAY: caption = "بازی سریع"; break;
+			case main_menu_button_type::DOWNLOAD_MAPS: caption = "دریافت نقشه‌ها"; break;
+			case main_menu_button_type::BROWSE_SERVERS: caption = "مرور سرورها"; break;
+			case main_menu_button_type::HOST_SERVER: caption = "میزبانی سرور"; break;
+#if !WEB_LOWEND
+			case main_menu_button_type::CONNECT_TO_SERVER: caption = "اتصال به سرور"; break;
+#endif
+			case main_menu_button_type::SHOOTING_RANGE: caption = "میدان تیراندازی"; break;
+			case main_menu_button_type::TUTORIAL: caption = "آموزش"; break;
+#if !WEB_CRAZYGAMES
+			case main_menu_button_type::EDITOR: caption = "ویرایشگر"; break;
+#endif
+			case main_menu_button_type::SETTINGS: caption = "تنظیمات"; break;
+#if !WEB_LOWEND
+			case main_menu_button_type::CREDITS: caption = "دست‌اندرکاران"; break;
+#endif
+#if !PLATFORM_WEB
+			case main_menu_button_type::QUIT: caption = "خروج"; break;
+#endif
+			default: break;
+			}
+
+			if (caption) {
+				root.buttons[i].set_complete_caption(caption);
+			}
+			else {
+				root.buttons[i].set_complete_caption(format_enum(e));
+			}
 		}
 
 		root.buttons[int(main_menu_button_type::STEAM)].special_image = assets::necessary_image_id::STEAM_BUTTON;

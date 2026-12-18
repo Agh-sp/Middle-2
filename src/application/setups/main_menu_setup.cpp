@@ -268,7 +268,7 @@ void main_menu_setup::draw_overlays(
 			case R::CANCELLED:
 				return colored("Automatic update was cancelled!", orange);
 			case R::FIRST_LAUNCH_AFTER_UPGRADE:
-				return colored("Success! Hypersomnia was upgraded to the latest version.", green);
+				return colored("Success! Middle 2 was upgraded to the latest version.", green);
 			case R::COULDNT_DOWNLOAD_VERSION_FILE:
 				return colored("Version file not found on the update server!", red);
 			case R::COULDNT_DOWNLOAD_BINARY:
@@ -282,7 +282,7 @@ void main_menu_setup::draw_overlays(
 			case R::DOWNLOADED_BINARY_WAS_OLDER:
 				return colored("The update server has provided an older version of the game.", red);
 			case R::UP_TO_DATE:
-				return colored("Hypersomnia is up to date.", green);
+				return colored("Middle 2 is up to date.", green);
 			case R::FAILED:
 				return colored("Failed to connect with the update server.", red);
 			case R::UPDATE_AVAILABLE:

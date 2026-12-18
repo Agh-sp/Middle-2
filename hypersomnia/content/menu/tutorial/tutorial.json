@@ -31065,7 +31065,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Welcome to Hypersomnia!\nPress {MOVE_FORWARD}, {MOVE_BACKWARD}, {MOVE_LEFT}, {MOVE_RIGHT} to move around.\nGo up!"
+            "context_tip": "به هایپرسومنیا خوش آمدید!\nبرای حرکت از {MOVE_FORWARD}، {MOVE_BACKWARD}، {MOVE_LEFT} و {MOVE_RIGHT} استفاده کنید.\nبه سمت بالا بروید!"
         },
         {
             "id": "tip0_2",
@@ -31094,7 +31094,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Move your mouse to look around."
+            "context_tip": "برای نگاه‌کردن به اطراف، ماوس را حرکت دهید."
         },
         {
             "id": "tip1_1",
@@ -31123,7 +31123,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "{SPRINT} to sprint.\nQuickly run over the red tiles!"
+            "context_tip": "برای دویدن سریع {SPRINT} را بزنید.\nبا سرعت از روی کاشی‌های قرمز عبور کنید!"
         },
         {
             "id": "exit1",
@@ -31219,7 +31219,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {DASH} to dash.\nDash over the red floors!"
+            "context_tip": "برای جهش سریع {DASH} را بزنید.\nاز روی کف‌های قرمز جهش کنید!"
         },
         {
             "id": "entry2",
@@ -31310,7 +31310,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Let us begin!\nEnter the yellow portal."
+            "context_tip": "شروع کنیم!\nوارد درگاه زرد شوید."
         },
         {
             "id": "hazard (3)",
@@ -31360,7 +31360,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Running costs Stamina.\nWalk or stand still to regenerate Stamina faster."
+            "context_tip": "دویدن استقامت مصرف می‌کند.\nبرای بازیابی سریع‌تر استقامت، راه بروید یا بی‌حرکت بمانید."
         },
         {
             "id": "tip3_2",
@@ -31389,7 +31389,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Stealth is very important."
+            "context_tip": "پنهان‌کاری بسیار مهم است."
         },
         {
             "id": "entry3",
@@ -31474,7 +31474,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Time to shoot things up.\nPick up the weapon on the floor."
+            "context_tip": "وقت تیراندازی است.\nسلاح روی زمین را بردارید."
         },
         {
             "id": "entry4",
@@ -31550,7 +31550,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Pick up magazines and press {RELOAD} to reload."
+            "context_tip": "خشاب‌ها را بردارید و برای بارگذاری دوباره {RELOAD} را بزنید."
         },
         {
             "id": "tip4_1 (2)",
@@ -31579,7 +31579,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {SHOOT} to shoot.\nKill the Resistance soldier to continue.\nWatch your ammo! You can always restart this level ({ESCAPE})."
+            "context_tip": "برای شلیک {SHOOT} را بزنید.\nبرای ادامه، سرباز مقاومت را از بین ببرید.\nمراقب مهمات باشید! هر زمان می‌توانید این مرحله را دوباره آغاز کنید ({ESCAPE})."
         },
         {
             "id": "tip4_1 (3)",
@@ -31608,7 +31608,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {TOGGLE_WEAPON_LASER} to toggle laser. Only you can see it!\nDashed lines indicate a physical obstacle."
+            "context_tip": "برای روشن یا خاموش‌کردن لیزر {TOGGLE_WEAPON_LASER} را بزنید. فقط خودتان آن را می‌بینید!\nخط‌چین‌ها مانع فیزیکی را نشان می‌دهند."
         },
         {
             "id": "tip4_1 (4)",
@@ -31637,7 +31637,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You can't see enemies behind obstacles.\nBullets can penetrate them - depending on the gun."
+            "context_tip": "دشمنان پشت موانع دیده نمی‌شوند.\nبسته به نوع سلاح، گلوله‌ها می‌توانند از بعضی موانع عبور کنند."
         },
         {
             "id": "tip4_1 (5)",
@@ -31666,7 +31666,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {HOLSTER} to hide your gun.\nYou will fit in tight corridors."
+            "context_tip": "برای غلاف‌کردن سلاح {HOLSTER} را بزنید.\nبه این شکل می‌توانید از گذرگاه‌های تنگ عبور کنید."
         },
         {
             "id": "tip4_1 (6)",
@@ -31695,7 +31695,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {LAST_USED_WEAPON} to pull your gun back.\n{LAST_USED_WEAPON} now quickly switches between the gun and empty hands."
+            "context_tip": "برای بیرون‌آوردن دوبارهٔ سلاح {LAST_USED_WEAPON} را بزنید.\nبا {LAST_USED_WEAPON} می‌توانید سریع بین سلاح و دست خالی جابه‌جا شوید."
         },
         {
             "id": "tip0_2 (3)",
@@ -31724,7 +31724,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "To skip the Tutorial, press {ESCAPE}.\nThen click \"Quit to menu\"."
+            "context_tip": "برای ردکردن آموزش {ESCAPE} را بزنید.\nسپس «بازگشت به منو» را انتخاب کنید."
         },
         {
             "id": "tip4_1 (7)",
@@ -31753,7 +31753,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {DROP} to drop your weapon.\nThis frees inventory space."
+            "context_tip": "برای انداختن سلاح {DROP} را بزنید.\nبا این کار فضای کوله‌پشتی آزاد می‌شود."
         },
         {
             "id": "tip4_1 (8)",
@@ -31782,7 +31782,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Tip: double-tapping {RELOAD} reloads faster.\nThis drops the mag to the ground. You can pick it up later!"
+            "context_tip": "نکته: دوبار زدن {RELOAD} بارگذاری را سریع‌تر می‌کند.\nخشاب روی زمین می‌افتد و بعداً می‌توانید آن را بردارید!"
         },
         {
             "id": "tip4_1 (9)",
@@ -31811,7 +31811,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Tip: try shooting while reloading!\nThis will fire the bullet left in the chamber."
+            "context_tip": "نکته: هنگام بارگذاری دوباره شلیک کنید!\nگلولهٔ باقی‌مانده در جان لوله شلیک می‌شود."
         },
         {
             "id": "tip3_1 (1)",
@@ -31840,7 +31840,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You can dual-wield any two weapons."
+            "context_tip": "می‌توانید هر دو سلاحی را هم‌زمان در دست بگیرید."
         },
         {
             "id": "entry5",
@@ -31916,7 +31916,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Hold two numbers to dual-wield. E.g. {HOTBAR_0} and {HOTBAR_1}.\nThen press {SHOOT_SECONDARY} to shoot the second weapon.\nNow kill both enemies at the same time."
+            "context_tip": "برای گرفتن هم‌زمان دو سلاح، دو شماره را نگه دارید؛ مثلاً {HOTBAR_0} و {HOTBAR_1}.\nسپس برای شلیک با سلاح دوم {SHOOT_SECONDARY} را بزنید.\nحالا هر دو دشمن را هم‌زمان از بین ببرید."
         },
         {
             "id": "hazard (7)",
@@ -31968,7 +31968,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Hold {HOTBAR_0} and {HOTBAR_1} to dual wield Deagles.\nUse their massive recoil to quickly jump over the red floor."
+            "context_tip": "برای گرفتن هم‌زمان دو دیگل، {HOTBAR_0} و {HOTBAR_1} را نگه دارید.\nاز پس‌زنی شدید آن‌ها برای پریدن سریع از روی کف قرمز استفاده کنید."
         },
         {
             "id": "tip3_1 (6)",
@@ -31997,7 +31997,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You move really slow when dual-wielding.\nHowever, you can compensate with kickback!"
+            "context_tip": "وقتی دو سلاح در دست دارید، بسیار آهسته حرکت می‌کنید.\nاما می‌توانید با پس‌زنی سلاح‌ها این کندی را جبران کنید!"
         },
         {
             "id": "entry6",
@@ -32073,7 +32073,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Aim in the opposite direction (down).\n{SPRINT} and {MOVE_FORWARD} while shooting both Deagles."
+            "context_tip": "در جهت مخالف (به پایین) نشانه بگیرید.\nهنگام شلیک با هر دو دیگل، {SPRINT} و {MOVE_FORWARD} را نگه دارید."
         },
         {
             "id": "tip3_1 (5)",
@@ -32102,7 +32102,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Good job!"
+            "context_tip": "آفرین!"
         },
         {
             "id": "tip3_1 (7)",
@@ -32131,7 +32131,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "{RELOAD} will automatically reload both weapons."
+            "context_tip": "با زدن {RELOAD} هر دو سلاح خودکار بارگذاری می‌شوند."
         },
         {
             "id": "tip4_1 (10)",
@@ -32160,7 +32160,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Your weapons show on the hotbar.\nPress a corresponding number ({HOTBAR_0} or {HOTBAR_1}) to pull one out."
+            "context_tip": "سلاح‌ها روی نوار ابزار دیده می‌شوند.\nبرای بیرون‌آوردن هرکدام، شمارهٔ مربوط به آن را بزنید ({HOTBAR_0} یا {HOTBAR_1})."
         },
         {
             "id": "tip4_1 (11)",
@@ -32189,7 +32189,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Tip: press the same number (e.g. {HOTBAR_0}) several times in a row.\nThis toggles between right-handed and left-handed stance!\n"
+            "context_tip": "نکته: یک شماره را چند بار پشت‌سرهم بزنید؛ مثلاً {HOTBAR_0}.\nبا این کار حالت دست راست و چپ عوض می‌شود!\n"
         },
         {
             "id": "tip4_1 (13)",
@@ -32218,7 +32218,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Tip: gun recoil is the same every time.\nYou can learn the pattern!"
+            "context_tip": "نکته: پس‌زنی سلاح هر بار یکسان است.\nمی‌توانید الگوی آن را یاد بگیرید!"
         },
         {
             "id": "tip3_1 (9)",
@@ -32247,7 +32247,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Shoot the glassy surface from an angle.\nKill 4 enemies camping behind the corners."
+            "context_tip": "از زاویه به سطح شیشه‌ای شلیک کنید.\nچهار دشمنی را که پشت گوشه‌ها کمین کرده‌اند از بین ببرید."
         },
         {
             "id": "tip3_1 (10)",
@@ -32276,7 +32276,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Bullets can bounce against walls!\nGlass is the easiest to ricochet off."
+            "context_tip": "گلوله‌ها می‌توانند به دیوارها برخورد کنند و کمانه کنند!\nکمانه‌کردن از شیشه آسان‌تر است."
         },
         {
             "id": "entry7",
@@ -32352,7 +32352,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "ALL surfaces can bounce bullets - including wood!\nKill 2 enemies that hide behind orange boxes."
+            "context_tip": "گلوله‌ها از همهٔ سطوح، حتی چوب، کمانه می‌کنند!\nدو دشمن پنهان‌شده پشت جعبه‌های نارنجی را از بین ببرید."
         },
         {
             "id": "hazard (5)",
@@ -32406,7 +32406,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Good job!"
+            "context_tip": "آفرین!"
         },
         {
             "id": "tip3_1 (15)",
@@ -32435,7 +32435,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "A third one won't fit..."
+            "context_tip": "سلاح سوم جا نمی‌شود..."
         },
         {
             "id": "tip3_1 (17)",
@@ -32464,7 +32464,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Inventory space is limited.\nTry picking up both sniper rifles."
+            "context_tip": "فضای کوله‌پشتی محدود است.\nسعی کنید هر دو تفنگ دوربین‌دار را بردارید."
         },
         {
             "id": "entry8",
@@ -32540,7 +32540,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You are also painfully slow."
+            "context_tip": "همچنین حرکتتان بسیار کند است."
         },
         {
             "id": "tip3_1 (19)",
@@ -32569,7 +32569,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "This is when having a Backpack is useful.\nPick it up."
+            "context_tip": "اینجاست که کوله‌پشتی به کار می‌آید.\nآن را بردارید."
         },
         {
             "id": "tip3_1 (20)",
@@ -32598,7 +32598,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Guns weigh 50% less!\nAnd you can pick a third one."
+            "context_tip": "وزن سلاح‌ها ۵۰٪ کمتر می‌شود!\nحالا می‌توانید سلاح سومی هم بردارید."
         },
         {
             "id": "tip3_1 (12)",
@@ -32628,7 +32628,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "It's time for the Deagle trick..\n..but with two Awkas instead.\nHold {HOTBAR_0} and {HOTBAR_1} to dual-wield."
+            "context_tip": "وقت اجرای ترفند دیگل است...\n...اما این بار با دو آوکا.\nبرای گرفتن هر دو، {HOTBAR_0} و {HOTBAR_1} را نگه دارید."
         },
         {
             "id": "tip3_1 (13)",
@@ -32658,7 +32658,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You can skip this part if you have no mouse wheel.\nIn that case enter the portal to the left."
+            "context_tip": "اگر ماوس شما چرخ ندارد، می‌توانید از این بخش بگذرید.\nدر این صورت وارد درگاه سمت چپ شوید."
         },
         {
             "id": "tip3_1 (16)",
@@ -32687,7 +32687,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You can use the laser ({TOGGLE_WEAPON_LASER}) with knives too.\nAim for headshots, especially with the strong attack."
+            "context_tip": "با چاقو هم می‌توانید از لیزر ({TOGGLE_WEAPON_LASER}) استفاده کنید.\nبه‌خصوص با ضربهٔ قوی، سر دشمن را هدف بگیرید."
         },
         {
             "id": "tip3_1 (21)",
@@ -32716,7 +32716,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {SHOOT} for a fast, weak attack.\nPress {SHOOT_SECONDARY} for a strong, slow attack."
+            "context_tip": "برای ضربهٔ سریع و ضعیف {SHOOT} را بزنید.\nبرای ضربهٔ قوی و آهسته {SHOOT_SECONDARY} را بزنید."
         },
         {
             "id": "tip3_1 (22)",
@@ -32745,7 +32745,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Time to chop things up.\nPick up the red knife."
+            "context_tip": "وقت تکه‌تکه‌کردن است.\nچاقوی قرمز را بردارید."
         },
         {
             "id": "entry9",
@@ -32821,7 +32821,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "The faster you are, the harder you hit.\nAttack with {SHOOT_SECONDARY} while sprinting full speed."
+            "context_tip": "هرچه سریع‌تر باشید، ضربهٔ محکم‌تری می‌زنید.\nبا تمام سرعت بدوید و هم‌زمان {SHOOT_SECONDARY} را بزنید."
         },
         {
             "id": "tip3_1 (24)",
@@ -32850,7 +32850,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You can throw two knives at once!\nSimply {THROW_TWO_KNIVES}."
+            "context_tip": "می‌توانید دو چاقو را هم‌زمان پرتاب کنید!\nکافی است {THROW_TWO_KNIVES} را بزنید."
         },
         {
             "id": "tip3_1 (25)",
@@ -32879,7 +32879,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "For better aim, dual-wield knives by holding {HOTBAR_0} and {HOTBAR_1}.\nThen {THROW_KNIFE} or {THROW_TWO_KNIVES}."
+            "context_tip": "برای نشانه‌گیری بهتر، با نگه‌داشتن {HOTBAR_0} و {HOTBAR_1} دو چاقو بردارید.\nسپس {THROW_KNIFE} یا {THROW_TWO_KNIVES} را بزنید."
         },
         {
             "id": "tip3_1 (30)",
@@ -32908,7 +32908,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press strong attack while running.\n({SPRINT} + {MOVE_FORWARD}, then {SHOOT_SECONDARY})"
+            "context_tip": "هنگام دویدن ضربهٔ قوی بزنید.\n({SPRINT} + {MOVE_FORWARD}، سپس {SHOOT_SECONDARY})"
         },
         {
             "id": "tip3_1 (32)",
@@ -32937,7 +32937,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You can toss knives in ANY situation. Even while reloading a gun!\nTry it out! {THROW_KNIFE} or {THROW_TWO_KNIVES}. This can save your life."
+            "context_tip": "در هر شرایطی می‌توانید چاقو پرتاب کنید، حتی هنگام بارگذاری سلاح!\nامتحان کنید: {THROW_KNIFE} یا {THROW_TWO_KNIVES}. این کار می‌تواند جانتان را نجات دهد."
         },
         {
             "id": "entry10",
@@ -33070,7 +33070,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Will you manage?\nOr will you perish?"
+            "context_tip": "موفق می‌شوید؟\nیا از پا درمی‌آیید؟"
         },
         {
             "id": "entry11",
@@ -33122,7 +33122,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Assault Rattle has a cool feature.\nIts strong attack lets you jump!"
+            "context_tip": "اسالت رتل ویژگی جالبی دارد.\nضربهٔ قوی آن شما را به هوا می‌پراند!"
         },
         {
             "id": "exit10",
@@ -33175,7 +33175,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Good job!"
+            "context_tip": "آفرین!"
         },
         {
             "id": "tip3_1 (29)",
@@ -33204,7 +33204,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Thrown knives can bounce against walls and kill enemies."
+            "context_tip": "چاقوهای پرتاب‌شده می‌توانند به دیوار کمانه کنند و دشمنان را بکشند."
         },
         {
             "id": "tip4_1 (14)",
@@ -33233,7 +33233,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "These enemies can only be killed with headshots.\nCan you kill two in one shot? What about three?"
+            "context_tip": "این دشمنان فقط با شلیک به سر از بین می‌روند.\nمی‌توانید با یک گلوله دو نفر را بکشید؟ سه نفر چطور؟"
         },
         {
             "id": "tip4_1 (15)",
@@ -33262,7 +33262,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Headshots deal 3x damage.\nThey're based on accuracy. They are not random."
+            "context_tip": "هدشات سه برابر آسیب می‌زند.\nاین کار به دقت شما بستگی دارد و تصادفی نیست."
         },
         {
             "id": "tip4_1 (16)",
@@ -33291,7 +33291,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Use {LAST_USED_WEAPON} to quickly switch to the last used gun."
+            "context_tip": "برای برگشت سریع به آخرین سلاح، {LAST_USED_WEAPON} را بزنید."
         },
         {
             "id": "tip4_1 (18)",
@@ -33320,7 +33320,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You run faster with empty hands."
+            "context_tip": "با دست خالی سریع‌تر می‌دوید."
         },
         {
             "id": "exit12",
@@ -33372,7 +33372,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Time to blow things up.\nBut first let's wear some protection."
+            "context_tip": "وقت انفجار است.\nاما اول کمی زره برداریم."
         },
         {
             "id": "entry12",
@@ -33423,7 +33423,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {SHOOT} to throw. Hold to cook it (watch out!).\nUse {TOGGLE_WEAPON_LASER} to see what you can throw over."
+            "context_tip": "برای پرتاب {SHOOT} را بزنید. برای آماده‌کردن نارنجک نگه دارید (مراقب باشید!).\nبا {TOGGLE_WEAPON_LASER} ببینید از روی چه چیزهایی می‌توانید پرتاب کنید."
         },
         {
             "id": "tip3_1 (34)",
@@ -33452,7 +33452,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Grenades land exactly where the crosshair is.\nTry throwing them close."
+            "context_tip": "نارنجک دقیقاً به محل نشانه‌گیر فرود می‌آید.\nآن را نزدیک هدف پرتاب کنید."
         },
         {
             "id": "tip3_1 (35)",
@@ -33481,7 +33481,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "There are other kinds of grenades.\nPED (blue ones) instantly destroy armor and PE."
+            "context_tip": "نارنجک‌های دیگری هم وجود دارند.\nنارنجک‌های آبیِ پی‌ای‌دی فوراً زره و انرژی شخصی را نابود می‌کنند."
         },
         {
             "id": "tip3_1 (36)",
@@ -33510,7 +33510,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Flashbangs blind and deafen nearby enemies.\nTest it on yourself with {SHOOT_SECONDARY}."
+            "context_tip": "نارنجک‌های نوری دشمنان نزدیک را کور و کر می‌کنند.\nبا زدن {SHOOT_SECONDARY} اثرش را روی خودتان امتحان کنید."
         },
         {
             "id": "tip3_1 (37)",
@@ -33539,7 +33539,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Yellow ones drain stamina and throw enemies away.\nThey also force gun ignition - great against rocket launchers."
+            "context_tip": "نارنجک‌های زرد استقامت را تخلیه و دشمنان را پرتاب می‌کنند.\nهمچنین باعث شلیک اجباری سلاح می‌شوند؛ برای مقابله با پرتابگر موشک عالی‌اند."
         },
         {
             "id": "entry13",
@@ -33590,7 +33590,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Just like knives, you can toss grenades in any situation -\neven while shooting or reloading!"
+            "context_tip": "مثل چاقو، در هر شرایطی می‌توانید نارنجک پرتاب کنید؛\nحتی هنگام شلیک یا بارگذاری سلاح!"
         },
         {
             "id": "tip3_1 (39)",
@@ -33619,7 +33619,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "{THROW_FORCE_GRENADE} quickly tosses a Force Grenade.\n{THROW_PED_GRENADE} tosses PED grenades.\n{THROW_FLASHBANG} tosses Flashbangs."
+            "context_tip": "{THROW_FORCE_GRENADE} نارنجک نیرو را سریع پرتاب می‌کند.\n{THROW_PED_GRENADE} نارنجک پی‌ای‌دی را پرتاب می‌کند.\n{THROW_FLASHBANG} نارنجک نوری را پرتاب می‌کند."
         },
         {
             "id": "exit13",
@@ -33671,7 +33671,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Tip: To reach around corners, bounce grenades against walls.\n{SPRINT} to quickly double the distance."
+            "context_tip": "نکته: برای رساندن نارنجک به پشت گوشه‌ها، آن را به دیوار کمانه دهید.\nبرای دوبرابرکردن سریع برد، {SPRINT} را بزنید."
         },
         {
             "id": "exit14",
@@ -33723,7 +33723,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "When playing Resistance, you must detonate the bomb to win.\nIf you don't plant it within the time limit, you lose the round."
+            "context_tip": "در نقش مقاومت باید بمب را منفجر کنید تا برنده شوید.\nاگر پیش از پایان زمان آن را کار نگذارید، دور را می‌بازید."
         },
         {
             "id": "entry14",
@@ -33781,7 +33781,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Often, there is more than one bombsite - named A, B and C.\nDetonating any single one wins the round for Resistance."
+            "context_tip": "معمولاً چند محل بمب‌گذاری وجود دارد که با A، B و C مشخص می‌شوند.\nانفجار بمب در هرکدام، مقاومت را برندهٔ دور می‌کند."
         },
         {
             "id": "bombsite (1)",
@@ -33817,7 +33817,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "The bomb could end up on the ground due to your teammate dying."
+            "context_tip": "ممکن است هم‌تیمی شما کشته شود و بمب روی زمین بیفتد."
         },
         {
             "id": "tip3_1 (44)",
@@ -33846,7 +33846,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "First, enter the bombsite - it's always marked with red lines.\nIt is usually defended by Metropolis players."
+            "context_tip": "ابتدا وارد محل بمب‌گذاری شوید؛ این محل همیشه با خط‌های قرمز مشخص است.\nمعمولاً بازیکنان متروپلیس از آن دفاع می‌کنند."
         },
         {
             "id": "exit15",
@@ -33913,7 +33913,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Quick! Grab the Defuse kit.\nYou will defuse TWICE as fast!"
+            "context_tip": "زود باشید! کیت خنثی‌سازی را بردارید.\nبا آن بمب را دو برابر سریع‌تر خنثی می‌کنید!"
         },
         {
             "id": "tip3_1 (48)",
@@ -33942,7 +33942,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Quick! Retake the bombsite and defuse the bomb!"
+            "context_tip": "زود باشید! محل بمب‌گذاری را پس بگیرید و بمب را خنثی کنید!"
         },
         {
             "id": "entry15",
@@ -33994,7 +33994,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Kill the terrorists first!"
+            "context_tip": "اول تروریست‌ها را از بین ببرید!"
         },
         {
             "id": "tip3_1 (47)",
@@ -34023,7 +34023,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Another bomb's already ticking!"
+            "context_tip": "یک بمب دیگر هم فعال شده است!"
         },
         {
             "id": "tip3_1 (49)",
@@ -34053,7 +34053,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You did well! Good job!"
+            "context_tip": "خوب عمل کردید! آفرین!"
         },
         {
             "id": "tip3_1 (50)",
@@ -34083,7 +34083,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "When you kill the enemy carrying the bomb,\nyou can steal it and run away! Try it!"
+            "context_tip": "اگر دشمنِ حامل بمب را بکشید،\nمی‌توانید بمب را بردارید و فرار کنید! امتحان کنید!"
         },
         {
             "id": "tip3_1 (51)",
@@ -34112,7 +34112,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Avoid the explosion! Take cover!"
+            "context_tip": "از انفجار دور شوید! پناه بگیرید!"
         },
         {
             "id": "tip3_1 (52)",
@@ -34141,7 +34141,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Guess what - you can toss knives and nades while planting!\nTry it out!"
+            "context_tip": "خبر خوب: هنگام کارگذاشتن بمب هم می‌توانید چاقو و نارنجک پرتاب کنید!\nامتحانش کنید!"
         },
         {
             "id": "tip3_1 (53)",
@@ -34170,7 +34170,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Electric Armor makes PE absorb all damage.\nIt is effectively a second HP bar."
+            "context_tip": "زره الکتریکی باعث می‌شود انرژی شخصی همهٔ آسیب‌ها را جذب کند.\nدر عمل مانند یک نوار سلامتی دوم است."
         },
         {
             "id": "tip3_1 (55)",
@@ -34199,7 +34199,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Cons? You walk a little slower and glow in the dark.\nOkay, let's pick up some grenades!"
+            "context_tip": "عیبش چیست؟ کمی آهسته‌تر راه می‌روید و در تاریکی می‌درخشید.\nحالا چند نارنجک برداریم!"
         },
         {
             "id": "exit16",
@@ -34251,7 +34251,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {SPECIAL_ACTION_BUTTON_1} to cast Haste.\nYou will run faster for a while."
+            "context_tip": "برای اجرای جادو شتاب، {SPECIAL_ACTION_BUTTON_1} را بزنید.\nمدتی سریع‌تر می‌دوید."
         },
         {
             "id": "tip3_1 (56)",
@@ -34280,7 +34280,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You can cast Spells.\nThey consume PE (Personal Electricity)."
+            "context_tip": "می‌توانید جادو اجرا کنید.\nجادوها انرژی شخصی (پی‌ای) مصرف می‌کنند."
         },
         {
             "id": "entry16",
@@ -34354,7 +34354,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "{SPECIAL_ACTION_BUTTON_2} will restore your Health."
+            "context_tip": "با {SPECIAL_ACTION_BUTTON_2} سلامتی‌تان را بازیابی کنید."
         },
         {
             "id": "tip3_1 (59)",
@@ -34383,7 +34383,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Just like HP, PE slowly regenerates.\nWithout enough PE, spells appear grayed out."
+            "context_tip": "انرژی شخصی هم مثل سلامتی به‌آرامی بازیابی می‌شود.\nاگر انرژی کافی نداشته باشید، جادوها غیرفعال دیده می‌شوند."
         },
         {
             "id": "tip3_1 (60)",
@@ -34412,7 +34412,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "{SPECIAL_ACTION_BUTTON_3} will restore your Stamina."
+            "context_tip": "با {SPECIAL_ACTION_BUTTON_3} استقامتتان را بازیابی کنید."
         },
         {
             "id": "exit17",
@@ -34464,7 +34464,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {SPECIAL_ACTION_BUTTON_2} to launch three massive explosions.\nThese cannot hurt you."
+            "context_tip": "برای ایجاد سه انفجار بزرگ {SPECIAL_ACTION_BUTTON_2} را بزنید.\nاین انفجارها به شما آسیب نمی‌زنند."
         },
         {
             "id": "tip3_1 (62)",
@@ -34493,7 +34493,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You can counter Spell users with Blunaz.\nIt instantly drains victim's PE - but is otherwise useless."
+            "context_tip": "با بلوناز می‌توانید با جادوگران مقابله کنید.\nانرژی شخصی قربانی را فوراً تخلیه می‌کند، اما کاربرد دیگری ندارد."
         },
         {
             "id": "tip3_1 (63)",
@@ -34522,7 +34522,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {SPECIAL_ACTION_BUTTON_3} to cast three magic missiles.\nWatch out, you can die from the explosion! "
+            "context_tip": "برای پرتاب سه موشک جادویی {SPECIAL_ACTION_BUTTON_3} را بزنید.\nمراقب باشید؛ ممکن است در انفجار کشته شوید! "
         },
         {
             "id": "tip3_1 (64)",
@@ -34551,7 +34551,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Let's try some offensive spells.\nIn the Tutorial, they won't consume PE."
+            "context_tip": "چند جادوی تهاجمی را امتحان کنیم.\nدر آموزش، این جادوها انرژی شخصی مصرف نمی‌کنند."
         },
         {
             "id": "entry17",
@@ -34602,7 +34602,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Press {SPECIAL_ACTION_BUTTON_1} for a small, instant explosion."
+            "context_tip": "برای ایجاد انفجاری کوچک و فوری {SPECIAL_ACTION_BUTTON_1} را بزنید."
         },
         {
             "id": "tip3_1 (61)",
@@ -34631,7 +34631,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "It is a great alternative to PED grenades.\nTry it on yourself!"
+            "context_tip": "این جادو جایگزین خوبی برای نارنجک پی‌ای‌دی است.\nروی خودتان امتحانش کنید!"
         },
         {
             "id": "entry18",
@@ -34683,7 +34683,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Surfing with portals is possible!"
+            "context_tip": "می‌توانید با درگاه‌ها موج‌سواری کنید!"
         },
         {
             "id": "portal",
@@ -34838,7 +34838,7 @@
                 "amount": 0.0
             },
             "exit_position": "PORTAL_CENTER",
-            "context_tip": "Let's try the simplest track.\nSimply hold {MOVE_FORWARD} until you fly to the other side."
+            "context_tip": "ساده‌ترین مسیر را امتحان کنیم.\n{MOVE_FORWARD} را نگه دارید تا به سمت دیگر پرتاب شوید."
         },
         {
             "id": "surf_start (1)",
@@ -34862,7 +34862,7 @@
             "character_exit_impulse": {
                 "amount": 0.0
             },
-            "context_tip": "Awesome!\nLet's try something harder."
+            "context_tip": "عالی است!\nحالا مسیر سخت‌تری را امتحان کنیم."
         },
         {
             "id": "surf_start (2)",
@@ -34887,7 +34887,7 @@
                 "amount": 0.0
             },
             "exit_position": "PORTAL_CENTER",
-            "context_tip": "You'll have to make a quick turn to the right.\nHold {MOVE_FORWARD} until you hit the second portal. Then press and hold {MOVE_RIGHT}."
+            "context_tip": "باید سریع به راست بپیچید.\n{MOVE_FORWARD} را نگه دارید تا به درگاه دوم برسید؛ سپس {MOVE_RIGHT} را بزنید و نگه دارید."
         },
         {
             "id": "portal (2)",
@@ -34969,7 +34969,7 @@
             "character_exit_impulse": {
                 "amount": 0.0
             },
-            "context_tip": "Good job!\nLet's get serious now."
+            "context_tip": "آفرین!\nحالا وقت جدی‌شدن است."
         },
         {
             "id": "portal (5)",
@@ -35090,7 +35090,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Bullet trajectory ({TOGGLE_WEAPON_LASER}) must cross the enemy's head.\nIt's possible to headshot even from the side!"
+            "context_tip": "مسیر گلوله ({TOGGLE_WEAPON_LASER}) باید از سر دشمن بگذرد.\nحتی از پهلو هم می‌توانید به سر شلیک کنید!"
         },
         {
             "id": "tip3_1 (8)",
@@ -35119,7 +35119,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Good job!\n"
+            "context_tip": "آفرین!\n"
         },
         {
             "id": "tip3_1 (66)",
@@ -35148,7 +35148,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "This way, enemies can die without ever seeing you!"
+            "context_tip": "با این روش دشمنان پیش از دیدنتان از بین می‌روند!"
         },
         {
             "id": "tip2_1 (2)",
@@ -35177,7 +35177,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Hold {MOVE_FORWARD} and then press {DASH}."
+            "context_tip": "{MOVE_FORWARD} را نگه دارید و سپس {DASH} را بزنید."
         },
         {
             "id": "tip2_1 (3)",
@@ -35206,7 +35206,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Hold {MOVE_RIGHT} and then press {DASH}.\nDash direction is the same as movement direction."
+            "context_tip": "{MOVE_RIGHT} را نگه دارید و سپس {DASH} را بزنید.\nجهت جهش با جهت حرکت یکی است."
         },
         {
             "id": "shooting_range",
@@ -35451,7 +35451,7 @@
                 "amount": 0.0
             },
             "exit_position": "PORTAL_CENTER",
-            "context_tip": "Tip: Use dash to boost ({DASH}). It prolongs airborne time.\nDon't {SPRINT} (Sprint). It is useless when flying."
+            "context_tip": "نکته: برای افزایش شتاب از جهش ({DASH}) استفاده کنید؛ زمان ماندن در هوا را بیشتر می‌کند.\nهنگام پرواز {SPRINT} نزنید؛ فایده‌ای ندارد."
         },
         {
             "id": "tip2_1 (4)",
@@ -35480,7 +35480,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "This track requires you to make a full circle.\nGood luck."
+            "context_tip": "در این مسیر باید یک دور کامل بچرخید.\nموفق باشید!"
         },
         {
             "id": "entry19",
@@ -35643,7 +35643,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Congratulations!\nYou now have basic surfing skills!"
+            "context_tip": "تبریک!\nحالا مهارت‌های پایهٔ موج‌سواری را یاد گرفته‌اید!"
         },
         {
             "id": "portal (13)",
@@ -35692,7 +35692,7 @@
                 "amount": 0.0
             },
             "exit_position": "PORTAL_CENTER",
-            "context_tip": "The left portal will take you to the Main menu.\nOr, you can go to the Shooting range to test all 20+ weapons."
+            "context_tip": "درگاه سمت چپ شما را به منوی اصلی می‌برد.\nهمچنین می‌توانید به میدان تیراندازی بروید و بیش از ۲۰ سلاح را امتحان کنید."
         },
         {
             "id": "tip2_1 (7)",
@@ -35721,7 +35721,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You have completed the Tutorial!\nThank you for playing!"
+            "context_tip": "آموزش را به پایان رساندید!\nاز بازی‌کردنتان سپاسگزاریم!"
         },
         {
             "id": "entry20",
@@ -35814,7 +35814,7 @@
                 "amount": 0.0
             },
             "exit_position": "PORTAL_CENTER",
-            "context_tip": "Not enough surfing?\nHow about a really hardcore trial?"
+            "context_tip": "موج‌سواری کافی نبود؟\nیک چالش واقعاً دشوار چطور است؟"
         },
         {
             "id": "exit19",
@@ -36129,7 +36129,7 @@
                 "amount": 0.0
             },
             "exit_position": "PORTAL_CENTER",
-            "context_tip": "Now there is no turning back."
+            "context_tip": "از اینجا به بعد راه برگشتی نیست."
         },
         {
             "id": "portal (33)",
@@ -36326,7 +36326,7 @@
                 "amount": 0.0
             },
             "exit_position": "PORTAL_CENTER",
-            "context_tip": "CONGRATULATIONS!"
+            "context_tip": "تبریک!"
         },
         {
             "id": "portal (25)",
@@ -36508,7 +36508,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Aim in the opposite direction (down).\n{SPRINT} and {MOVE_FORWARD} - THEN shoot both Awkas."
+            "context_tip": "در جهت مخالف (به پایین) نشانه بگیرید.\n{SPRINT} و {MOVE_FORWARD} را نگه دارید، سپس با هر دو آوکا شلیک کنید."
         },
         {
             "id": "tip4_1 (20)",
@@ -36537,7 +36537,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Tip: there are 3 enemies,\neach hiding behind a crate."
+            "context_tip": "نکته: سه دشمن وجود دارند\nکه هرکدام پشت جعبه‌ای پنهان شده‌اند."
         },
         {
             "id": "tip3_1 (68)",
@@ -36566,7 +36566,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "First pick up the Bilmer."
+            "context_tip": "اول بیلمر را بردارید."
         },
         {
             "id": "tip3_1 (69)",
@@ -36595,7 +36595,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "A backpack will let you carry lots of grenades."
+            "context_tip": "کوله‌پشتی به شما امکان می‌دهد نارنجک‌های زیادی حمل کنید."
         },
         {
             "id": "tip3_1 (70)",
@@ -36624,7 +36624,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Now take as many as you want!"
+            "context_tip": "حالا هرچندتا می‌خواهید بردارید!"
         },
         {
             "id": "exit_skip",
@@ -36677,7 +36677,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Knives can be thrown quickly.\nAim at the enemy and spam {THROW_KNIFE}."
+            "context_tip": "چاقوها را می‌توان سریع پرتاب کرد.\nدشمن را نشانه بگیرید و چندبار {THROW_KNIFE} را بزنید."
         },
         {
             "id": "main_menu (1)",
@@ -36768,7 +36768,7 @@
                 "amount": 0.0
             },
             "exit_position": "PORTAL_CENTER",
-            "context_tip": "Do you want to enter the Advanced Tutorial?\n(CAUTION! It's very long!)"
+            "context_tip": "می‌خواهید وارد آموزش پیشرفته شوید؟\n(هشدار! خیلی طولانی است!)"
         },
         {
             "id": "surf_start (8)",
@@ -36794,7 +36794,7 @@
                 "amount": 0.0
             },
             "exit_position": "PORTAL_CENTER",
-            "context_tip": "The left portal will take you to the Main menu.\nOr, you can go to the Shooting range to test all 20+ weapons."
+            "context_tip": "درگاه سمت چپ شما را به منوی اصلی می‌برد.\nهمچنین می‌توانید به میدان تیراندازی بروید و بیش از ۲۰ سلاح را امتحان کنید."
         },
         {
             "id": "tip2_1 (6)",
@@ -36823,7 +36823,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "You have completed the Basic Tutorial!\nThank you for playing!"
+            "context_tip": "آموزش پایه را به پایان رساندید!\nاز بازی‌کردنتان سپاسگزاریم!"
         },
         {
             "id": "entry22",
@@ -37036,7 +37036,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Excellent work!"
+            "context_tip": "عالی بود!"
         },
         {
             "id": "tip3_1",
@@ -37065,7 +37065,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "{WALK_SILENTLY} to walk silently over the blue floor."
+            "context_tip": "برای راه‌رفتن بی‌صدا روی کف آبی {WALK_SILENTLY} را بزنید."
         },
         {
             "id": "tip3_1 (72)",
@@ -37094,7 +37094,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Excellent!"
+            "context_tip": "عالی!"
         },
         {
             "id": "tip3_1 (73)",
@@ -37123,7 +37123,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Nice work!"
+            "context_tip": "خوب بود!"
         },
         {
             "id": "tip3_1 (74)",
@@ -37152,7 +37152,7 @@
             "ambience_particles": {
                 "scale_amounts": 0.15000000596046448
             },
-            "context_tip": "Well done!"
+            "context_tip": "آفرین!"
         }
     ]
 }

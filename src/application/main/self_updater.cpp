@@ -86,6 +86,11 @@ self_update_result check_and_apply_updates(
 
 	const auto& host_url = http_settings.update_host;
 
+	if (host_url.empty()) {
+		LOG("Automatic updates are disabled: no update host is configured.");
+		return { R::NONE };
+	}
+
 	LOG("Checking for updates at %x.", host_url);
 
 	auto client = httplib_utils::make_client(
@@ -438,7 +443,7 @@ self_update_result check_and_apply_updates(
 					return callback_result::ABORT;
 				}
 
-				if (window->retry_cancel("Hypersomnia Updater", error_text) == augs::message_box_button::CANCEL) {
+				if (window->retry_cancel("Middle 2 Updater", error_text) == augs::message_box_button::CANCEL) {
 					return callback_result::ABORT;
 				}
 #endif
@@ -470,7 +475,7 @@ self_update_result check_and_apply_updates(
 					return callback_result::ABORT;
 				}
 
-				if (window->retry_cancel("Hypersomnia Updater", error_text) == augs::message_box_button::CANCEL) {
+				if (window->retry_cancel("Middle 2 Updater", error_text) == augs::message_box_button::CANCEL) {
 					return callback_result::ABORT;
 				}
 #endif

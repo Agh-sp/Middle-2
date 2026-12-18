@@ -19,6 +19,14 @@ typedef FT_Glyph_Metrics_ FT_Glyph_Metrics;
 namespace augs {
 	using utf32_ranges = std::vector<augs::bound<utf32_point>>;
 
+	inline void append_arabic_unicode_ranges(utf32_ranges& ranges) {
+		ranges.emplace_back(0x0600u, 0x06FFu); // Arabic, including Persian letters and digits.
+		ranges.emplace_back(0x0750u, 0x077Fu); // Arabic Supplement.
+		ranges.emplace_back(0x08A0u, 0x08FFu); // Arabic Extended-A.
+		ranges.emplace_back(0xFB50u, 0xFDFFu); // Arabic Presentation Forms-A.
+		ranges.emplace_back(0xFE70u, 0xFEFFu); // Arabic Presentation Forms-B.
+	}
+
 	struct font_loading_error : error_with_typesafe_sprintf {
 		using error_with_typesafe_sprintf::error_with_typesafe_sprintf;
 	};
