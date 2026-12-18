@@ -13,12 +13,12 @@
     // "log_timestamp_format": "[%d-%m-%y %H:%M:%S] ",
     // "log_timestamp_format": "",
 
-    "server_list_provider": "https://hypersomnia.io/server_list",
+    "server_list_provider": "",
     // Where the game gets the cert that says which account it plays on (Steam, CrazyGames or an account key).
-    "identity_broker_url": "https://hypersomnia.io",
+    "identity_broker_url": "",
     // Where the account settings link an identity key to a Steam account and open profiles.
-    "website_url": "https://hypersomnia.io",
-    "webrtc_signalling_server_url": "wss://masterserver.hypersomnia.io:8000",
+    "website_url": "",
+    "webrtc_signalling_server_url": "",
 
     "streamer_mode": false,
     "streamer_mode_flags": {
@@ -34,7 +34,7 @@
     },
 
     "window": {
-        "name": "Hypersomnia",
+        "name": "Middle 2",
         "app_icon_path": "content/gfx/necessary/app.ico",
         "fullscreen": true,
         "border": true,
@@ -394,11 +394,11 @@
         "server_name": "", // Empty: "My server" on a dedicated server, "Nickname's server" when hosted from the game.
         "domain": "", // Optional, e.g. "hypersomnia.example.com" - shown in the server list so players can remember it instead of the IP.
         "time_zone": "", // Where the server is, as an IANA time zone, e.g. "Europe/Berlin" - empty: the system's (not UTC). Ranked matches get happy hours there (2x, Friday to Sunday 19:00-21:00), and players in the browser see roughly how far it is.
-        "notified_server_list": "masterserver.hypersomnia.io:8430",
+        "notified_server_list": "",
         "suppress_new_community_server_webhook": false,
         "is_behind_nat": true,
         "allow_direct_arena_file_downloads": true,
-        "external_arena_files_provider": "https://hypersomnia.io/arenas",
+        "external_arena_files_provider": "",
         "autoupdate_delay": 0,
         "daily_autoupdate": false,
         "daily_autoupdate_hour": "03:00",
@@ -430,10 +430,10 @@
         "sleep_mult": 0.10000000149011612,
         "max_direct_file_bandwidth": 6.0,
         "webhooks": {
-            "duel_of_honor_pic_link_pattern": "https://hypersomnia.io/assets/images/duels/%x.jpg",
-            "duel_victory_pic_link_pattern": "https://hypersomnia.io/assets/images/duels/victory.jpg",
-            "fled_pic_link": "https://hypersomnia.io/assets/images/duels/shameful.jpg",
-            "reconsidered_pic_link": "https://hypersomnia.io/assets/images/duels/reconsidered.jpg",
+            "duel_of_honor_pic_link_pattern": "",
+            "duel_victory_pic_link_pattern": "",
+            "fled_pic_link": "",
+            "reconsidered_pic_link": "",
             "num_duel_pics": 6
         },
         "shutdown_after_one_match": false,
@@ -498,7 +498,7 @@
             hypersomnia.io takes them only from the official servers - those whose public key is in its official_servers.d.
             The aux endpoints get the same signed reports: ["https://example.com/report", ...]
         */
-        "report_ranked_match_url": "https://hypersomnia.io/report_match",
+        "report_ranked_match_url": "",
         "report_ranked_match_aux_endpoints": [],
 
         // Which identity brokers' certs this server trusts, as public keys in hex - hypersomnia.io's by default.
@@ -564,7 +564,7 @@
     "self_update": {
         "update_on_launch": true,
         "update_connection_timeout_secs": 2,
-        "update_host": "https://hypersomnia.io",
+        "update_host": "",
         "update_path": "/builds/latest"
     },
 
@@ -605,7 +605,7 @@
     "nat_detection": {
         "port_probing": {
             "host": {
-                "address": "masterserver.hypersomnia.io",
+                "address": "",
                 "default_port": 8430
             },
             "num_available": 30,
@@ -687,7 +687,7 @@
     },
 
     "main_menu": {
-        "leaderboards_provider_url": "https://hypersomnia.io/leaderboards",
+        "leaderboards_provider_url": "",
         "menu_intro_scene_entropy_path": "abc",
         "menu_background_arena_path": "content/menu/menu",
         "menu_theme_path": "",
@@ -855,7 +855,7 @@
             "offset": [80, 80]
         },
         "upload_api_key": "",
-        "upload_url": "https://hypersomnia.io/upload"
+        "upload_url": ""
     },
 
     "gui_fonts": {

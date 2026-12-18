@@ -1411,7 +1411,7 @@ bool server_heartbeat::is_full() const {
 
 void server_heartbeat::validate() {
 	if (server_name.empty()) {
-		server_name = "Hypersomnia Server";
+		server_name = "Middle 2 Server";
 	}
 
 	if (current_arena.empty()) {
@@ -3696,7 +3696,7 @@ net_time_t server_setup::get_current_time() {
 
 void server_setup::customize_for_viewing(config_json_table& config) const {
 #if !IS_PRODUCTION_BUILD
-	config.window.name = "Hypersomnia - Server";
+	config.window.name = "Middle 2 - Server";
 #endif
 
 	if (is_gameplay_on()) {

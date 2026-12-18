@@ -90,6 +90,7 @@ namespace augs {
 
 		try {
 			auto ranges = in.unicode_ranges;
+			append_arabic_unicode_ranges(ranges);
 
 			if (_should(in.add_japanese_ranges)) {
 				augs::imgui::concat_ranges(ranges, ImGui::GetIO().Fonts->GetGlyphRangesJapanese());

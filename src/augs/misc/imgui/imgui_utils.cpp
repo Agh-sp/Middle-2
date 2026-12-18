@@ -306,6 +306,7 @@ namespace augs {
 
 			{
 				auto unicode_ranges = in.unicode_ranges;
+				append_arabic_unicode_ranges(unicode_ranges);
 
 				if (_should(in.add_japanese_ranges)) {
 					concat_ranges(unicode_ranges, io.Fonts->GetGlyphRangesJapanese());

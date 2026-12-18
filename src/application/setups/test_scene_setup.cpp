@@ -1508,10 +1508,10 @@ bool test_scene_setup::post_solve(const const_logic_step step) {
 
 std::string test_scene_setup::get_scoreboard_caption() const {
 	if (is_tutorial()) {
-		return typesafe_sprintf("Tutorial: Level %x of %x", tutorial.level, max_tutorial_level);
+		return typesafe_sprintf("آموزش: مرحلهٔ %x از %x", tutorial.level, max_tutorial_level);
 	}
 	else {
-		return "Shooting Range";
+		return "میدان تیراندازی";
 	}
 }
 
@@ -1534,10 +1534,10 @@ void test_scene_setup::apply(const config_json_table& cfg) {
 
 void test_scene_setup::customize_for_viewing(config_json_table& config) const {
 	if (is_tutorial()) {
-		config.window.name = "Hypersomnia - Tutorial";
+		config.window.name = "هایپرسومنیا - آموزش";
 	}
 	else {
-		config.window.name = "Hypersomnia - Shooting range";
+		config.window.name = "هایپرسومنیا - میدان تیراندازی";
 	}
 
 	if (speed < 1.0f) {
@@ -1850,14 +1850,14 @@ void test_scene_setup::draw_tutorial_hud(const draw_setup_gui_input& in) {
 
 			const auto label = [&]() -> std::string {
 				if (tutorial.challenge) {
-					return "Surfing challenge";
+					return "چالش موج‌سواری";
 				}
 
 				if (stage->first == stage->second) {
-					return "Final stage";
+					return "مرحلهٔ پایانی";
 				}
 
-				return typesafe_sprintf("Stage %x/%x", stage->first - 1, stage->second - 1);
+				return typesafe_sprintf("مرحلهٔ %x از %x", stage->first - 1, stage->second - 1);
 			}();
 
 			const auto label_text = formatted_string(label, style(font, in.config.arena_mode_gui.money_bar_color));

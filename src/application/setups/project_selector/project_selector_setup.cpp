@@ -210,7 +210,7 @@ void project_selector_setup::scan_for_all_arenas() {
 }
 
 void project_selector_setup::customize_for_viewing(config_json_table& config) const {
-	config.window.name = "Hypersomnia Editor - Project Selector";
+	config.window.name = "Middle 2 Editor - Project Selector";
 }
 
 bool projects_list_tab_state::perform_list(
@@ -454,7 +454,7 @@ project_list_view_result projects_list_view::perform(const perform_custom_imgui_
 		}
 	};
 
-	centered_text("Hypersomnia Editor - Project Selector");
+	centered_text("Middle 2 Editor - Project Selector");
 
 	const auto button_size_mult = 3.0f;
 	const auto button_padding_mult = 0.5f;

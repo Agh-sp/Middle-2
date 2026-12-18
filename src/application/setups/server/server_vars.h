@@ -265,7 +265,7 @@ struct server_private_vars {
 
 	std::vector<custom_webhook_data> custom_webhook_urls;
 
-	std::string report_ranked_match_url = "https://hypersomnia.io/report_match";
+	std::string report_ranked_match_url = "";
 
 	std::vector<std::string> report_ranked_match_aux_endpoints;
 

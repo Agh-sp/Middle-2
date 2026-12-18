@@ -77,18 +77,12 @@ public:
 
 		auto menu_b = 104 + 70;
 
-		const bool draw_socials_in_main_menu = false;
+		// The localized distribution does not expose links to the original
+		// project's social networks or storefronts in either menu.
+		s_rc.set(0, 0, 0, 0);
 
 		if constexpr(std::is_same_v<Enum, ingame_menu_button_type>) {
 			menu_b = 20;
-		}
-		else {
-			s_rc.l += 415;
-			s_rc.r += 415;
-
-			if (!draw_socials_in_main_menu) {
-				s_rc.set(0, 0, 0, 0);
-			}
 		}
 
 		auto t = menu_b + 10;
