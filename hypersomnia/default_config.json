@@ -861,7 +861,7 @@
     "gui_fonts": {
         "gui": {
             "settings": {},
-            "source_font_path": "content/fonts/Ubuntu-Regular.ttf",
+            "source_font_path": "content/fonts/NotoSansArabic.ttf",
             "unicode_ranges": [
                 {
                     "first": 32,
@@ -878,7 +878,7 @@
         },
         "larger_gui": {
             "settings": {},
-            "source_font_path": "content/fonts/Ubuntu-Regular.ttf",
+            "source_font_path": "content/fonts/NotoSansArabic.ttf",
             "unicode_ranges": [
                 {
                     "first": 32,
