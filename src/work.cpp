@@ -6806,7 +6806,10 @@ work_result work(
 				}
 #if !PLATFORM_WEB
 				else if (config.launch_at_startup == launch_type::LAST_ACTIVITY) {
-					launch_setup(config.get_last_activity());
+					const auto last_activity = config.get_last_activity();
+					launch_setup(last_activity == activity_type::TUTORIAL
+						? activity_type::MAIN_MENU
+						: last_activity);
 				}
 #endif
 				else {
