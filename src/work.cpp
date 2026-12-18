@@ -7843,6 +7843,7 @@ work_result work(
 						get_drawer(),
 						streaming.necessary_images_in_atlas,
 						streaming.get_loaded_gui_fonts().gui,
+						streaming.get_loaded_gui_fonts().larger_gui,
 						screen_size
 					);
 

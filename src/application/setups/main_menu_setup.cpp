@@ -221,6 +221,7 @@ void main_menu_setup::draw_overlays(
 	const augs::drawer_with_default output,
 	const necessary_images_in_atlas_map& necessarys,
 	const augs::baked_font& gui_font,
+	const augs::baked_font& larger_gui_font,
 	const vec2i screen_size
 ) const {
 #if MENU_LOGO_IN_GUI
@@ -229,7 +230,7 @@ void main_menu_setup::draw_overlays(
 	print_stroked(
 		output,
 		vec2i(70, 58),
-		from_bbcode("[color=white]Middle 2[/color]", { gui_font, white })
+		from_bbcode("[color=white]Middle 2[/color]", { larger_gui_font, white })
 	);
 #endif
 
