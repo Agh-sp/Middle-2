@@ -221,17 +221,17 @@ void main_menu_setup::draw_overlays(
 	const augs::drawer_with_default output,
 	const necessary_images_in_atlas_map& necessarys,
 	const augs::baked_font& gui_font,
-	const augs::baked_font& larger_gui_font,
 	const vec2i screen_size
 ) const {
 #if MENU_LOGO_IN_GUI
-	// The original logo is a raster image branded with the old product name.
-	// Render the current name as text so it follows the localized branding.
-	print_stroked(
-		output,
-		vec2i(70, 58),
-		from_bbcode("[color=white]Middle 2[/color]", { larger_gui_font, white })
-	);
+	const auto game_logo = necessarys.at(assets::necessary_image_id::MENU_GAME_LOGO);
+	const auto game_logo_size = game_logo.get_original_size();
+
+	ltrb game_logo_rect;
+	game_logo_rect.set_position({ 70.0f, 50.f });
+	game_logo_rect.set_size(game_logo_size);
+
+	output.aabb(game_logo, game_logo_rect, white);
 #endif
 
 	(void)necessarys;
