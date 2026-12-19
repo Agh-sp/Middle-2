@@ -122,13 +122,13 @@ struct ingame_menu_gui {
 			if (e == ingame_menu_button_type::QUIT_TO_MENU) {
 				if (context.deps.will_abandon_match) {
 					root.buttons[i].colorize = red;
-					root.buttons[i].set_complete_caption("Abandon match (Quit to menu)");
+					root.buttons[i].set_complete_caption("ترک مسابقه و بازگشت به منو");
 				}
 				else if (context.deps.will_quit_to_editor) {
-					root.buttons[i].set_complete_caption("Quit to Editor");
+					root.buttons[i].set_complete_caption("بازگشت به ویرایشگر");
 				}
 				else if (context.deps.will_quit_to_projects) {
-					root.buttons[i].set_complete_caption("Quit to Projects");
+					root.buttons[i].set_complete_caption("بازگشت به پروژه‌ها");
 				}
 			}
 
@@ -136,18 +136,18 @@ struct ingame_menu_gui {
 			if (e == ingame_menu_button_type::QUIT_GAME) {
 				if (context.deps.will_abandon_match) {
 					root.buttons[i].colorize = red;
-					root.buttons[i].set_complete_caption("Abandon match (Quit game)");
+					root.buttons[i].set_complete_caption("ترک مسابقه و خروج از بازی");
 				}
 			}
 #endif
 
 			if (e == ingame_menu_button_type::INVITE_TO_JOIN) {
 				if (context.deps.is_tutorial) {
-					root.buttons[i].set_complete_caption("Restart stage");
+					root.buttons[i].set_complete_caption("شروع دوبارهٔ مرحله");
 				}
 
 				if (context.deps.is_range) {
-					root.buttons[i].set_complete_caption("Restart range");
+					root.buttons[i].set_complete_caption("شروع دوبارهٔ میدان تیر");
 				}
 			}
 		}

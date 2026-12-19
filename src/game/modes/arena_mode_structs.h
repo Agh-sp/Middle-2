@@ -141,8 +141,8 @@ struct arena_mode_view_rules {
 	>;
 
 	// GEN INTROSPECTOR struct arena_mode_view_rules
-	std::string warmup_welcome_message = "Warm up your wrists!";
-	std::string start_message = "Play fair and have fun!";
+	std::string warmup_welcome_message = "دست‌هات رو گرم کن!";
+	std::string start_message = "جوانمردانه بازی کن و خوش بگذرون!";
 
 	theme_flavour_type warmup_theme;
 

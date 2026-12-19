@@ -108,7 +108,7 @@ void browse_servers_gui_state::draw_added_favorite_modal() {
 
 		ImGui::Separator();
 
-		if (ImGui::Button("OK") || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+		if (ImGui::Button("تأیید") || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
 			added_favorite_note.reset();
 			ImGui::CloseCurrentPopup();
 		}

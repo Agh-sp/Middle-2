@@ -55,11 +55,11 @@ bool chat_gui_state::add_entry_from_mode_notification(
 		if constexpr(std::is_same_v<P, N>) {
 			switch (payload) {
 				case N::PLAYER_READY_FOR_RANKED: {
-					const auto ready = typesafe_sprintf("%x is ready.", msg.subject_name);
+					const auto ready = typesafe_sprintf("%x آماده است.", msg.subject_name);
 					const auto left = 
 						msg.players_left == 0 ?
-						"\nEveryone is ready. Let's roll." : 
-						typesafe_sprintf(" %x player%x left.", msg.players_left, msg.players_left > 1 ? "s" : "")
+						"\nهمه آماده‌اند؛ بزن بریم!" :
+						typesafe_sprintf(" %x بازیکن باقی مانده.", msg.players_left)
 					;
 
 					do_entry(ready + left, green);
@@ -68,21 +68,21 @@ bool chat_gui_state::add_entry_from_mode_notification(
 
 				case N::TEAMS_ARE_NOT_VIABLE_FOR_RANKED:
 					do_entry(
-						"Teams are not viable for a ranked match! Restarting countdown.",
+						"ترکیب تیم‌ها برای مسابقهٔ رده‌بندی مناسب نیست! شمارش معکوس از نو شروع شد.",
 						orange
 					);
 					break;
 
 				case N::FAILED_TO_AUTHENTICATE:
 					do_entry(
-						"Couldn't start the ranked match: a player could not be verified,\nor this server is not recognized as official.",
+						"مسابقهٔ رده‌بندی شروع نشد؛ هویت یکی از بازیکن‌ها تأیید نشد یا این سرور رسمی نیست.",
 						orange
 					);
 					break;
 
 				case N::RANKED_STARTED:
 					do_entry(
-						"============================\nNOW THERE IS NO TURNING BACK.\n============================\nRanked match has started! GL & HF.\n",
+						"============================\nدیگه راه برگشتی نیست!\n============================\nمسابقهٔ رده‌بندی شروع شد؛ موفق باشید و خوش بگذره!\n",
 						green
 					);
 
@@ -90,7 +90,7 @@ bool chat_gui_state::add_entry_from_mode_notification(
 
 				case N::RANKED_STARTING:
 					do_entry(
-						"Starting in 5 seconds.\nAlt+F4 or go to Spectators to cancel.",
+						"شروع تا ۵ ثانیهٔ دیگه.\nبرای لغو، Alt+F4 بزنید یا به تماشاگرها برید.",
 						yellow
 					);
 
@@ -98,7 +98,7 @@ bool chat_gui_state::add_entry_from_mode_notification(
 
 				case N::SHORT_MATCH:
 					do_entry(
-						"This will be a short match - we have browser players.",
+						"به‌خاطر حضور بازیکن‌های مرورگری، این مسابقه کوتاهه.",
 						orange
 					);
 
@@ -147,33 +147,33 @@ bool chat_gui_state::add_entry_from_mode_notification(
 #endif
 					break;
 				case FR::CHOOSING_TOO_FAST:
-					make_entry("You are choosing too fast! Wait for the next round."); 
+					make_entry("خیلی زود داری تیم عوض می‌کنی! تا راند بعد صبر کن.");
 					break;
 				case FR::BEST_BALANCE_ALREADY:
-					make_entry("The teams are already balanced."); 
+					make_entry("تیم‌ها همین حالا هم متعادل‌اند.");
 					break;
 				case FR::TEAM_IS_FULL:
-					make_entry("You can't join %x - it is full.", target); 
+					make_entry("نمی‌تونی به تیم %x بری؛ جا نداره.", target);
 					break;
 				case FR::GAME_IS_FULL:
-					make_entry("You can't join %x - the game is full.", target); 
+					make_entry("نمی‌تونی وارد %x بشی؛ بازی پره.", target);
 					break;
 				case FR::NEED_TO_BE_ALIVE_FOR_SPECTATOR:
-					make_entry("You can join Spectators only when you have a character to sacrifice.", target); 
+					make_entry("فقط وقتی می‌تونی تماشاگر بشی که بازیکنی برای جایگزینی داشته باشی.", target);
 					break;
 				case FR::CHANGED:
 					if (target == faction_type::SPECTATOR) {
-						make_public_entry(msg.subject_name, "has joined the Spectators."); 
+						make_public_entry(msg.subject_name, "به تماشاگرها پیوست.");
 					}
 					else {
-						make_public_entry(msg.subject_name, "has joined the %x.", format_enum(target)); 
+						make_public_entry(msg.subject_name, "به تیم %x پیوست.", format_enum(target));
 					}
 
 					break;
 
 				case FR::FAILED:
 				default:
-					make_entry("Unknown problem encountered while trying to change team.");
+					make_entry("موقع عوض‌کردن تیم یه مشکلی پیش اومد.");
 					break;
 			}
 
@@ -182,9 +182,9 @@ bool chat_gui_state::add_entry_from_mode_notification(
 		else if constexpr(std::is_same_v<P, casual_team_level_change>) {
 			do_faction_entry(
 				typesafe_sprintf(
-					"%x %x to level %x.",
+					"سطح تیم %x به %x رسید: سطح %x.",
 					format_enum(payload.faction),
-					payload.advanced ? "advanced" : "dropped",
+					payload.advanced ? "ارتقا یافت" : "افت کرد",
 					payload.new_level + 1
 				),
 				payload.faction
@@ -195,8 +195,8 @@ bool chat_gui_state::add_entry_from_mode_notification(
 		else if constexpr(std::is_same_v<P, casual_bot_difficulty_change>) {
 			do_entry(
 				typesafe_sprintf(
-					"Bot difficulty %x to %x.",
-					payload.advanced ? "advanced" : "dropped",
+					"درجهٔ سختی ربات %x شد: %x.",
+					payload.advanced ? "ارتقا یافت" : "افت کرد",
 					augs::enum_to_string(payload.new_difficulty)
 				),
 				yellow
@@ -206,7 +206,7 @@ bool chat_gui_state::add_entry_from_mode_notification(
 		}
 		else if constexpr(std::is_same_v<P, overtime_started>) {
 			do_entry(
-				typesafe_sprintf("Overtime. We play to %x.", payload.play_to),
+				typesafe_sprintf("وقت اضافه! تا امتیاز %x بازی می‌کنیم.", payload.play_to),
 				orange
 			);
 
@@ -215,10 +215,10 @@ bool chat_gui_state::add_entry_from_mode_notification(
 		else if constexpr(std::is_same_v<P, joined_or_left>) {
 			const auto action = [&]() {
 				if (payload == joined_or_left::JOINED) {
-					return "connected";
+					return "وصل شد";
 				}
 
-				return "disconnected";
+				return "قطع شد";
 			}();
 
 			do_entry(

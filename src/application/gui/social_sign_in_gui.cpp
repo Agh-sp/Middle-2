@@ -88,14 +88,14 @@ bool social_sign_in_state::perform(social_sign_in_input in) {
 	auto reason = last_reason;
 
 	if (reason.empty()) {
-		reason = "compete on Leaderboards";
+		reason = "رقابت در جدول امتیازها";
 	}
 
 	if (in.is_crazygames) {
-		centered_text(typesafe_sprintf("Sign in to %x:", reason));
+		centered_text(typesafe_sprintf("برای %x وارد شوید:", reason));
 	}
 	else {
-		centered_text("Choose your nickname:");
+		centered_text("نام مستعارت رو انتخاب کن:");
 	}
 
 	ImGui::Separator();
@@ -134,7 +134,7 @@ bool social_sign_in_state::perform(social_sign_in_input in) {
 	ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
 
 	if (in.is_crazygames) {
-		if (login_option(N::SOCIAL_CRAZYGAMES, "Sign in with CrazyGames")) {
+		if (login_option(N::SOCIAL_CRAZYGAMES, "ورود با CrazyGames")) {
 #if PLATFORM_WEB
 			::sign_in_with_crazygames();
 #endif
@@ -150,7 +150,7 @@ bool social_sign_in_state::perform(social_sign_in_input in) {
 
 	if (!in.prompted_once) {
 		if (in.is_crazygames) {
-			centered_text("...or play as Guest:");
+			centered_text("...یا به‌عنوان مهمان بازی کن:");
 		}
 
 		{

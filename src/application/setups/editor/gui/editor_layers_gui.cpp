@@ -315,7 +315,7 @@ void editor_layers_gui::perform(const editor_layers_input in) {
 		{
 			auto disabled = maybe_disabled_cols(all_collapsed);
 
-			if (ImGui::Selectable("Collapse all layers")) {
+			if (ImGui::Selectable("جمع‌کردن همهٔ لایه‌ها")) {
 				for (auto& l : in.layers.pool) {
 					l.is_open = false;
 				}
@@ -325,7 +325,7 @@ void editor_layers_gui::perform(const editor_layers_input in) {
 		{
 			auto disabled = maybe_disabled_cols(none_collapsed);
 
-			if (ImGui::Selectable("Expand all layers")) {
+			if (ImGui::Selectable("بازکردن همهٔ لایه‌ها")) {
 				for (auto& l : in.layers.pool) {
 					l.is_open = true;
 				}
@@ -340,7 +340,7 @@ void editor_layers_gui::perform(const editor_layers_input in) {
 			{
 				auto disabled = maybe_disabled_cols(inspected_layers.empty());
 
-				if (ImGui::Selectable("Make nav islands from layer AABBs")) {
+				if (ImGui::Selectable("ساخت جزیره‌های مسیر‌یابی از محدودهٔ لایه‌ها")) {
 					const auto resource_id = in.setup.get_official_resource_map().area_markers.at(area_marker_type::NAV_ISLAND);
 					const auto* const resource = in.setup.find_resource(resource_id);
 
@@ -729,7 +729,7 @@ void editor_layers_gui::perform(const editor_layers_input in) {
 				if (ImGui::BeginPopupContextItem()) {
 					//in.setup.inspect_only(node_id);
 
-					if (ImGui::Selectable("Rename (F2)")) {
+					if (ImGui::Selectable("تغییر نام (F2)")) {
 						rename_this_node = true;
 					}
 
@@ -778,7 +778,7 @@ void editor_layers_gui::perform(const editor_layers_input in) {
 					}
 
 					if constexpr(std::is_same_v<T, editor_prefab_node>) {
-						if (ImGui::Selectable("Unpack prefab")) {
+						if (ImGui::Selectable("بازکردن پیش‌ساخته")) {
 							nodeize_request = typed_node_id;
 						}
 					}
@@ -1055,11 +1055,11 @@ void editor_layers_gui::perform(const editor_layers_input in) {
 				if (ImGui::BeginPopupContextItem()) {
 					//in.setup.inspect_only(layer_id);
 
-					if (ImGui::Selectable("Rename (F2)")) {
+					if (ImGui::Selectable("تغییر نام (F2)")) {
 						rename_this_layer = true;
 					}
 
-					if (ImGui::Selectable(in.scratchpad ? "Restore to Layers" : "Move to Scratchpad")) {
+					if (ImGui::Selectable(in.scratchpad ? "بازگردانی به لایه‌ها" : "Move to Scratchpad")) {
 						move_layers_from_menu = layer_id;
 					}
 

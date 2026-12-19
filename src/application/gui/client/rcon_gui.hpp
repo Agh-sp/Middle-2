@@ -65,7 +65,7 @@ void perform_rcon_gui(
 
 	const bool has_maintenance_tab = is_remote_server;
 
-	const auto window_name = is_remote_server ? "Server Control (RCON)" : "Server Control";
+	const auto window_name = is_remote_server ? "کنترل سرور (RCON)" : "کنترل سرور";
 
 	center_next_window(vec2::square(0.55f), ImGuiCond_Once);
 
@@ -76,16 +76,16 @@ void perform_rcon_gui(
 	auto& custom_commands = state.custom_commands_text;
 
 	if (level == rcon_level_type::INTEGRATED_ONLY) {
-		text_color("This is an integrated server. Only the host has RCON access.", red);
+		text_color("این سرور داخل بازی میزبانی شده و فقط میزبان به RCON دسترسی داره.", red);
 		ImGui::Separator();
 	}
 	else if (level == rcon_level_type::DENIED) {
-		text_color("Access denied.", red);
+		text_color("دسترسی رد شد.", red);
 		ImGui::Separator();
 	}
 #if IS_PRODUCTION_BUILD
 	else if (during_ranked) {
-		text_color("RCON is unavailable during ranked matches.", red);
+		text_color("RCON هنگام مسابقه‌های رده‌بندی در دسترس نیست.", red);
 		ImGui::Separator();
 	}
 #endif
@@ -128,10 +128,10 @@ void perform_rcon_gui(
 				ImGui::Separator();
 
 				if (applying_flag) {
-					text_color("Applying changes...", yellow);
+					text_color("در حال اعمال تغییرات...", yellow);
 				}
 				else if (last_saved != edited) {
-					if (ImGui::Button("Apply & Save")) {
+					if (ImGui::Button("اعمال و ذخیره")) {
 						applying_flag = true;
 
 						on_new_payload(edited);
@@ -139,7 +139,7 @@ void perform_rcon_gui(
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("Revert all")) {
+					if (ImGui::Button("لغو همهٔ تغییرات")) {
 						edited = last_saved;
 					}
 				}
@@ -153,7 +153,7 @@ void perform_rcon_gui(
 				*/
 
 				if (level == rcon_level_type::BASIC) {
-					text_disabled("Your RCON level allows changing only the arena and the map cycle.");
+					text_disabled("سطح دسترسی RCON شما فقط اجازهٔ تغییر میدان و چرخش نقشه‌ها رو می‌ده.");
 					break;
 				}
 
@@ -163,7 +163,7 @@ void perform_rcon_gui(
 				*/
 
 				if (!state.instance_label.empty() && state.instance_label[0] == 't') {
-					text_disabled("A tournament match - the changes last until it ends.");
+					text_disabled("مسابقهٔ تورنمنتیه؛ تغییرها تا پایان مسابقه باقی می‌مونن.");
 				}
 				else if (!state.instance_label.empty()) {
 					const bool first_of_kind = state.instance_label == "c1" || state.instance_label == "r1";
@@ -171,13 +171,13 @@ void perform_rcon_gui(
 
 					if (first_of_kind) {
 						text_disabled(typesafe_sprintf(
-							"Saved for all %x instances of this server.\nThe others take the changes after a restart.",
+							"برای هر %x نمونهٔ این سرور ذخیره شد.\nبقیه بعد از راه‌اندازی دوباره تغییرها رو اعمال می‌کنن.",
 							ranked ? "ranked" : "casual"
 						));
 					}
 					else {
 						text_disabled(typesafe_sprintf(
-							"Only for this instance (%x), until a restart.\nTo change all %x instances, change them on %x.",
+							"فقط برای همین نمونه (%x) و تا راه‌اندازی دوباره.\nبرای تغییر هر %x نمونه، تنظیمات رو در %x عوض کن.",
 							state.instance_label,
 							ranked ? "ranked" : "casual",
 							ranked ? "r1" : "c1"
@@ -206,7 +206,7 @@ void perform_rcon_gui(
 
 				ImGui::Separator();
 
-				text_color("Execute custom game commands", yellow);
+				text_color("اجرای فرمان‌های دلخواه بازی", yellow);
 
 				input_multiline_text("##CommandsArea", custom_commands, 10);
 
@@ -216,7 +216,7 @@ void perform_rcon_gui(
 						
 					auto scope = maybe_disabled_cols({}, !len_valid);
 
-					if (ImGui::Button("Execute") || state.request_execute_custom_game_commands) {
+					if (ImGui::Button("اجرا") || state.request_execute_custom_game_commands) {
 						on_new_payload(custom_commands);
 						state.request_execute_custom_game_commands = false;
 					}
@@ -226,7 +226,7 @@ void perform_rcon_gui(
 
 			case rcon_pane::PLAYERS:
 				if (players.empty()) {
-					text_disabled("No players.");
+					text_disabled("بازیکنی نیست.");
 				}
 
 				for (const auto& p : players) {
@@ -239,31 +239,31 @@ void perform_rcon_gui(
 						on_new_payload(rcon_player_command { p.id, action, minutes });
 					};
 
-					if (ImGui::Button("Kick")) {
+					if (ImGui::Button("اخراج")) {
 						player_command(rcon_player_action::KICK, 0);
 					}
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("Ban 1 hour")) {
+					if (ImGui::Button("مسدودکردن برای ۱ ساعت")) {
 						player_command(rcon_player_action::BAN, 60);
 					}
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("Ban 1 day")) {
+					if (ImGui::Button("مسدودکردن برای ۱ روز")) {
 						player_command(rcon_player_action::BAN, 60 * 24);
 					}
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("Ban for good")) {
+					if (ImGui::Button("مسدودکردن همیشگی")) {
 						player_command(rcon_player_action::BAN, 0);
 					}
 				}
 
 				ImGui::Separator();
-				text_disabled("A ban holds the player's account and address.\nThe bans are in server_bans.json in the server's user folder.");
+				text_disabled("مسدودسازی، حساب و نشانی بازیکن رو می‌بنده.\nفهرست مسدودها در فایل server_bans.json پوشهٔ کاربری سروره.");
 
 				break;
 
@@ -275,36 +275,36 @@ void perform_rcon_gui(
 					*/
 
 					if (runtime_info && runtime_info->can_close_bracket_round) {
-						if (do_command_button("Close the round", RS::CLOSE_ROUND)) {
+						if (do_command_button("بستن راند", RS::CLOSE_ROUND)) {
 							LOG("Requesting the tournament to close the round");
 						}
 
-						text_disabled("Not everyone came? The matches still waiting are decided now, on all servers:\na team with nobody there is out, both teams there play with whoever came.\nRound 1 open to anyone: whoever waits alone advances. The matches being played go on.");
+						text_disabled("همه نرسیدن؟ تکلیف مسابقه‌های منتظر همین حالا در همهٔ سرورها مشخص می‌شه:\nتیمی که هیچ‌کس ازش نیاد حذف می‌شه؛ اگر از هر دو تیم بازیکن بیاد، با همون‌ها بازی می‌کنن.\nراند اول برای همه آزاده؛ هرکس تنها منتظر بمونه صعود می‌کنه. مسابقه‌های درحال‌برگزاری ادامه پیدا می‌کنن.");
 						ImGui::Separator();
 					}
 
 					if (has_maintenance_tab) {
-						if (do_command_button("Refresh map list", RS::REQUEST_RUNTIME_INFO)) {
+						if (do_command_button("تازه‌سازی فهرست نقشه‌ها", RS::REQUEST_RUNTIME_INFO)) {
 							LOG("Requesting the server refresh the map list.");
 						}
 
-						if (do_command_button("Shutdown server", RS::SHUTDOWN)) {
+						if (do_command_button("خاموش‌کردن سرور", RS::SHUTDOWN)) {
 							LOG("Requesting the server to shut down");
 						}
 
-						if (do_command_button("Restart server", RS::RESTART)) {
+						if (do_command_button("راه‌اندازی دوبارهٔ سرور", RS::RESTART)) {
 							LOG("Requesting the server to restart");
 						}
 
-						if (do_command_button("Check and apply updates now", RS::CHECK_FOR_UPDATES_NOW)) {
+						if (do_command_button("بررسی و نصب به‌روزرسانی‌ها", RS::CHECK_FOR_UPDATES_NOW)) {
 							LOG("Requesting the server to restart");
 						}
 
-						do_command_button("Download logs", RS::DOWNLOAD_LOGS); 
+						do_command_button("دریافت گزارش‌ها", RS::DOWNLOAD_LOGS);
 
 						if (runtime_info) {
 							ImGui::Separator();
-							text_color("Changed RCON settings", yellow);
+							text_color("تنظیمات RCON تغییر کرد", yellow);
 							ImGui::Separator();
 
 							auto prefs = runtime_info->runtime_prefs;
@@ -315,11 +315,11 @@ void perform_rcon_gui(
 							*/
 
 							auto disabled = maybe_disabled_cols({}, level == rcon_level_type::BASIC);
-							do_command_button("Clear all", RS::CLEAR_RUNTIME_PREFS); 
+							do_command_button("پاک‌کردن همه", RS::CLEAR_RUNTIME_PREFS);
 						}
 					}
 					else {
-						text_color("Nothing to maintain on an integrated server!", orange);
+						text_color("در سرور داخلی چیزی برای مدیریت نیست!", orange);
 					}
 				}
 

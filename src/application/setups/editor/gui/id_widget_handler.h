@@ -129,7 +129,7 @@ struct id_widget_handler {
 
 				auto scope = augs::imgui::scoped_id(label.c_str());
 
-				if (ImGui::Button("Clear")) {
+				if (ImGui::Button("پاک‌کردن")) {
 					result = typesafe_sprintf("Cleared %x", label);
 					property = {};
 					modified = true;

@@ -772,7 +772,7 @@ static bool perform_changelog_view(
 	}
 
 	ImGui::PushFont(larger_font);
-	const bool ok_pressed = ImGui::Button("OK", ImVec2(-1, ok_h));
+	const bool ok_pressed = ImGui::Button("تأیید", ImVec2(-1, ok_h));
 	ImGui::PopFont();
 
 	return ok_pressed;

@@ -146,7 +146,7 @@ as well as to test your skills in a laggy environment.
 
 		perform_game_mode_chooser(into_vars.game_mode);
 
-		input_text_with_hint("Server name", "(default)", into_vars.server_name);
+		input_text_with_hint("نام سرور", "(پیش‌فرض)", into_vars.server_name);
 
 		{
 			thread_local bool show = false;
@@ -268,7 +268,7 @@ as well as to test your skills in a laggy environment.
 
 		if (into_vars.is_behind_nat) {
 			if (nat_detection == nullptr) {
-				text_color("NAT detection and traversal was disabled for this launch.", red);
+				text_color("تشخیص و عبور از NAT برای این بار غیرفعال شده.", red);
 			}
 			else {
 				if (const auto result = nat_detection->query_result()) {
@@ -283,10 +283,10 @@ as well as to test your skills in a laggy environment.
 					}
 
 					if (color == green) {
-						text_color("No port forwarding necessary.", color);
+						text_color("نیازی به انتقال پورت نیست.", color);
 					}
 					else {
-						text_color("Relay servers might be used.\nConsider port forwarding.", color);
+						text_color("ممکنه از سرور واسط استفاده بشه.\nانتقال پورت رو بررسی کن.", color);
 					}
 				}
 				else {
@@ -332,7 +332,7 @@ as well as to test your skills in a laggy environment.
 #endif
 #endif
 
-		text_disabled("See Settings->Server for more options to tweak.\n\n");
+		text_disabled("برای گزینه‌های بیشتر، تنظیمات بخش سرور رو ببین.\n\n");
 
 		//text_disabled("Tip: to quickly host a server, you can press Shift+H here or in the main menu,\ninstead of clicking \"Launch!\" with your mouse.");
 	}

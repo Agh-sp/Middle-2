@@ -201,10 +201,10 @@ public:
 			auto end_table = augs::scope_guard([]() { ImGui::EndTable(); });
 
 			ImGui::TableSetupColumn("Miniature", ImGuiTableColumnFlags_WidthFixed, row_height);
-			ImGui::TableSetupColumn("Arena", ImGuiTableColumnFlags_WidthStretch);
+			ImGui::TableSetupColumn("میدان", ImGuiTableColumnFlags_WidthStretch);
 
 			if (show_type) {
-				ImGui::TableSetupColumn("Type", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("User project9").x);
+				ImGui::TableSetupColumn("نوع", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("User project9").x);
 			}
 
 			auto darken_miniature_column = [&]() {
@@ -223,11 +223,11 @@ public:
 			darken_miniature_column();
 			ImGui::TableSetColumnIndex(1);
 			indent_name();
-			text_disabled("Arena");
+			text_disabled("میدان");
 
 			if (show_type) {
 				ImGui::TableSetColumnIndex(2);
-				text_disabled("Type");
+				text_disabled("نوع");
 			}
 
 			auto do_row = [&](const auto& path_entry, const std::string& arena_name, const auto type_name) {
@@ -317,7 +317,7 @@ public:
 			};
 
 			if (info) {
-				perform_paths(other_paths, "Arena on server");
+				perform_paths(other_paths, "میدان روی سرور");
 
 				if (!custom_paths.empty()) {
 					ImGui::TableNextRow(ImGuiTableRowFlags_None, row_height);
@@ -325,26 +325,26 @@ public:
 					ImGui::TableSetColumnIndex(1);
 					centered_vertically();
 					indent_name();
-					text_disabled("Custom maps");
+					text_disabled("نقشه‌های سفارشی");
 
-					perform_paths(custom_paths, "Custom map");
+					perform_paths(custom_paths, "نقشهٔ سفارشی");
 				}
 			}
 			else if (filtering) {
-				perform_paths(official_paths, "Official");
-				perform_paths(downloaded_paths, "Downloaded");
-				perform_paths(user_projects_paths, "User project");
+				perform_paths(official_paths, "رسمی");
+				perform_paths(downloaded_paths, "دریافت‌شده");
+				perform_paths(user_projects_paths, "پروژهٔ کاربر");
 			}
 			else {
 				switch (active_tab) {
 					case arena_chooser_tab::OFFICIAL:
-						perform_paths(official_paths, "Official");
+						perform_paths(official_paths, "رسمی");
 						break;
 					case arena_chooser_tab::DOWNLOADED:
-						perform_paths(downloaded_paths, "Downloaded");
+						perform_paths(downloaded_paths, "دریافت‌شده");
 						break;
 					case arena_chooser_tab::USER_PROJECTS:
-						perform_paths(user_projects_paths, "User project");
+						perform_paths(user_projects_paths, "پروژهٔ کاربر");
 						break;
 					default:
 						break;
