@@ -858,8 +858,8 @@ void settings_gui_state::tell_unlinked(const std::string& steam_name) {
 
 	account_message =
 		unlinked + "\n\n"
-		augs::localization::tr("account.progress_local", "Your progress now counts towards your ") + identity_key::account_kind_name_lowercase() + ".\n"
-		augs::localization::tr("account.relink_hint", "To link it again: Link with Steam.")
+		+ augs::localization::tr("account.progress_local", "Your progress now counts towards your ") + identity_key::account_kind_name_lowercase() + ".\n"
+		+ augs::localization::tr("account.relink_hint", "To link it again: Link with Steam.")
 	;
 }
 
