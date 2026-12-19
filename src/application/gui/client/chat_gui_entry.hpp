@@ -1,11 +1,12 @@
 #pragma once
+#include "augs/string/localization.h"
 #include "game/modes/casual_level_logic.h"
 
 std::string chat_gui_entry::get_author_string(const bool streamer_mode) const {
 	auto result = author;
 
 	if ((streamer_mode || augs::has_profanity(result)) && result.size() > 0) {
-		result = "Player";
+		result = augs::localization::tr("chat.player", "Player");
 	}
 
 	if (result.size() > 0 && is_user_message && show_author_level) {
@@ -72,23 +73,23 @@ chat_gui_entry chat_gui_entry::from(
 			break;
 
 		case chat_target_type::DOWNLOADING_FILES:
-			new_entry.message = "is downloading files.";
+			new_entry.message = augs::localization::tr("chat.downloading", "is downloading files.");
 			new_entry.overridden_message_color = yellow;
 			break;
 
 		case chat_target_type::DOWNLOADING_FILES_DIRECTLY:
-			new_entry.message = "is downloading files directly over UDP.";
+			new_entry.message = augs::localization::tr("chat.downloading_udp", "is downloading files directly over UDP.");
 			new_entry.overridden_message_color = yellow;
 			break;
 
 		case chat_target_type::FINISHED_DOWNLOADING:
-			new_entry.message = "finished downloading files.";
+			new_entry.message = augs::localization::tr("chat.download_finished", "finished downloading files.");
 			new_entry.overridden_message_color = green;
 			break;
 
 		case chat_target_type::SERVER_SHUTTING_DOWN:
 			new_entry.author.clear();
-			new_entry.message = "Server shutting down.";
+			new_entry.message = augs::localization::tr("chat.server_shutdown", "Server shutting down.");
 			break;
 
 		case chat_target_type::BAN:

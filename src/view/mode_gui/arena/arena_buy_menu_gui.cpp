@@ -1,3 +1,4 @@
+#include "augs/string/localization.h"
 #include "augs/templates/logically_empty.h"
 #include "augs/string/format_enum.h"
 #include "augs/templates/enum_introspect.h"
@@ -209,7 +210,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 
 	center_next_window(vec2::square(0.95f), ImGuiCond_Always);
 
-	const auto window_name = "Buy menu";
+	const auto window_name = augs::localization::tr("buy.title", "Buy menu");
 	auto window = scoped_window(window_name, nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize);
 
 	centered_text(window_name);
@@ -369,10 +370,10 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 		ImGui::SetCursorPosX(x);
 
 		if (owning == owning_type::OWNED) {
-			text("Owned already");
+			text(augs::localization::tr("buy.owned", "Owned already"));
 		}
 		else if (owning == owning_type::OWNED_OF_THE_SAME_TYPE) {
-			text("Owned other item of the same type");
+			text(augs::localization::tr("buy.owned_same_type", "Owned other item of the same type"));
 		}
 		else {
 			text_color(typesafe_sprintf("%x$", price), money_color);
@@ -463,7 +464,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 					text_color(typesafe_sprintf("%x", num_affordable), num_affordable == 0 ? red : money_color);
 					ImGui::SameLine();
 					ImGui::SetCursorPosY(prev_y);
-					text_disabled("more)");
+					text_disabled(augs::localization::tr("buy.more", "more)"));
 				});
 			}
 		);
@@ -553,7 +554,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 								ImGui::SameLine();
 								text("%x", g);
 								ImGui::SameLine();
-								text_disabled("ammo pieces)");
+								text_disabled(augs::localization::tr("buy.ammo_pieces", "ammo pieces)"));
 								ImGui::SameLine();
 							}
 						}
@@ -594,7 +595,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 						text_color(typesafe_sprintf("%x", num_affordable), num_affordable == 0 ? red : money_color);
 						ImGui::SameLine();
 						ImGui::SetCursorPosY(prev_y);
-						text_disabled("more)");
+						text_disabled(augs::localization::tr("buy.more", "more)"));
 						ImGui::SameLine();
 						ImGui::SetCursorPosY(prev_y);
 					}
@@ -605,7 +606,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 							so the limit is just shown, never as a missing space.
 						*/
 
-						text_disabled("Firearms:");
+						text_disabled(augs::localization::tr("buy.firearms", "Firearms:"));
 						ImGui::SameLine();
 						ImGui::SetCursorPosY(prev_y);
 						text_disabled(typesafe_sprintf("%x/%x", ::count_carried_firearms(subject), ::calc_max_firearms(subject)));
@@ -614,7 +615,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 
 					const auto space_rhs = num_owned + num_carryable;
 
-					text_disabled("Space:");
+					text_disabled(augs::localization::tr("buy.space", "Space:"));
 					ImGui::SameLine();
 					ImGui::SetCursorPosY(prev_y);
 
@@ -689,11 +690,11 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 		});
 
 		sort_range(owned_weapons, owned_comparator);
-		text("Equipment value:");
+		text(augs::localization::tr("buy.equipment_value", "Equipment value:"));
 		ImGui::SameLine();
 		text_color(typesafe_sprintf("%x$", equipment_value), money_color);
 
-		text("Owned weapons:");
+		text(augs::localization::tr("buy.owned_weapons", "Owned weapons:"));
 
 		for (const auto& o : owned_weapons) {
 			ImGui::SameLine();
@@ -712,7 +713,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 		if (owned_weapons.size() > 0) {
 			std::unordered_set<item_flavour_id> displayed_replenishables;
 
-			centered_text("REPLENISH AMMUNITION");
+			centered_text(augs::localization::tr("buy.replenish_ammo", "REPLENISH AMMUNITION"));
 
 			if (owned_weapons.size() > 0) {
 				ImGui::Separator();
@@ -741,7 +742,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 		ImGui::BeginChild("Child1", ImVec2(ImGui::GetWindowContentRegionWidth() * 0.3f, 0));
 #endif
 
-		centered_text("BUY WEAPONS");
+		centered_text(augs::localization::tr("buy.weapons", "BUY WEAPONS"));
 
 		auto category_button = [&](const auto& hotkey_text, const auto ss, const bool active = false) {
 			auto darkened = darken_selectables();
@@ -988,7 +989,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 		}
 
 		if (current_menu == buy_menu_type::MAIN) {
-			centered_text("CHOOSE CATEGORY");
+			centered_text(augs::localization::tr("buy.choose_category", "CHOOSE CATEGORY"));
 
 			auto do_buttons_for_buy_categories = [&](const buy_menu_type e) {
 				if (e == buy_menu_type::MAIN || !is_category_shown(e)) {
@@ -1013,7 +1014,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 
 			const auto hotkey = "(" + key_to_string(key_opened) + ")";
 
-			if (category_button(hotkey.c_str(), "Close")) {
+			if (category_button(hotkey.c_str(), augs::localization::tr("buy.close", "Close"))) {
 				hide();
 				return result;
 			}
@@ -1047,7 +1048,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 
 				const auto hotkey = "(" + key_to_string(key_opened) + ")";
 
-				if (category_button(hotkey.c_str(), "Go back")) {
+				if (category_button(hotkey.c_str(), augs::localization::tr("buy.back", "Go back"))) {
 					next_requested_menu = buy_menu_type::MAIN;
 				}
 			};
@@ -1071,7 +1072,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 
 				const auto hotkey = "(" + key_to_string(key_opened) + ")";
 
-				if (category_button(hotkey.c_str(), "Go back")) {
+				if (category_button(hotkey.c_str(), augs::localization::tr("buy.back", "Go back"))) {
 					next_requested_menu = buy_menu_type::MAIN;
 				}
 			};
@@ -1093,7 +1094,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 		}
 	}
 	else {
-		text_color("You are not in the designated buy area!", red);
+		text_color(augs::localization::tr("buy.outside_area", "You are not in the designated buy area!"), red);
 	}
 
 	current_menu = next_requested_menu;

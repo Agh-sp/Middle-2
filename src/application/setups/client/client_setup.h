@@ -1,4 +1,5 @@
 #pragma once
+#include "augs/string/localization.h"
 #include <cstddef>
 #include <cstdint>
 #include "augs/misc/future.h"
@@ -497,7 +498,7 @@ class client_setup :
 						const auto concluded_text =
 							tournament_match ?
 							::tournament_finished_text(sv_dynamic_vars.tournament_stage) :
-							std::string("This match has concluded.")
+							std::string(augs::localization::tr("clientconn.match_concluded", "This match has concluded."))
 						;
 
 						for (const auto& ended : ends) {
@@ -580,7 +581,7 @@ class client_setup :
 				performance.accepted_commands.measure(result.total_accepted);
 
 				if (result.malicious_server) {
-					set_disconnect_reason("There was a problem unpacking steps from the server. Disconnecting.");
+					set_disconnect_reason(augs::localization::tr("clientconn.unpack_steps", "There was a problem unpacking steps from the server. Disconnecting."));
 					disconnect();
 				}
 
@@ -609,7 +610,7 @@ class client_setup :
 					if (!is_replaying()) {
 						if (num_commands > max_commands) {
 							set_disconnect_reason(typesafe_sprintf(
-								"Connection timed out (predicted commands: %x).", 
+								augs::localization::tr("clientconn.predicted_timeout", "Connection timed out (predicted commands: %x)."),
 								num_commands
 							));
 
@@ -936,14 +937,14 @@ public:
 
 		if (server_went_silent) {
 			LOG("Nothing from the server for %x seconds - disconnecting.", silence_limit_secs);
-			set_disconnect_reason(typesafe_sprintf("Nothing came from the server for %x seconds.\nThe server may be down, or your connection may have dropped.", silence_limit_secs));
+			set_disconnect_reason(typesafe_sprintf(augs::localization::tr("clientconn.server_silent", "Nothing came from the server for %x seconds.\nThe server may be down, or your connection may have dropped."), silence_limit_secs));
 			disconnect();
 		}
 #endif
 
 		if (is_connected() && webrtc_channel_closed()) {
 			LOG("The WebRTC data channel closed - disconnecting.");
-			set_disconnect_reason("The connection to the server was closed.");
+			set_disconnect_reason(augs::localization::tr("clientconn.connection_closed", "The connection to the server was closed."));
 			disconnect();
 		}
 	}
@@ -1047,7 +1048,7 @@ public:
 
 	std::string get_displayed_connecting_server_name() const {
 		if (displayed_connecting_server_name.empty()) {
-			return "the game server";
+			return augs::localization::tr("client.game_server", "the game server");
 		}
 
 		return displayed_connecting_server_name;

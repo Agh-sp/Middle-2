@@ -4,6 +4,7 @@
 
 #include "augs/filesystem/file.h"
 #include "augs/string/string_templates.h"
+#include "augs/string/localization.h"
 
 #include "augs/audio/sound_data.h"
 #include "augs/audio/sound_buffer.h"
@@ -101,6 +102,9 @@ main_menu_setup::main_menu_setup(
 	auto loading_raii = web_sdk_loading_raii();
 
 	LOG("main_menu_setup ctor");
+	if (!augs::localization::load("content/locales/fa.json")) {
+		augs::localization::load("hypersomnia/content/locales/fa.json");
+	}
 
 	if (!settings.menu_theme_path.empty()) {
 		try {
@@ -268,7 +272,7 @@ void main_menu_setup::draw_overlays(
 			case R::CANCELLED:
 				return colored("به‌روزرسانی خودکار لغو شد!", orange);
 			case R::FIRST_LAUNCH_AFTER_UPGRADE:
-				return colored("Success! Middle 2 was upgraded to the latest version.", green);
+				return colored(augs::localization::tr("update.first_launch_after_upgrade", "Success! Middle 2 was upgraded to the latest version."), green);
 			case R::COULDNT_DOWNLOAD_VERSION_FILE:
 				return colored("فایل نسخه در سرور به‌روزرسانی پیدا نشد!", red);
 			case R::COULDNT_DOWNLOAD_BINARY:
@@ -282,7 +286,7 @@ void main_menu_setup::draw_overlays(
 			case R::DOWNLOADED_BINARY_WAS_OLDER:
 				return colored("سرور به‌روزرسانی نسخه‌ای قدیمی‌تر از بازی فرستاده است.", red);
 			case R::UP_TO_DATE:
-				return colored("Middle 2 is up to date.", green);
+				return colored(augs::localization::tr("update.up_to_date", "Middle 2 is up to date."), green);
 			case R::FAILED:
 				return colored("اتصال به سرور به‌روزرسانی ناموفق بود.", red);
 			case R::UPDATE_AVAILABLE:

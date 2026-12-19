@@ -1,4 +1,5 @@
 #include <cstddef>
+#include "augs/string/localization.h"
 #include "application/gui/client/chat_gui.h"
 #include "augs/misc/imgui/imgui_scope_wrappers.h"
 #include "augs/misc/imgui/imgui_control_wrappers.h"
@@ -139,10 +140,10 @@ bool chat_gui_state::add_entry_from_mode_notification(
 				case FR::THE_SAME:
 #if 0
 					if (target == faction_type::SPECTATOR) {
-						make_entry("You are already a %x", format_enum(target));
+						make_entry(augs::localization::tr("chat.already_rank", "You are already a %x"), format_enum(target));
 					}
 					else {
-						make_entry("You are already in %x", format_enum(target));
+						make_entry(augs::localization::tr("chat.already_in", "You are already in %x"), format_enum(target));
 					}
 #endif
 					break;

@@ -1,4 +1,5 @@
 #pragma once
+#include "augs/string/localization.h"
 #include <cstddef>
 #include <cstdint>
 #include "application/arena/choose_arena.h"
@@ -82,12 +83,12 @@ message_handler_result client_setup::handle_payload(
 		}
 
 		if (direct_downloader.has_value()) {
-			set_disconnect_reason("The server sent a file payload despite an ongoing download.");
+			set_disconnect_reason(augs::localization::tr("clientconn.server_file_requested", "The server sent a file payload despite an ongoing download."));
 			return abort_v;
 		}
 
 		if (!last_requested_direct_file_hash.has_value()) {
-			set_disconnect_reason("The server sent a file payload despite no download request.");
+			set_disconnect_reason(augs::localization::tr("clientconn.server_file_unrequested", "The server sent a file payload despite no download request."));
 			return abort_v;
 		}
 
@@ -168,10 +169,10 @@ message_handler_result client_setup::handle_payload(
 
 		if (sender_player_nickname.empty()) {
 			if (!author_id.is_set()) {
-				sender_player_nickname = "Client";
+				sender_player_nickname = augs::localization::tr("client.sender_client", "Client");
 			}
 			else {
-				sender_player_nickname = "Unknown player";
+				sender_player_nickname = augs::localization::tr("client.unknown_player", "Unknown player");
 			}
 		}
 
@@ -220,7 +221,7 @@ message_handler_result client_setup::handle_payload(
 				}
 
 				set_disconnect_reason(typesafe_sprintf(
-					"The server is shutting down.%x", 
+					augs::localization::tr("clientconn.server_shutdown", "The server is shutting down.%x"),
 					reason_str
 				), true);
 			}
@@ -232,7 +233,7 @@ message_handler_result client_setup::handle_payload(
 				set_disconnect_reason(std::string(payload.message), true);
 			}
 			else if (payload.target == chat_target_type::KICK_WRONG_PASSWORD) {
-				set_disconnect_reason("Wrong password. Try again.", true);
+				set_disconnect_reason(augs::localization::tr("clientconn.wrong_password", "Wrong password. Try again."), true);
 				wrong_password_kick = true;
 				password_retry_focus_pending = true;
 			}
@@ -240,14 +241,14 @@ message_handler_result client_setup::handle_payload(
 				std::string kicked_or_banned;
 
 				if (payload.target == chat_target_type::KICK) {
-					kicked_or_banned = "kicked";
+					kicked_or_banned = augs::localization::tr("clientconn.kicked", "kicked");
 				}
 				else if (payload.target == chat_target_type::BAN) {
-					kicked_or_banned = "banned";
+					kicked_or_banned = augs::localization::tr("clientconn.banned", "banned");
 				}
 
 				set_disconnect_reason(typesafe_sprintf(
-					"You were %x from the server.\nReason: %x",
+					augs::localization::tr("clientconn.server_kicked", "You were %x from the server.\nReason: %x"),
 					kicked_or_banned,
 					std::string(payload.message)
 				), true);
@@ -297,7 +298,7 @@ message_handler_result client_setup::handle_payload(
 		*/
 
 		if (!now_resyncing && state < client_state_type::RECEIVING_INITIAL_SNAPSHOT) {
-			set_disconnect_reason(typesafe_sprintf("The server has sent initial state early (state: %x). Disconnecting.", state));
+			set_disconnect_reason(typesafe_sprintf(augs::localization::tr("clientconn.early_state", "The server has sent initial state early (state: %x). Disconnecting."), state));
 			return abort_v;
 		}
 
@@ -377,7 +378,7 @@ message_handler_result client_setup::handle_payload(
 		}
 
 		if (state != client_state_type::IN_GAME) {
-			set_disconnect_reason(typesafe_sprintf("The server has sent entropy too early (state: %x). Disconnecting.", state));
+			set_disconnect_reason(typesafe_sprintf(augs::localization::tr("clientconn.early_entropy", "The server has sent entropy too early (state: %x). Disconnecting."), state));
 			return abort_v;
 		}
 

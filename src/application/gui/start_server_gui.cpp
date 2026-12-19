@@ -1,5 +1,6 @@
 #include <cstdint>
 #include "application/gui/start_server_gui.h"
+#include "augs/string/localization.h"
 
 #include "augs/misc/imgui/imgui_control_wrappers.h"
 #include "augs/misc/imgui/imgui_utils.h"
@@ -56,9 +57,9 @@ bool start_server_gui_state::perform(
 	if (show_help) {
 		const auto tutorial_col = rgba(210, 210, 210, 255);
 
-		auto result = augs::imgui::cond_scoped_window(show_help, "Help", &show_help, ImGuiWindowFlags_AlwaysAutoResize);
+		auto result = augs::imgui::cond_scoped_window(show_help, augs::localization::tr("server.help", "Help"), &show_help, ImGuiWindowFlags_AlwaysAutoResize);
 
-		text_color("Integrated server instance:", yellow);
+		text_color(augs::localization::tr("server.integrated", "Integrated server instance:"), yellow);
 
 		const auto help_1 = R"(
 Simplified server running in the game's process.
@@ -73,7 +74,7 @@ This option is perfect for quick matches between friends and duels of honor.
 
 		ImGui::Separator();
 
-		text_color("Dedicated server instance:", orange);
+		text_color(augs::localization::tr("server.dedicated", "Dedicated server instance:"), orange);
 
 		const auto help_2 = R"(
 Fully featured, separate server process designed to run 24/7.
@@ -109,11 +110,11 @@ as well as to test your skills in a laggy environment.
 
 #if BUILD_NATIVE_SOCKETS
 	if (show_nat_details && nat_detection != nullptr) {
-		auto result = augs::imgui::cond_scoped_window(show_nat_details, "NAT detection details", &show_nat_details, ImGuiWindowFlags_AlwaysAutoResize);
+		auto result = augs::imgui::cond_scoped_window(show_nat_details, augs::localization::tr("server.nat_details", "NAT detection details"), &show_nat_details, ImGuiWindowFlags_AlwaysAutoResize);
 
 		const auto log_text = nat_detection->get_full_log();
 
-		text_disabled("The log");
+		text_disabled(augs::localization::tr("server.log", "The log"));
 		ImGui::SameLine();
 		copy_icon_button("NatLog", log_text);
 
@@ -152,18 +153,18 @@ as well as to test your skills in a laggy environment.
 			thread_local bool show = false;
 			const auto flags = show ? 0 : ImGuiInputTextFlags_Password;
 
-			input_text_with_hint("Server password", "(empty: no password)", into_private_vars.server_password, flags);
+			input_text_with_hint(augs::localization::tr("server.password", "Server password"), augs::localization::tr("server.password_empty", "(empty: no password)"), into_private_vars.server_password, flags);
 			ImGui::SameLine();
 			checkbox("Show##serverpw", show);
 		}
 
-		slider("Slots", into.slots, 2, max_server_slots_v);
+		slider(augs::localization::tr("server.slots", "Slots"), into.slots, 2, max_server_slots_v);
 
 		const auto new_feature_color = ::get_new_feature_color();
 
 		const bool game_speed_changed = [&]() {
 			auto scope = scoped_text_color(new_feature_color);
-			return slider("Game speed (NEW!)", into_vars.game_speed, min_logic_speed_v, max_logic_speed_slider_v, "%.2fx");
+			return slider(augs::localization::tr("server.game_speed", "Game speed (NEW!)"), into_vars.game_speed, min_logic_speed_v, max_logic_speed_slider_v, "%.2fx");
 		}();
 
 		into_vars.game_speed = ::sanitize_logic_speed(into_vars.game_speed);
@@ -172,40 +173,40 @@ as well as to test your skills in a laggy environment.
 
 		{
 			auto scope = scoped_text_color(new_feature_color);
-			::do_bullet_speed_slider("Bullet speed", into_vars.game_speed, into_vars.bullet_speed, game_speed_changed);
+			::do_bullet_speed_slider(augs::localization::tr("server.bullet_speed", "Bullet speed"), into_vars.game_speed, into_vars.bullet_speed, game_speed_changed);
 		}
 
 		::do_bullet_speed_tooltip();
 
-		::do_zoom_slider("Zoom", into_vars.zoom_override);
+		::do_zoom_slider(augs::localization::tr("server.zoom", "Zoom"), into_vars.zoom_override);
 
-		text_disabled("Sending \"/speed 0.7\", \"/bspeed 1\" or \"/zoom 0.9\" in chat changes them.");
+		text_disabled(augs::localization::tr("server.speed_chat_help", "Sending \"/speed 0.7\", \"/bspeed 1\" or \"/zoom 0.9\" in chat changes them."));
 
 		{
 			auto scope = scoped_text_color(new_feature_color);
-			checkbox("Bots (NEW!)", into_vars.bots);
+			checkbox(augs::localization::tr("server.bots", "Bots (NEW!)"), into_vars.bots);
 		}
 
 		if (into_vars.bots) {
 			auto ind = scoped_indent();
 
-			enum_combo("Difficulty", into_vars.bot_difficulty);
+			enum_combo(augs::localization::tr("server.difficulty", "Difficulty"), into_vars.bot_difficulty);
 
-			text_disabled("Sending \"/bots hard\" in chat changes difficulty.");
+			text_disabled(augs::localization::tr("server.bot_difficulty_help", "Sending \"/bots hard\" in chat changes difficulty."));
 
 			if (into_vars.bot_difficulty != difficulty_type::PROGRESSIVE) {
-				text("Bot quota:");
+				text(augs::localization::tr("server.bot_quota", "Bot quota:"));
 				edit_bot_quota_widget(into_vars.bot_quota);
 
-				text_disabled("Sending \"/bots 2 5\" in chat changes bot quotas.");
+				text_disabled(augs::localization::tr("server.bot_quota_help", "Sending \"/bots 2 5\" in chat changes bot quotas."));
 			}
 			else {
 				text_disabled("\"Progressive\" uses the map's default bot quota.");
 			}
 		}
 
-		checkbox("Friendly fire", into_vars.friendly_fire);
-		checkbox("Freeze time", into_vars.freeze_time);
+		checkbox(augs::localization::tr("server.friendly_fire", "Friendly fire"), into_vars.friendly_fire);
+		checkbox(augs::localization::tr("server.freeze_time", "Freeze time"), into_vars.freeze_time);
 
 		// input_text<100>("Address (IPv4 or IPv6)", into.ip);
 		// text_disabled("Tip: the address can be either IPv4 or IPv6.\nFor example, you can put the IPv6 loopback address, which is \"::1\".");
@@ -224,7 +225,7 @@ as well as to test your skills in a laggy environment.
 			const bool has_custom_port = into.port != 0;
 			bool ticked = has_custom_port;
 
-			if (checkbox("Use custom port", ticked)) {
+			if (checkbox(augs::localization::tr("server.custom_port", "Use custom port"), ticked)) {
 				into.port = ticked ? previous_chosen_port : 0;
 			}
 		}
@@ -241,7 +242,7 @@ as well as to test your skills in a laggy environment.
 		const bool port_bound_successfully = into.port == currently_bound_port;
 
 		if (has_custom_port) {
-			text("Currently bound port:");
+			text(augs::localization::tr("server.bound_port", "Currently bound port:"));
 
 			ImGui::SameLine();
 
@@ -253,17 +254,17 @@ as well as to test your skills in a laggy environment.
 			}
 		}
 		else {
-			text("Randomly selected port:");
+			text(augs::localization::tr("server.random_port", "Randomly selected port:"));
 
 			ImGui::SameLine();
 
 			text_color(std::to_string(currently_bound_port), green);
 		}
 
-		checkbox("I'm behind router", into_vars.is_behind_nat);
+		checkbox(augs::localization::tr("server.behind_router", "I'm behind router"), into_vars.is_behind_nat);
 
 		if (ImGui::IsItemHovered()) {
-			text_tooltip("If you're behind a router, leave this on.\n\nThis technique lets your friends establish a connection \nwithout port forwarding necessary, possibly using relay servers.\n\nYou can disable this if you plan to only play over LAN.");
+			text_tooltip(augs::localization::tr("server.router_help", "If you're behind a router, leave this on.\n\nThis technique lets your friends establish a connection \nwithout port forwarding necessary, possibly using relay servers.\n\nYou can disable this if you plan to only play over LAN."));
 		}
 
 		if (into_vars.is_behind_nat) {
@@ -317,7 +318,7 @@ as well as to test your skills in a laggy environment.
 			*/
 
 			ImGui::Separator();
-			text("Server instance type:");
+			text(augs::localization::tr("server.instance_type", "Server instance type:"));
 
 			ImGui::SameLine();
 

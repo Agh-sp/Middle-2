@@ -1,6 +1,7 @@
 #include "augs/misc/imgui/imgui_control_wrappers.h"
 #include "augs/misc/imgui/imgui_status_icons.h"
 #include "augs/network/network_types.h"
+#include "augs/string/localization.h"
 #include "augs/string/utf8_prefix.h"
 #include "application/network/address_utils.h"
 #include "application/gui/unlisted_server_fields.h"
@@ -99,13 +100,13 @@ void unlisted_server_fields::status_line(
 	using namespace augs::imgui;
 
 	if (!key.empty() && !typed_key().has_value()) {
-		text_color("The key should be 64 hex digits.", orange);
+		text_color(augs::localization::tr("unlisted.bad_key", "The key should be 64 hex digits."), orange);
 	}
 	else if (problem.has_value()) {
 		text_color(problem->first, problem->second);
 	}
 	else if (is_autopasted()) {
-		checkmark_line("Auto-pasted from clipboard", green);
+		checkmark_line(augs::localization::tr("unlisted.autopasted", "Auto-pasted from clipboard"), green);
 	}
 	else if (!hints) {
 		text(" ");

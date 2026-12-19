@@ -1,6 +1,7 @@
 #include <thread>
 #include <future>
 #include "application/gui/start_client_gui.h"
+#include "augs/string/localization.h"
 #include "application/network/address_utils.h"
 
 #include "augs/misc/imgui/imgui_control_wrappers.h"
@@ -145,7 +146,7 @@ bool start_client_gui_state::perform(
 		do_pretty_tabs(current_tab, [](const start_client_tab_type t) -> std::optional<std::string> {
 #if !PLATFORM_WEB
 			if (t == start_client_tab_type::CUSTOM_ADDRESS) {
-				return "Unlisted server";
+				return augs::localization::tr("client.unlisted", "Unlisted server");
 			}
 #else
 			(void)t;
@@ -213,33 +214,33 @@ bool start_client_gui_state::perform(
 
 			switch (demo_choice_result) {
 				case D::FILE_OPEN_ERROR:
-					text_color(typesafe_sprintf("Could not open:\n%x\n\nWrong path or the file might be corrupt.", demo_path), red);
+					text_color(typesafe_sprintf(augs::localization::tr("client.demo_open_error", "Could not open:\n%x\n\nWrong path or the file might be corrupt."), demo_path), red);
 					break;
 				case D::MIGHT_BE_INCOMPATIBLE:
-					text_color(typesafe_sprintf("Your client differs from the one used to record this demo.\nYou may try replaying, but all bets are off - the game might even crash."), orange);
+					text_color(typesafe_sprintf(augs::localization::tr("client.demo_version_mismatch", "Your client differs from the one used to record this demo.\nYou may try replaying, but all bets are off - the game might even crash.")), orange);
 					break;
 				case D::OK:
-					text_color(typesafe_sprintf("OK! The demo's version matches your client."), green);
+					text_color(typesafe_sprintf(augs::localization::tr("client.demo_version_match", "OK! The demo's version matches your client.")), green);
 					break;
 				default:
 					break;
 			}
 
 			if (!demo_path.empty() && demo_choice_result != D::FILE_OPEN_ERROR) {
-				text("Server address:");
+				text(augs::localization::tr("client.server_address", "Server address:"));
 				ImGui::SameLine();
 				text_color(demo_meta.server_address, cyan);
-				text("Size:");
+				text(augs::localization::tr("client.size", "Size:"));
 				ImGui::SameLine();
 				text_color(demo_size, cyan);
 				text("\n");
 
-				text("Version information:");
+				text(augs::localization::tr("client.version_info", "Version information:"));
 
 				text(demo_meta.version.get_summary());
 			}
 			else {
-				text(typesafe_sprintf("Choose demo to replay (from %x).", DEMOS_DIR));
+				text(typesafe_sprintf(augs::localization::tr("client.choose_demo", "Choose demo to replay (from %x)."), DEMOS_DIR));
 			}
 		}
 #if !PLATFORM_WEB
@@ -252,9 +253,9 @@ bool start_client_gui_state::perform(
 			*/
 
 			{
-				static const char* const names[] = { "IP with key", "Only IP address" };
+				static const char* const names[] = { augs::localization::tr("client.ip_with_key", "IP with key"), augs::localization::tr("client.only_ip", "Only IP address") };
 				static const char* const notes[] = { "(recommended)", "(insecure)" };
-				static const char* labels[] = { "IP with key (recommended)", "Only IP address (insecure)" };
+				static const char* labels[] = { augs::localization::tr("client.ip_recommended", "IP with key (recommended)"), augs::localization::tr("client.ip_insecure", "Only IP address (insecure)") };
 
 				const auto name_color = ImGui::GetColorU32(ImGuiCol_Text);
 				const auto note_color = ImGui::GetColorU32(ImGuiCol_TextDisabled);
@@ -293,7 +294,7 @@ bool start_client_gui_state::perform(
 			*/
 
 			const auto flags = ImGuiInputTextFlags_AutoSelectAll | (streamer_mode ? ImGuiInputTextFlags_Password : 0);
-			const auto key_label = std::string("Public key (64 hex digits)");
+			const auto key_label = std::string(augs::localization::tr("client.public_key", "Public key (64 hex digits)"));
 
 			/*
 				A paste taken whole (see unlisted_server_fields.h) - only while this window has the keyboard.
@@ -305,7 +306,7 @@ bool start_client_gui_state::perform(
 				with_key = true;
 			}
 
-			input_text<300>("Address (ipv4, ipv6, ipv4:port, hostname:port, [ipv6]:port)", custom.address, flags);
+			input_text<300>(augs::localization::tr("client.address", "Address (ipv4, ipv6, ipv4:port, hostname:port, [ipv6]:port)"), custom.address, flags);
 			custom.address_active = ImGui::IsItemActive();
 
 			if (with_key) {
@@ -318,7 +319,7 @@ bool start_client_gui_state::perform(
 				*/
 
 				long_input_text_with_dots<67>(key_label, custom.key);
-				custom.status_line(std::nullopt, true, "\"ip,key\" in clipboard auto-fills these.");
+				custom.status_line(std::nullopt, true, augs::localization::tr("client.clipboard_hint", "\"ip,key\" in clipboard auto-fills these."));
 
 				ImGui::Separator();
 
@@ -333,7 +334,7 @@ bool start_client_gui_state::perform(
 						*/
 
 						ImGui::AlignTextToFramePadding();
-						star_line("Already in favorites", green);
+						star_line(augs::localization::tr("client.favorite", "Already in favorites"), green);
 
 						if (!streamer_mode) {
 							ImGui::SameLine();
@@ -346,18 +347,18 @@ bool start_client_gui_state::perform(
 						{
 							auto scope = maybe_disabled_cols({}, !can_add);
 
-							if (star_button("Add to favorites") && can_add) {
+							if (star_button(augs::localization::tr("client.add_favorite", "Add to favorites")) && can_add) {
 								favorites.add_manual(*typed_key, custom.typed_address(), custom_name);
 							}
 						}
 
 						ImGui::SameLine();
-						text_disabled("To quickly connect in the future");
+						text_disabled(augs::localization::tr("client.quick_connect", "To quickly connect in the future"));
 					}
 				}
 			}
 			else {
-				text_color("Not verified - anyone at this address could answer.", orange);
+				text_color(augs::localization::tr("client.unverified", "Not verified - anyone at this address could answer."), orange);
 				ImGui::Separator();
 			}
 		}
@@ -366,7 +367,7 @@ bool start_client_gui_state::perform(
 			if (!best_server.has_value()) {
 				auto cs = scoped_style_color(ImGuiCol_FrameBg, rgba(255,255,255,0));
 
-				auto sname = std::string("Finding the best server...");
+				auto sname = std::string(augs::localization::tr("client.finding", "Finding the best server..."));
 				input_text<max_server_name_length_v>("##BestServer", sname, ImGuiInputTextFlags_ReadOnly);
 			}
 			else {
@@ -386,7 +387,7 @@ bool start_client_gui_state::perform(
 					hovered = ImGui::IsItemHovered();
 
 					if (hovered) {
-						text_tooltip("Show in Server Browser");
+						text_tooltip(augs::localization::tr("client.show_browser", "Show in Server Browser"));
 					}
 
 					if (ImGui::IsItemActivated()) {
@@ -402,13 +403,13 @@ bool start_client_gui_state::perform(
 			{
 				auto curs = scoped_preserve_cursor();
 
-				text_color("Players:", green);
+				text_color(augs::localization::tr("client.players", "Players:"), green);
 				ImGui::SameLine();
 				text(best_server.has_value() ? std::to_string(best_server->heartbeat.num_online) : std::string("?"));
 
 				ImGui::SameLine();
 
-				text_color("Ping:", cyan);
+				text_color(augs::localization::tr("client.ping", "Ping:"), cyan);
 				ImGui::SameLine();
 
 				//const auto col = best_server->progress.get_ping_color();

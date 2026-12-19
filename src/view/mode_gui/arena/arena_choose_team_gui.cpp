@@ -1,3 +1,4 @@
+#include "augs/string/localization.h"
 #include "view/mode_gui/arena/arena_choose_team_gui.h"
 
 #include "augs/misc/imgui/imgui_utils.h"
@@ -72,7 +73,7 @@ std::optional<mode_commands::team_choice> arena_choose_team_gui::perform_imgui(c
 
 	center_next_window(vec2::square(0.4f), ImGuiCond_Always);
 
-	const auto window_name = "Choose your faction";
+	const auto window_name = augs::localization::tr("team.choose", "Choose your faction");
 	auto window = scoped_window(window_name, nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 	centered_text(window_name);
 
@@ -145,10 +146,10 @@ std::optional<mode_commands::team_choice> arena_choose_team_gui::perform_imgui(c
 		}
 
 		if (is_current) {
-			text_color("Current faction", green);
+			text_color(augs::localization::tr("team.current", "Current faction"), green);
 		}
 		else if (is_full) {
-			text_color("Faction full", red);
+			text_color(augs::localization::tr("team.full", "Faction full"), red);
 		}
 
 		ImGui::NextColumn();
@@ -157,13 +158,13 @@ std::optional<mode_commands::team_choice> arena_choose_team_gui::perform_imgui(c
 	ImGui::Columns(1);
 	ImGui::Separator();
 
-	if (ImGui::Button("Spectate")) {
+	if (ImGui::Button(augs::localization::tr("team.spectate", "Spectate"))) {
 		return make_choice(faction_type::SPECTATOR);
 	}
 
 	ImGui::SameLine();
 
-	if (ImGui::Button("Auto-assign")) {
+	if (ImGui::Button(augs::localization::tr("team.auto_assign", "Auto-assign"))) {
 		return make_choice(faction_type::DEFAULT);
 	}
 
