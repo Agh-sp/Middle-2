@@ -5,8 +5,8 @@
     },
     "about": {
         "author": "lia",
-        "short_description": "The abandoned rocket silo.\nFirst community map ever created.",
-        "welcome_message": "[color=vslightgray]Welcome to [/color][color=orange]THE ABANDONED ROCKET SILO.[/color]\n\nlia - [color=cyan]MAPPING[/color]\nMarcel Windys - [color=cyan]WARMUP THEME[/color]\n\nThis creepy and incredibly tactical\ncommunity map will test your [color=cyan]CQB[/color] \nto the utmost limit."
+        "short_description": "سیلوی موشکی متروکه.\nاولین نقشه‌ای که جامعهٔ بازیکن‌ها ساخته.",
+        "welcome_message": "[color=vslightgray]به [/color][color=orange]سیلوی موشکی متروکه[/color][color=vslightgray] خوش اومدید.[/color]\n\nlia - [color=cyan]طراحی نقشه[/color]\nMarcel Windys - [color=cyan]موسیقی گرم‌کردن[/color]\n\nاین نقشهٔ ترسناک و تاکتیکیِ جامعهٔ بازیکن‌ها،\nمهارت نبرد نزدیک شما رو به چالش می‌کشه."
     },
     "settings": {
         "default_server_mode": "quick_test",

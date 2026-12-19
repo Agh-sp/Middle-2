@@ -1670,14 +1670,14 @@ void arena_mode::count_knockout(const logic_step step, const input_type in, cons
 					auto preffix = std::string("");
 
 					if (ko.origin.circumstances.headshot) {
-						preffix = "[color=orange]::HEADSHOT:: [/color]";
+						preffix = "[color=orange]::هدشات:: [/color]";
 					}
 					else if (ko.origin.cause.is_humiliating(in.cosm)) {
-						preffix = "[color=orange]HUMILIATION!!! [/color]";
+						preffix = "[color=orange]تحقیر محض!!! [/color]";
 					}
 
 					if (current_streak == nullptr && in.rules.view.past_all_streaks(num_kos)) {
-						hud_message_1_player(step, preffix, typesafe_sprintf(" is on a killstreak with [color=orange]%x[/color] kills!", num_kos), find(ko.knockouter.id), true);
+						hud_message_1_player(step, preffix, typesafe_sprintf(" پشت‌سرهم [color=orange]%x[/color] نفر رو از پا درآورد!", num_kos), find(ko.knockouter.id), true);
 						streak_messaged = true;
 					}
 
@@ -1689,14 +1689,14 @@ void arena_mode::count_knockout(const logic_step step, const input_type in, cons
 						play_sound_for(in, step, battle_event::HEADSHOT, never_predictable_v);
 
 						if (!streak_messaged) {
-							hud_message_2_players(step, "[color=orange]::HEADSHOT:: [/color]", " just owned ", " !", find(ko.knockouter.id), find(ko.victim.id), true);
+							hud_message_2_players(step, "[color=orange]::هدشات:: [/color]", " رو لت‌وپار کرد ", " !", find(ko.knockouter.id), find(ko.victim.id), true);
 						}
 					}
 					else if (ko.origin.cause.is_humiliating(in.cosm)) {
 						play_sound_for(in, step, battle_event::HUMILIATION, never_predictable_v);
 
 						if (!streak_messaged) {
-							hud_message_2_players(step, "[color=orange]HUMILIATION!!! [/color]", " sliced and diced ", " !", find(ko.knockouter.id), find(ko.victim.id), true);
+							hud_message_2_players(step, "[color=orange]تحقیر محض!!! [/color]", " رو تکه‌تکه کرد ", " !", find(ko.knockouter.id), find(ko.victim.id), true);
 						}
 					}
 				}
@@ -1713,7 +1713,7 @@ void arena_mode::count_knockout(const logic_step step, const input_type in, cons
 
 		if (!had_first_blood) {
 			play_sound_for(in, step, battle_event::FIRST_BLOOD, never_predictable_v);
-			hud_message_2_players(step, "[color=orange]FIRST BLOOD!![/color] ", " drew first blood on ", " !", find(ko.knockouter.id), find(ko.victim.id), true);
+			hud_message_2_players(step, "[color=orange]اولین خون!![/color] ", " اولین نفر بود که ", " !", find(ko.knockouter.id), find(ko.victim.id), true);
 
 			had_first_blood = true;
 		}
@@ -1775,7 +1775,7 @@ void arena_mode::count_knockout(const logic_step step, const input_type in, cons
 					play_faction_sound_for(in, step, battle_event::ONE_VERSUS_MANY, victim_faction, never_predictable_v);
 
 					if (victim_faction_id.has_value()) {
-						hud_message_1_player(step, "", typesafe_sprintf(" is clutching against [color=orange]%x[/color] enemies! [color=yellow]All depends on you![/color]", total_enemies), find(*victim_faction_id), true);
+						hud_message_1_player(step, "", typesafe_sprintf(" باید تنهایی با [color=orange]%x[/color] دشمن بجنگه! [color=yellow]همه‌چی به تو بستگی داره![/color]", total_enemies), find(*victim_faction_id), true);
 					}
 				}
 				else if (any_enemy_has_nonzero) {
@@ -1799,7 +1799,7 @@ void arena_mode::count_knockout(const logic_step step, const input_type in, cons
 							return "lightred";
 						};
 
-						hud_message_2_players(step, "[color=yellow]..::THE FINAL DUEL::.. [/color]", typesafe_sprintf("[color=%x] (%x HP)[/color] VS ", get_hp_col(*victim_faction_hp), *victim_faction_hp), typesafe_sprintf("[color=%x] (%x HP)[/color] !", get_hp_col(enemy_hp), enemy_hp), find(*victim_faction_id), find(*enemy_id), true);
+						hud_message_2_players(step, "[color=yellow]..::دوئل آخر::.. [/color]", typesafe_sprintf("[color=%x] (%x HP)[/color] VS ", get_hp_col(*victim_faction_hp), *victim_faction_hp), typesafe_sprintf("[color=%x] (%x HP)[/color] !", get_hp_col(enemy_hp), enemy_hp), find(*victim_faction_id), find(*enemy_id), true);
 
 					}
 				}
@@ -3871,7 +3871,7 @@ void arena_mode::check_duel_of_honor(const input_type in, const logic_step step)
 				const auto second = find(second_id);
 
 				if (first != nullptr && second != nullptr) {
-					hud_message_2_players(step, "", " and ", " have agreed to a [color=orange]duel of honor[/color].", first, second, true);
+					hud_message_2_players(step, "", " و ", " با دوئل [color=orange]جوانمردانه[/color] موافقت کردند.", first, second, true);
 
 					duellist_1 = first_id;
 					duellist_2 = second_id;

@@ -677,11 +677,11 @@ self_update_result check_and_apply_updates(
 	};
 
 	auto do_cancel_button = []() {
-		auto scope = scoped_child("Cancel");
+		auto scope = scoped_child("لغو");
 
 		ImGui::Separator();
 
-		return ImGui::Button("Cancel");
+		return ImGui::Button("لغو");
 	};
 #endif
 

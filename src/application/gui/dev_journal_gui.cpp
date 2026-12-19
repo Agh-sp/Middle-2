@@ -223,7 +223,7 @@ bool dev_journal_window_state::perform(const bool changelog_continues_in_the_sam
 	const bool watch_clicked = ::perform_watch_button(button_h);
 
 	ImGui::PushFont(larger_font);
-	const bool ok_pressed = ImGui::Button("OK", ImVec2(-1, button_h));
+	const bool ok_pressed = ImGui::Button("تأیید", ImVec2(-1, button_h));
 	ImGui::PopFont();
 
 	if (augs::is_ready(thumbnail_response)) {

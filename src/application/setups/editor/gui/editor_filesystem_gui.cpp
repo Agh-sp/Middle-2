@@ -188,7 +188,7 @@ void editor_filesystem_gui::perform(const editor_project_files_input in) {
 		"Official",
 		[&]() {
 			if (augs::reveal_in_explorer_available_v && ImGui::BeginPopupContextItem()) {
-				if (ImGui::Selectable("Reveal in explorer")) {
+				if (ImGui::Selectable("نمایش در فایل‌منیجر")) {
 					reveal_project_json_file();
 				}
 
@@ -403,7 +403,7 @@ void editor_filesystem_gui::perform(const editor_project_files_input in) {
 
 						auto disabled = maybe_disabled_cols(!can_reveal);
 
-						if (ImGui::Selectable("Reveal in explorer")) {
+						if (ImGui::Selectable("نمایش در فایل‌منیجر")) {
 							if (can_reveal) {
 								if (is_project_json_file) {
 									reveal_project_json_file();
@@ -431,7 +431,7 @@ void editor_filesystem_gui::perform(const editor_project_files_input in) {
 						{
 							auto disabled = maybe_disabled_cols(!can_assign);
 
-							if (ImGui::Selectable("Assign to inspected nodes")) {
+							if (ImGui::Selectable("اختصاص به گره‌های انتخاب‌شده")) {
 								if (can_assign) {
 									auto cmd = in.setup.make_command_from_selected_nodes<change_resource_command>("Changed resource of ");
 									cmd.after = node.associated_resource;
@@ -477,7 +477,7 @@ void editor_filesystem_gui::perform(const editor_project_files_input in) {
 		{
 			//auto scoped_text = scoped_text_color(rgba(255, 255, 255, 80));
 
-			if (ImGui::Selectable("Just paste files to the project folder.\nThey'll appear here.\nSupported extensions:\n.png, .jpg, .gif, .ogg, .wav.\n ")) {
+			if (ImGui::Selectable("فایل‌ها رو در پوشهٔ پروژه کپی کن.\nبعد اینجا نمایش داده می‌شن.\nپسوندهای پشتیبانی‌شده:\n.png، .jpg، .gif، .ogg و .wav.\n ")) {
 				in.window.reveal_in_explorer(in.setup.get_paths().project_json);
 			}
 		}

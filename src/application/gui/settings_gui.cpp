@@ -74,7 +74,8 @@ static std::optional<std::string> persian_settings_tab_name(const std::string& n
 	if (name == "Client") return "کارخواه";
 	if (name == "Server") return "سرور";
 	if (name == "Editor") return "ویرایشگر";
-	if (name == "پیشرفته") return "پیشرفته";
+	if (name == "Advanced") return "پیشرفته";
+	if (name == "Gameplay") return "گیم‌پلی";
 	if (name == "Info") return "اطلاعات";
 	if (name == "Link with Steam") return "پیوند به استیم";
 	if (name == "Backup") return "پشتیبان‌گیری";
@@ -114,6 +115,15 @@ static std::optional<std::string> persian_settings_tab_name(const std::string& n
 	if (name == "Grid") return "شبکهٔ راهنما";
 	if (name == "Notifications") return "آگاه‌سازی‌ها";
 	if (name == "Uploading") return "بارگذاری";
+	if (name == "Updates") return "به‌روزرسانی‌ها";
+	if (name == "Identity") return "هویت";
+	if (name == "Signing in") return "ورود به حساب";
+	if (name == "Steam") return "استیم";
+	if (name == "Account linking") return "پیوند حساب";
+	if (name == "Diagnostics") return "گزارش‌های فنی";
+	if (name == "Sound") return "صدا";
+	if (name == "Music") return "موسیقی";
+	if (name == "Miscellaneous") return "سایر موارد";
 	return std::nullopt;
 }
 
@@ -327,7 +337,7 @@ void stun_manager_window::perform() {
 		all_candidates.emplace(augs::path_type(DETAIL_DIR / "web/candidate_stun_servers.txt"));
 	}
 
-	if (ImGui::Button("Start analysis")) {
+	if (ImGui::Button("شروع بررسی")) {
 		if (all_candidates.has_value()) {
 			tester.reset();
 			auto rng = randomization::from_random_device();
@@ -549,7 +559,7 @@ void settings_gui_state::perform_account_message_modal() {
 		text(*account_message);
 		ImGui::Separator();
 
-		if (ImGui::Button("OK##AccountMessage", ImVec2(120, 0))) {
+		if (ImGui::Button("تأیید##AccountMessage", ImVec2(120, 0))) {
 			account_message.reset();
 			ImGui::CloseCurrentPopup();
 		}
@@ -958,13 +968,13 @@ void settings_gui_state::perform_import_modal(
 		text("\nProgress will count towards:\n");
 		text("    " + identity_key::account_kind_name() + " (" + (identity != nullptr ? identity_key::short_form(identity->public_key()) : std::string()) + ")\n");
 
-		if (ImGui::Button("Retry##ImportCheck") && identity != nullptr) {
+		if (ImGui::Button("تلاش دوباره##ImportCheck") && identity != nullptr) {
 			identity->start_link_check(identity_input.broker_url);
 		}
 
 		ImGui::SameLine();
 
-		if (ImGui::Button("Continue unlinked") && identity != nullptr) {
+		if (ImGui::Button("ادامه بدون پیوند") && identity != nullptr) {
 			identity->clear_link_check();
 			identity->recheck_link_quietly();
 			import_modal_open = false;
@@ -977,7 +987,7 @@ void settings_gui_state::perform_import_modal(
 
 		auto scope = maybe_disabled_cols({}, !may_close);
 
-		if (ImGui::Button("OK##Import", ImVec2(120, 0)) && may_close) {
+		if (ImGui::Button("تأیید##Import", ImVec2(120, 0)) && may_close) {
 			identity->clear_link_check();
 			import_modal_open = false;
 			ImGui::CloseCurrentPopup();
@@ -1289,7 +1299,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 			ImGui::Separator();
 
-			if (ImGui::Button("Switch account", ImVec2(160, 0))) {
+			if (ImGui::Button("تغییر حساب", ImVec2(160, 0))) {
 				const auto imported = *import_to_confirm;
 				import_to_confirm.reset();
 				ImGui::CloseCurrentPopup();
@@ -1308,7 +1318,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Cancel##Import", ImVec2(120, 0))) {
+			if (ImGui::Button("لغو##Import", ImVec2(120, 0))) {
 				import_to_confirm.reset();
 				ImGui::CloseCurrentPopup();
 			}
@@ -1359,7 +1369,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Show key file in folder")) {
+			if (ImGui::Button("نمایش فایل کلید در پوشه")) {
 				window.reveal_in_explorer(augs::exists(key_path) ? key_path : keys_dir);
 			}
 
@@ -1382,7 +1392,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 			ImGui::Separator();
 
-			if (ImGui::Button("Close##PrivateKey", ImVec2(120, 0))) {
+			if (ImGui::Button("بستن##PrivateKey", ImVec2(120, 0))) {
 				reveal_private_key_open = false;
 				no_save_dialog_note = false;
 				ImGui::CloseCurrentPopup();
@@ -1396,7 +1406,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 		{
 			const auto cols = ::danger_button_colors(rgba(200, 80, 0, 255));
 
-			if (ImGui::Button("Start a new account...")) {
+			if (ImGui::Button("ساخت حساب جدید...")) {
 				if (const auto reason = account_change_blocked()) {
 					account_message = *reason;
 				}
@@ -1443,7 +1453,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 			{
 				const auto cols = ::danger_button_colors(rgba(200, 40, 0, 255));
 
-				const bool clicked = ImGui::Button("Start new account");
+				const bool clicked = ImGui::Button("ساخت حساب جدید");
 
 				/*
 					A ranked match may have started while this was open.
@@ -1484,7 +1494,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Cancel##Forget", ImVec2(120, 0))) {
+			if (ImGui::Button("لغو##Forget", ImVec2(120, 0))) {
 				confirm_forget_key = false;
 				ImGui::CloseCurrentPopup();
 			}
@@ -1607,7 +1617,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 			text_color("Couldn't sign in to Steam - until then, progress counts towards your " + identity_key::account_kind_name_lowercase() + ".", orange);
 			ImGui::SameLine();
 
-			if (ImGui::Button("Retry##LinkPaneSignIn")) {
+			if (ImGui::Button("تلاش دوباره##LinkPaneSignIn")) {
 				sign_in_retry_wanted = true;
 			}
 		}
@@ -1615,7 +1625,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 			text_disabled("All progress counts towards this Steam account.");
 		}
 
-		if (!unlinking() && has_key && ImGui::Button("Unlink from Steam...")) {
+		if (!unlinking() && has_key && ImGui::Button("قطع پیوند با استیم...")) {
 			/*
 				Not during a ranked match: its rejoin is on the Steam account.
 			*/
@@ -1630,7 +1640,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 		}
 	}
 	else {
-		if (ImGui::Button("Link with Steam...")) {
+		if (ImGui::Button("پیوند به استیم...")) {
 			if (const auto reason = account_change_blocked()) {
 				account_message = *reason;
 			}
@@ -1857,7 +1867,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				spinner_line("Checking with hypersomnia.io...", white);
 				ImGui::Separator();
 
-				if (ImGui::Button("Cancel##LinkChecking", ImVec2(120, 0))) {
+				if (ImGui::Button("لغو##LinkChecking", ImVec2(120, 0))) {
 					close();
 				}
 			}
@@ -1886,13 +1896,13 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 				ImGui::Separator();
 
-				if (ImGui::Button("Open it again##LinkFlow")) {
+				if (ImGui::Button("بازکردن دوباره##LinkFlow")) {
 					open_steam_sign_in();
 				}
 
 				ImGui::SameLine();
 
-				if (ImGui::Button("Cancel##LinkFlow", ImVec2(120, 0))) {
+				if (ImGui::Button("لغو##LinkFlow", ImVec2(120, 0))) {
 #if PLATFORM_WEB
 					web_forget_blocked_tab();
 #endif
@@ -1987,7 +1997,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 					{
 						auto scope = maybe_disabled_cols(link_flow == F::CONFIRM_UNLINKING);
 
-						if (ImGui::Button("Link##LinkConfirm", ImVec2(120, 0)) && link_flow == F::CONFIRM) {
+						if (ImGui::Button("پیوند##LinkConfirm", ImVec2(120, 0)) && link_flow == F::CONFIRM) {
 							if (identity != nullptr) {
 								identity->confirm_link();
 							}
@@ -2001,7 +2011,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 					{
 						auto scope = maybe_disabled_cols(link_flow == F::CONFIRM_UNLINKING);
 
-						if (ImGui::Button("Cancel##LinkConfirm", ImVec2(120, 0)) && link_flow == F::CONFIRM) {
+						if (ImGui::Button("لغو##LinkConfirm", ImVec2(120, 0)) && link_flow == F::CONFIRM) {
 							if (const auto reason = account_change_blocked()) {
 								link_confirm_error = *reason;
 							}
@@ -2027,7 +2037,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 					if (!link_confirm_error.empty() && link_flow == F::CONFIRM) {
 						ImGui::SameLine();
 
-						if (ImGui::Button("Not now##LinkConfirm", ImVec2(120, 0))) {
+						if (ImGui::Button("فعلاً نه##LinkConfirm", ImVec2(120, 0))) {
 							if (identity != nullptr) {
 								identity->drop_unconfirmed_link();
 							}
@@ -2036,7 +2046,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 						}
 					}
 				}
-				else if (ImGui::Button("OK##LinkFlow", ImVec2(120, 0))) {
+				else if (ImGui::Button("تأیید##LinkFlow", ImVec2(120, 0))) {
 					close();
 				}
 			}
@@ -2045,7 +2055,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 				ImGui::Separator();
 
-				if (ImGui::Button("OK##LinkFlow", ImVec2(120, 0))) {
+				if (ImGui::Button("تأیید##LinkFlow", ImVec2(120, 0))) {
 					close();
 				}
 
@@ -2082,7 +2092,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				text_color(*unlink_result, orange);
 				ImGui::Separator();
 
-				if (ImGui::Button("OK##Unlink", ImVec2(120, 0))) {
+				if (ImGui::Button("تأیید##Unlink", ImVec2(120, 0))) {
 					close_unlink();
 				}
 			}
@@ -2101,7 +2111,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 				ImGui::Separator();
 
-				if (ImGui::Button("OK##Unlink", ImVec2(120, 0))) {
+				if (ImGui::Button("تأیید##Unlink", ImVec2(120, 0))) {
 					close_unlink();
 				}
 			}
@@ -2115,7 +2125,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				{
 					const auto cols = ::danger_button_colors(rgba(200, 40, 0, 255));
 
-					if (ImGui::Button("Unlink", ImVec2(120, 0))) {
+					if (ImGui::Button("قطع پیوند", ImVec2(120, 0))) {
 						/*
 							The name stays as it was asked about - the linked account is gone a moment later.
 						*/
@@ -2137,7 +2147,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 				ImGui::SameLine();
 
-				if (ImGui::Button("Cancel##Unlink", ImVec2(120, 0))) {
+				if (ImGui::Button("لغو##Unlink", ImVec2(120, 0))) {
 #if PLATFORM_WEB
 					web_forget_blocked_tab();
 #endif
@@ -2183,7 +2193,7 @@ void settings_gui_state::perform(
 			},
 
 			{
-				"Cancel",
+				"لغو",
 				rgba::zero,
 				rgba::zero,
 			}
@@ -2235,7 +2245,7 @@ void settings_gui_state::perform(
 				ImGui::Separator();
 				text_color(*account_message, orange);
 
-				if (ImGui::Button("OK##DamagedMessage")) {
+				if (ImGui::Button("تأیید##DamagedMessage")) {
 					account_message.reset();
 				}
 			}
@@ -2243,7 +2253,7 @@ void settings_gui_state::perform(
 #if !PLATFORM_WEB
 			ImGui::Separator();
 
-			if (ImGui::Button("Quit the game##Damaged")) {
+			if (ImGui::Button("خروج از بازی##Damaged")) {
 				quit_requested = true;
 			}
 #endif
@@ -4713,7 +4723,7 @@ void settings_gui_state::perform(
 						text("Cache folder location: %x (%x)", CACHE_DIR, std::filesystem::absolute(CACHE_DIR));
 						text("User folder location: %x (%x)", USER_DIR, std::filesystem::absolute(USER_DIR));
 
-						if (ImGui::Button("Dump debug log")) {
+						if (ImGui::Button("ذخیرهٔ گزارش خطایابی")) {
 							const auto logs = program_log::get_current().get_complete();
 							auto dumped_log_path = get_dumped_log_path();
 
@@ -4741,7 +4751,7 @@ void settings_gui_state::perform(
 #endif
 
 #if BUILD_NATIVE_SOCKETS
-						if (ImGui::Button("Open STUN manager")) {
+						if (ImGui::Button("بازکردن مدیریت STUN")) {
 							stun_manager.open();
 						}
 #endif
@@ -5153,19 +5163,19 @@ void do_server_vars_section(
 
 			std::optional<std::size_t> to_remove;
 
-			if (ImGui::Button("Add arena to list")) {
+			if (ImGui::Button("افزودن میدان به فهرست")) {
 				vars.map_cycle.push_back("de_cyberaqua");
 			}
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("All arenas on disk")) {
+			if (ImGui::Button("همهٔ میدان‌های ذخیره‌شده")) {
 				vars.map_cycle = { "*" };
 			}
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Clear list")) {
+			if (ImGui::Button("پاک‌کردن فهرست")) {
 				vars.map_cycle.clear();
 			}
 
@@ -5181,7 +5191,7 @@ void do_server_vars_section(
 				ImGui::SameLine();
 
 				if (entry == "*") {
-					text("All arenas on disk");
+					text("همهٔ میدان‌های ذخیره‌شده");
 					continue;
 				}
 

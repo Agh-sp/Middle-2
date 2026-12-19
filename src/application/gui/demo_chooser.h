@@ -135,13 +135,13 @@ public:
 				ImGui::SetColumnWidth(2, ImGui::CalcTextSize("9999999999999 MB").x);
 				ImGui::SetColumnWidth(3, ImGui::CalcTextSize("arena-blahblah.hypersomnia.io").x);
 
-				text_disabled("Filename");
+				text_disabled("نام فایل");
 				ImGui::NextColumn();
-				text_disabled("Recorded");
+				text_disabled("زمان ضبط");
 				ImGui::NextColumn();
-				text_disabled("File size");
+				text_disabled("حجم فایل");
 				ImGui::NextColumn();
-				text_disabled("Server");
+				text_disabled("سرور");
 				ImGui::NextColumn();
 
 				ImGui::Separator();

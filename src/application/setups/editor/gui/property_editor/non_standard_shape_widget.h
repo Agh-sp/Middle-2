@@ -38,7 +38,7 @@ struct non_standard_shape_widget {
 		auto iw = scoped_item_width(80);
 
 		auto perform_widget = [&]() {
-			if (ImGui::Button("Reset")) {
+			if (ImGui::Button("بازنشانی")) {
 				result = tweaker_type::DISCRETE;
 				object.clear();
 			}

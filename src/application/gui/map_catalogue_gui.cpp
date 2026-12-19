@@ -354,17 +354,17 @@ void map_catalogue_gui_state::perform_list(const map_catalogue_input in) {
 
 				{
 					if (entry.get_state() == S::ON_DISK) {
-						if (ImGui::Selectable("Host")) {
+						if (ImGui::Selectable("میزبانی")) {
 							do_host();
 						}
 					}
 					else if (entry.get_state() == S::UPDATE_AVAILABLE) {
-						if (ImGui::Selectable("Update")) {
+						if (ImGui::Selectable("به‌روزرسانی")) {
 							do_update();
 						}
 					}
 					else if (entry.get_state() == S::NOT_FOUND) {
-						if (ImGui::Selectable("Download")) {
+						if (ImGui::Selectable("دریافت")) {
 							do_update();
 						}
 					}
@@ -374,7 +374,7 @@ void map_catalogue_gui_state::perform_list(const map_catalogue_input in) {
 
 					auto scope = maybe_disabled_cols({}, entry.get_state() == S::NOT_FOUND);
 
-					if (ImGui::Selectable("Reveal in explorer")) {
+					if (ImGui::Selectable("نمایش در فایل‌منیجر")) {
 						in.window.reveal_in_explorer(arena_folder_path);
 					}
 #endif
@@ -617,12 +617,12 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 
 		auto scope = maybe_disabled_cols({}, refresh_in_progress() || is_downloading());
 
-		if (ImGui::Button("Refresh")) {
+		if (ImGui::Button("تازه‌سازی")) {
 			refresh(in.external_arena_files_provider);
 		}
 
 		ImGui::SameLine();
-		ImGui::Checkbox("Only playable", &only_playable);
+		ImGui::Checkbox("فقط نقشه‌های قابل‌بازی", &only_playable);
 	}
 
 	if (headless.list_refresh_in_progress()) {
@@ -641,7 +641,7 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 				ImGui::SetKeyboardFocusHere(0);
 			}
 
-			if (ImGui::Button("Select all")) {
+			if (ImGui::Button("انتخاب همه")) {
 				bool all_selected_already = true;
 
 				for (auto& entry : headless.get_map_list()) {

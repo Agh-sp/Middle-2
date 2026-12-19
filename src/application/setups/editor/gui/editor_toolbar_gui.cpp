@@ -90,9 +90,9 @@ void DockingToolbar(const char* name, ImGuiAxis* p_toolbar_axis, bool& is_docked
         {
             ImGui::TextUnformatted(name);
             ImGui::Separator();
-            if (ImGui::MenuItem("Horizontal", "", (toolbar_axis == ImGuiAxis_X)))
+            if (ImGui::MenuItem("افقی", "", (toolbar_axis == ImGuiAxis_X)))
                 toolbar_axis = ImGuiAxis_X;
-            if (ImGui::MenuItem("Vertical", "", (toolbar_axis == ImGuiAxis_Y)))
+            if (ImGui::MenuItem("عمودی", "", (toolbar_axis == ImGuiAxis_Y)))
                 toolbar_axis = ImGuiAxis_Y;
             ImGui::EndPopup();
         }

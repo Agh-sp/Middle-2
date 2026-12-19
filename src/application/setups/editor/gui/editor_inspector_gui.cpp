@@ -715,7 +715,7 @@ static bool reset_button(
 		auto cols = scoped_button_colors(reset_bgs);
 		auto disabled = maybe_disabled_cols(already_default);
 
-		if (ImGui::Button("Reset") && !already_default) {
+		if (ImGui::Button("بازنشانی") && !already_default) {
 			request_defaults = true;
 		}
 	}
@@ -1169,7 +1169,7 @@ EDIT_FUNCTION(editor_area_marker_node_editable& insp, T& es, const editor_area_m
 		}
 
 		ImGui::Separator();
-		text_color("AS ENTRY", cyan);
+		text_color("به‌عنوان ورودی", cyan);
 		ImGui::Separator();
 
 		MULTIPROPERTY("Trampoline-like", as_portal.trampoline_like);
@@ -1367,7 +1367,7 @@ EDIT_FUNCTION(editor_area_marker_node_editable& insp, T& es, const editor_area_m
 
 				MULTIPROPERTY("Direction", as_portal.force_field.value.direction);
 
-				MULTIPROPERTY("Falloff", as_portal.force_field.value.falloff);
+				MULTIPROPERTY("میزان پخش نور", as_portal.force_field.value.falloff);
 				tooltip_on_hover("None:\nthe force will have the same strength everywhere.\n\nLinear:\nthe force will be the strongest near the center,\nweakest on boundaries (or vice versa).\n\nQuadratic:\nsame as linear, but will drop/increase very quickly with distance.\n\nSqrt: \nSame as linear, but will drop/increase slowly with distance.");
 
 				if (insp.as_portal.force_field.value.falloff != force_field_falloff::NONE) {
@@ -1393,7 +1393,7 @@ EDIT_FUNCTION(editor_area_marker_node_editable& insp, T& es, const editor_area_m
 		}
 
 		ImGui::Separator();
-		text_color("Reacts to", yellow);
+		text_color("واکنش به", yellow);
 		ImGui::Separator();
 
 		MULTIPROPERTY("Characters", as_portal.reacts_to.characters);
@@ -1406,7 +1406,7 @@ EDIT_FUNCTION(editor_area_marker_node_editable& insp, T& es, const editor_area_m
 		MULTIPROPERTY("Obstacles", as_portal.reacts_to.obstacles);
 
 		ImGui::Separator();
-		text_color("Reacts to factions", yellow);
+		text_color("واکنش به تیم‌ها", yellow);
 		ImGui::Separator();
 		
 		MULTIPROPERTY("Resistance", as_portal.reacts_to_factions.resistance);
@@ -1414,7 +1414,7 @@ EDIT_FUNCTION(editor_area_marker_node_editable& insp, T& es, const editor_area_m
 		MULTIPROPERTY("Atlantis", as_portal.reacts_to_factions.atlantis);
 
 		ImGui::Separator();
-		text_color("AS EXIT", orange);
+		text_color("به‌عنوان خروجی", orange);
 		ImGui::Separator();
 
 		MULTIPROPERTY("Exit position", as_portal.exit_position);
@@ -1589,7 +1589,7 @@ EDIT_FUNCTION(editor_prefab_node_editable& insp, T& es, const editor_prefab_reso
 		MULTIPROPERTY("Dim caustics random seed", as_aquarium.dim_caustics_seed);
 
 		ImGui::Separator();
-		text_color("Colors", yellow);
+		text_color("رنگ‌ها", yellow);
 
 		text_disabled("(Set alpha to 0 to disable the lamp completely.)");
 
@@ -1599,7 +1599,7 @@ EDIT_FUNCTION(editor_prefab_node_editable& insp, T& es, const editor_prefab_reso
 		MULTIPROPERTY("Sand lamp color", as_aquarium.sand_lamp_color);
 
 		ImGui::Separator();
-		text_color("Positioning", yellow);
+		text_color("جای‌گذاری", yellow);
 
 		MULTIPROPERTY("Flip glass vertically", as_aquarium.flip_glass_vertically);
 		MULTIPROPERTY("Glass start offset", as_aquarium.glass_start_offset);
@@ -1668,7 +1668,7 @@ EDIT_FUNCTION(editor_light_node_editable& insp, T& es) {
 	}
 
 	ImGui::Separator();
-	text("Falloff");
+	text("میزان پخش نور");
 
 	auto falloff_tooltips = [&](const int which) {
 		if (!ImGui::IsItemHovered()) {
@@ -1690,7 +1690,7 @@ EDIT_FUNCTION(editor_light_node_editable& insp, T& es) {
 	falloff_tooltips(0);
 	MULTIPROPERTY_RANGED("Intensity", falloff.intensity, 0.0f, 4.0f);
 	falloff_tooltips(1);
-	MULTIPROPERTY_RANGED("Falloff", falloff.falloff, 0.0f, 1.0f);
+	MULTIPROPERTY_RANGED("میزان پخش نور", falloff.falloff, 0.0f, 1.0f);
 	falloff_tooltips(2);
 
 	MULTIPROPERTY("Custom falloff for walls", wall_falloff.is_enabled);
@@ -1716,7 +1716,7 @@ EDIT_FUNCTION(editor_light_node_editable& insp, T& es) {
 			falloff_tooltips(0);
 			MULTIPROPERTY_RANGED("Intensity", wall_falloff.value.intensity, 0.0f, 4.0f);
 			falloff_tooltips(1);
-			MULTIPROPERTY_RANGED("Falloff", wall_falloff.value.falloff, 0.0f, 1.0f);
+			MULTIPROPERTY_RANGED("میزان پخش نور", wall_falloff.value.falloff, 0.0f, 1.0f);
 			falloff_tooltips(2);
 		}
 	}
@@ -1806,7 +1806,7 @@ EDIT_FUNCTION(
 	if (perform_size_reset) {
 		ImGui::SameLine();
 
-		if (ImGui::Button("Reset")) {
+		if (ImGui::Button("بازنشانی")) {
 			for (std::size_t i = 0; i < defaults.size(); ++i) {
 				es[i].after.size = defaults[i].size;
 			}
@@ -2017,7 +2017,7 @@ EDIT_FUNCTION(
 		MULTIPROPERTY("Illuminate like wall", as_physical.illuminate_like_wall);
 
 		ImGui::Separator();
-		text_color("Physics", yellow);
+		text_color("فیزیک", yellow);
 		ImGui::Separator();
 
 		{
@@ -2363,7 +2363,7 @@ EDIT_FUNCTION(editor_material_resource_editable& insp, T& es, const id_widget_ha
 		}
 	}
 
-	if (ImGui::Button("Add specific collision")) {
+	if (ImGui::Button("افزودن برخورد سفارشی")) {
 		insp.specific_collisions.push_back({});
 		result = "Added new specific collision in %x";
 
@@ -2570,25 +2570,25 @@ SINGLE_EDIT_FUNCTION(editor_project_about& insp) {
 	using namespace augs::imgui;
 	std::string result;
 
-	if (input_text("Author", insp.author)) {
+	if (input_text("سازنده", insp.author)) {
 		result = "Edited Author in %x";
 	}
 
 	ImGui::Separator();
 
-	if (input_multiline_text("Short description", insp.short_description, 3)) {
+	if (input_multiline_text("توضیح کوتاه", insp.short_description, 3)) {
 		result = "Edited Short description in %x";
 	}
 
 	ImGui::Separator();
 
-	if (input_multiline_text("Full description", insp.full_description, 10)) {
+	if (input_multiline_text("توضیح کامل", insp.full_description, 10)) {
 		result = "Edited Full description in %x";
 	}
 
 	ImGui::Separator();
 
-	if (input_multiline_text("Welcome message", insp.welcome_message, 6)) {
+	if (input_multiline_text("پیام خوش‌آمدگویی", insp.welcome_message, 6)) {
 		result = "Edited Welcome message in %x";
 	}
 
@@ -2616,25 +2616,25 @@ SINGLE_EDIT_FUNCTION(editor_playtesting_settings& insp, const editor_playtesting
 	PROPERTY("Spawn bots", spawn_bots);
 
 	if (ImGui::IsItemHovered()) {
-		text_tooltip("Only in Bomb Defusal and Gun Game.");
+		text_tooltip("فقط در حالت خنثی‌سازی بمب و گان گیم.");
 	}
 
 	PROPERTY("Spawn only enemy bots", spawn_only_enemy_bots);
 
 	if (ImGui::IsItemHovered()) {
-		text_tooltip("Only in Bomb Defusal and Gun Game.\nSpawns bots exclusively for the enemy team.");
+		text_tooltip("فقط در حالت خنثی‌سازی بمب و گان گیم.\nربات‌ها فقط برای تیم دشمن ظاهر می‌شن.");
 	}
 
 	PROPERTY("Draw enemy crosshairs", draw_enemy_crosshairs);
 
 	if (ImGui::IsItemHovered()) {
-		text_tooltip("Draw crosshairs for all enemy characters.\nFor debugging bot aim.");
+		text_tooltip("برای همهٔ دشمن‌ها نشانه‌گیر بکش.\nبرای بررسی نشانه‌گیری ربات‌هاست.");
 	}
 
 	PROPERTY("Enemies behind walls", enemies_behind_walls);
 
 	if (ImGui::IsItemHovered()) {
-		text_tooltip("For debugging.");
+		text_tooltip("برای عیب‌یابی.");
 	}
 
 	PROPERTY("Bot difficulty", bot_difficulty);
@@ -2849,7 +2849,7 @@ EDIT_FUNCTION(
 				}
 			}
 
-			if (ImGui::Button("Add layer")) {
+			if (ImGui::Button("افزودن لایه")) {
 				insp.common.activate_layers.push_back({});
 				result = "New entry in %x";
 
@@ -2914,7 +2914,7 @@ EDIT_FUNCTION(
 				}
 			}
 
-			if (ImGui::Button("Add layer")) {
+			if (ImGui::Button("افزودن لایه")) {
 				insp.common.deactivate_layers.push_back({});
 				result = "New entry in %x";
 
@@ -2987,7 +2987,7 @@ EDIT_FUNCTION(
 			MULTIPROPERTY("Default bot quota", bomb_defusal.default_bot_quota);
 
 			if (ImGui::IsItemHovered()) {
-				text_tooltip("Only in Bomb Defusal and Gun Game.");
+				text_tooltip("فقط در حالت خنثی‌سازی بمب و گان گیم.");
 			}
 
 			MULTIPROPERTY("Warmup time", bomb_defusal.warmup_time);
@@ -3255,8 +3255,8 @@ EDIT_FUNCTION(
 
 				auto id_scope = scoped_id("ShopBlacklist");
 
-				text_color("Shop item blacklist", yellow);
-				text_disabled("Never sold, whatever the whitelists say.");
+				text_color("فهرست سیاه فروشگاه", yellow);
+				text_disabled("این آیتم‌ها تحت هیچ شرایطی فروخته نمی‌شن.");
 
 				auto blacklist_part = [&](const char* const title, const char* const item_label, auto get_items) {
 					auto part_scope = scoped_id(title);
@@ -3277,7 +3277,7 @@ EDIT_FUNCTION(
 			MULTIPROPERTY("Default bot quota", gun_game.default_bot_quota);
 
 			if (ImGui::IsItemHovered()) {
-				text_tooltip("Only in Bomb Defusal and Gun Game.");
+				text_tooltip("فقط در حالت خنثی‌سازی بمب و گان گیم.");
 			}
 
 			force_show_extra_ammo = true;
@@ -3292,7 +3292,7 @@ EDIT_FUNCTION(
 			tooltip_on_hover("You might end up without weapons if you throw your only knife.\n");
 
 			ImGui::Separator();
-			text_color("Weapon Progression", yellow);
+			text_color("پیشرفت سلاح‌ها", yellow);
 			ImGui::Separator();
 
 			{
@@ -3304,7 +3304,7 @@ EDIT_FUNCTION(
 					}
 				}
 
-				if (ImGui::Button("Add weapon")) {
+				if (ImGui::Button("افزودن سلاح")) {
 					insp.gun_game.progression.push_back({});
 					result = "Added new weapon in %x";
 
@@ -3495,7 +3495,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 		}
 
 		if (ImGui::IsItemHovered()) {
-			text_tooltip("Reveal in explorer");
+			text_tooltip("نمایش در فایل‌منیجر");
 		}
 	};
 
@@ -3512,7 +3512,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 			const auto region_avail = ImGui::GetContentRegionAvail().x;
 
 			ImGui::Columns(2);
-			ImGui::SetColumnWidth(0, region_avail - ImGui::CalcTextSize("Reset").x - ImGui::GetStyle().FramePadding.x);
+			ImGui::SetColumnWidth(0, region_avail - ImGui::CalcTextSize("بازنشانی").x - ImGui::GetStyle().FramePadding.x);
 		}
 
 		const bool include_resources_from_selected_nodes = (node_current_tab == inspected_node_tab_type::RESOURCE);
@@ -3634,7 +3634,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 		auto id = scoped_id(name.c_str());
 
 		if (resource_id.is_official) {
-			text_color("Official resources cannot be edited.", yellow);
+			text_color("منابع رسمی قابل‌ویرایش نیستند.", yellow);
 		}
 		else {
 			auto edited_copy = resource.editable;
@@ -3914,7 +3914,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 
 		reveal_in_explorer_button(in.setup.get_paths().project_json);
 
-		text_color("Project settings: ", yellow);
+		text_color("تنظیمات پروژه: ", yellow);
 
 		ImGui::SameLine();
 
@@ -4037,7 +4037,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 					text_tooltip("The seed of the preview below - the same seed gives the same waypoints again.\nEvery round in game draws its own.");
 				}
 
-				if (ImGui::Button("Generate into layer random_waypoints")) {
+				if (ImGui::Button("ساخت مسیرهای تصادفی در لایه")) {
 					const auto new_seed = (static_cast<uint32_t>(augs::date_time().secs_since_epoch()) ^ (current_seed * 2654435761u)) & 0x7fffffffu;
 					in.setup.generate_random_waypoints_preview(new_seed);
 				}
@@ -4048,7 +4048,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 
 				ImGui::SameLine();
 
-				if (ImGui::Button("Same seed")) {
+				if (ImGui::Button("همان بذر تصادفی")) {
 					in.setup.generate_random_waypoints_preview(current_seed);
 				}
 
@@ -4080,7 +4080,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 				}
 
 #if DEBUG_DESYNCS
-				if (ImGui::Button("Dump binary file")) {
+				if (ImGui::Button("ذخیرهٔ فایل دودویی")) {
 					in.setup.rebuild_arena(false);
 					in.setup.get_scene().save_as_bytes(intercosm_paths("/tmp", "dump"));
 				}
@@ -4095,7 +4095,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 				{
 					auto scope = maybe_disabled_cols(in.setup.is_generating_miniature());
 
-					if (ImGui::Button("Generate miniature")) {
+					if (ImGui::Button("ساخت تصویر بندانگشتی")) {
 						if (!in.setup.is_generating_miniature()) {
 							in.setup.request_arena_screenshot(in.setup.get_paths().miniature, standard_miniature_size, false);
 						}
@@ -4108,7 +4108,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 
 				text_disabled("Generate a full arena screenshot.\nMight be useful for content creators.");
 
-				if (ImGui::Button("Full arena screenshot")) {
+				if (ImGui::Button("گرفتن تصویر کامل از میدان")) {
 					in.setup.request_arena_screenshot(in.setup.get_paths().screenshot, max_full_screenshot_size, true);
 
 					text_tooltip(typesafe_sprintf("Generate a full screenshot of at most %xx%x size.\n\nWill be saved to %x", max_full_screenshot_size, max_full_screenshot_size, in.setup.get_paths().miniature.string()));
@@ -4137,7 +4137,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 
 				auto disabled_cols = maybe_disabled_cols(!can_remove);
 
-				if (ImGui::Button("Remove unused resources from disk")) {
+				if (ImGui::Button("حذف فایل‌های استفاده‌نشده از دیسک")) {
 					if (can_remove) {
 						in.setup.prepare_remove_unused_resources();
 					}
@@ -4190,7 +4190,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 
 		ImGui::Separator();
 
-		if (ImGui::Button("Restore to Layers")) {
+		if (ImGui::Button("بازگردانی به لایه‌ها")) {
 			reorder_layers_command command;
 			command.layers_to_move = { layer_id };
 			command.to_scratchpad = false;

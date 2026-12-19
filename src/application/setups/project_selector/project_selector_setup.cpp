@@ -334,7 +334,7 @@ bool projects_list_tab_state::perform_list(
 			if (ImGui::BeginPopupContextItem()) {
 				auto popup_spacing = scoped_style_var(ImGuiStyleVar_ItemSpacing, static_cast<ImVec2>(spacing));
 
-				if (ImGui::Selectable("Reveal in explorer")) {
+				if (ImGui::Selectable("نمایش در فایل‌منیجر")) {
 					window.reveal_in_explorer(path);
 				}
 
@@ -693,14 +693,14 @@ bool create_new_project_gui::perform(const project_selector_setup& setup) {
 			text_color(typesafe_sprintf("Cloning from %x", cloning_from), yellow);
 		}
 
-		text_color("New arena name", green);
+		text_color("نام میدان جدید", green);
 
 		input_text("##Map name", name);
 
-		text("Be creative!\nIf an arena with the same name exists on somebody's server,\npeople will have to delete it in order to play your arena.");
+		text("یه اسم خاص انتخاب کن!\nاگه روی سرور کسی میدانی با همین اسم باشه،\nبازیکن‌ها باید اون رو حذف کنن تا بتونن میدان تو رو بازی کنن.");
 
 		const auto map_name_hint = typesafe_sprintf(
-			"The arena name must be at most %x characters.\nIt can only contain the following characters:\n%x",
+			"اسم میدان حداکثر %x نویسه می‌تونه باشه.\nفقط این نویسه‌ها مجازند:\n%x",
 			max_arena_name_length_v,
 			sanitization::portable_alphanumeric_set
 		);
@@ -711,9 +711,9 @@ bool create_new_project_gui::perform(const project_selector_setup& setup) {
 
 		ImGui::Separator();
 
-		text_color("Short description", green);
+		text_color("توضیح کوتاه", green);
 		input_multiline_text("##Short description", short_description, 3);
-		text("Describe your arena in two sentences.");
+		text("میدانت رو در دو جمله معرفی کن.");
 
 		auto sanitization_result = sanitization::sanitize_arena_path(EDITOR_PROJECTS_DIR, std::string(name));
 		const auto err = std::get_if<sanitization::forbidden_path_type>(&sanitization_result);
@@ -722,21 +722,21 @@ bool create_new_project_gui::perform(const project_selector_setup& setup) {
 
 		auto describe_reason_taken = [this](const project_tab_type reason) {
 			if (name == arena_identifier("autosave")) {
-				return "Forbidden name.";
+				return "این اسم مجاز نیست.";
 			}
 
 			switch (reason) {
 				case project_tab_type::MY_PROJECTS:
-					return "Project with this name already exists.";
+					return "پروژه‌ای با این اسم از قبل هست.";
 				case project_tab_type::OFFICIAL_ARENAS:
-					return "An official arena with this name already exists.";
+					return "یک میدان رسمی با این اسم از قبل هست.";
 				case project_tab_type::DOWNLOADED_ARENAS:
-					return "Warning: a downloaded arena with the same name detected.";
+					return "هشدار: یک میدان دریافت‌شده با همین اسم پیدا شد.";
 				case project_tab_type::MENU:
-					return "A menu arena with this name already exists.";
+					return "یک میدان منو با این اسم از قبل هست.";
 				case project_tab_type::COUNT:
 				default:
-					return "Unknown error.";
+					return "خطای نامشخص.";
 			}
 		};
 
@@ -753,7 +753,7 @@ bool create_new_project_gui::perform(const project_selector_setup& setup) {
 			}
 		}
 		else if (err) {
-			text_color(typesafe_sprintf("Cannot create an arena with this name.\n%x", sanitization::describe_for_arena(*err)), red);
+			text_color(typesafe_sprintf("با این اسم نمی‌شه میدان ساخت.\n%x", sanitization::describe_for_arena(*err)), red);
 		}
 	}
 
@@ -778,14 +778,14 @@ bool create_new_project_gui::perform(const project_selector_setup& setup) {
 
 			auto scope = maybe_disabled_cols(is_disabled);
 
-			if (ImGui::Button("Create")) {
+			if (ImGui::Button("ساختن")) {
 				return true;
 			}
 		}
 
 		ImGui::SameLine();
 
-		if (ImGui::Button("Cancel")) {
+		if (ImGui::Button("لغو")) {
 			close();
 		}
 	}

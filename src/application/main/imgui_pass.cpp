@@ -77,7 +77,7 @@ void perform_imgui_pass(
 
 			ImGui::Separator();
 
-			if (ImGui::Button("    OK    ")) {
+			if (ImGui::Button("    تأیید    ")) {
 				show = false;
 
 				if (dont_show) {

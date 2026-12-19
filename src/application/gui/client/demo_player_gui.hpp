@@ -33,17 +33,17 @@ inline void demo_player_gui::perform(
 
 		text_color("Referential", yellow);
 		ImGui::SameLine();
-		text("shows you the events as they have truly happened on the server.");
+		text("رویدادها رو دقیقاً همون‌طور که روی سرور اتفاق افتادن نشون می‌ده.");
 
-		text_color("Predicted", yellow);
+		text_color("پیش‌بینی‌شده", yellow);
 		ImGui::SameLine();
-		text("shows you the events as they were seen by the player who has recorded the demo,\nwith effects of network lag reproduced exactly how they occured.");
+		text("رویدادها رو از دید بازیکنی که بازپخش رو ضبط کرده نشون می‌ده؛\nتأخیر شبکه هم دقیقاً مثل زمان بازی بازسازی می‌شه.");
 	}
 
 	{
 		auto scope = maybe_disabled_cols({}, player.get_current_step() == 0);
 
-		if (ImGui::Button("Rewind")) {
+		if (ImGui::Button("عقب‌بردن")) {
 			player.seek_to(0);
 		}
 
@@ -53,7 +53,7 @@ inline void demo_player_gui::perform(
 	{
 		auto scope = maybe_disabled_cols({}, player.is_paused());
 
-		if (ImGui::Button("Pause")) {
+		if (ImGui::Button("مکث")) {
 			player.pause();
 		}
 
@@ -63,12 +63,12 @@ inline void demo_player_gui::perform(
 	{
 		auto scope = maybe_disabled_cols({}, !player.is_paused());
 
-		if (ImGui::Button("Resume")) {
+		if (ImGui::Button("ادامه")) {
 			player.resume();
 		}
 	}
 
-	text_disabled("Replaying:");
+	text_disabled("در حال بازپخش:");
 	ImGui::SameLine();
 
 #if !PLATFORM_WEB
@@ -78,7 +78,7 @@ inline void demo_player_gui::perform(
 
 		ImGui::SameLine();
 
-		if (ImGui::Button("Reveal in explorer")) {
+		if (ImGui::Button("نمایش در فایل‌منیجر")) {
 			window.reveal_in_explorer(demo_path);
 		}
 	}
@@ -138,7 +138,7 @@ Numpad keys control speed (0 resets to 1x)
 	text_disabled(hotkeys);
 
 #if DEBUG_DESYNCS
-	if (ImGui::Button("Dump state")) {
+	if (ImGui::Button("ذخیرهٔ وضعیت")) {
 		pending_dump = true;
 	}
 #endif

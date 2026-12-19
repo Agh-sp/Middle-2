@@ -695,12 +695,12 @@ void viewables_streaming::display_loading_progress() const {
 			const auto neons_finished = neon_i == 0 || neon_i == neon_max_i;
 
 			if (!neons_finished) {
-				loading_message = typesafe_sprintf("Regenerating neon map %x of %x...", neon_i, neon_max_i);
+				loading_message = typesafe_sprintf("بازسازی نقشهٔ نور %x از %x...", neon_i, neon_max_i);
 
 				progress_percent = float(neon_i) / neon_max_i;
 			}
 			else {
-				loading_message = "Loading the game atlas...";
+				loading_message = "در حال بارگذاری اطلس بازی...";
 			}
 		}
 	}
@@ -722,12 +722,12 @@ void viewables_streaming::display_loading_progress() const {
 					Only the count, no file name: the sounds are decoded by several
 					workers at once, so there is no single one being loaded right now.
 				*/
-				loading_message = typesafe_sprintf("Loading sounds... %x / %x", sound_i, sound_max_i);
+				loading_message = typesafe_sprintf("در حال بارگذاری صداها... %x از %x", sound_i, sound_max_i);
 
 				progress_percent = float(sound_i) / sound_max_i;
 			}
 			else {
-				loading_message = "Loading sounds...";
+				loading_message = "در حال بارگذاری صداها...";
 				progress_percent = 1.0f;
 			}
 		}
@@ -756,9 +756,9 @@ void viewables_streaming::display_loading_progress() const {
 		}
 
 		center_next_window(ImGuiCond_Always);
-		auto loading_window = scoped_window("Loading in progress", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
+		auto loading_window = scoped_window("بارگذاری در حال انجام است", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
 
-		text_color("The game is loading resources. Please be patient.\n", yellow);
+		text_color("بازی در حال بارگذاری فایل‌هاست؛ کمی صبر کن.\n", yellow);
 		ImGui::Separator();
 
 		text(loading_message);
@@ -773,9 +773,9 @@ void viewables_streaming::display_loading_progress() const {
 
 		if (future_compressed_demos.valid()) {
 			center_next_window(ImGuiCond_Always);
-			auto loading_window = scoped_window("Demo file compression in progress", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
+			auto loading_window = scoped_window("فشرده‌سازی بازپخش‌ها", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
 
-			text_color("The game is compressing demo files. Please be patient.\n", yellow);
+			text_color("بازی در حال فشرده‌سازی فایل‌های بازپخشه؛ کمی صبر کن.\n", yellow);
 		}
 	}
 }

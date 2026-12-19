@@ -25,14 +25,14 @@ void editor_recorded_playtests_gui::perform(const editor_recorded_playtests_inpu
 
 	const auto max_icon_size = ImGui::GetTextLineHeight();
 
-	if (ImGui::Button("Refresh")) {
+	if (ImGui::Button("تازه‌سازی")) {
 		rescan_requested = true;
 	}
 
 	if constexpr(augs::reveal_in_explorer_available_v) {
 		ImGui::SameLine();
 
-		if (ImGui::Button("Open folder")) {
+		if (ImGui::Button("بازکردن پوشه")) {
 			const auto folder = in.setup.get_playtest_recordings_folder();
 			augs::create_directories(folder);
 			in.window.reveal_in_explorer(folder);
@@ -143,18 +143,18 @@ void editor_recorded_playtests_gui::perform(const editor_recorded_playtests_inpu
 				if (ImGui::BeginPopupContextItem()) {
 					selected_recording = entry.paths.meta_json;
 
-					if (ImGui::Selectable("Replay")) {
+					if (ImGui::Selectable("بازپخش")) {
 						replay_request = entry.paths.meta_json;
 					}
 
-					if (ImGui::Selectable("Rename")) {
+					if (ImGui::Selectable("تغییر نام")) {
 						renamed_recording = entry.paths.meta_json;
 						rename_buffer = entry.meta.name;
 						rename_focus_once = true;
 					}
 
 					if constexpr(augs::reveal_in_explorer_available_v) {
-						if (ImGui::Selectable("Reveal in explorer")) {
+						if (ImGui::Selectable("نمایش در فایل‌منیجر")) {
 							in.window.reveal_in_explorer(entry.paths.meta_json);
 						}
 					}
@@ -164,7 +164,7 @@ void editor_recorded_playtests_gui::perform(const editor_recorded_playtests_inpu
 					{
 						auto colored = scoped_text_color(rgba(220, 80, 80, 255));
 
-						if (ImGui::Selectable("Delete")) {
+						if (ImGui::Selectable("حذف")) {
 							delete_request = entry;
 						}
 					}
@@ -189,7 +189,7 @@ void editor_recorded_playtests_gui::perform(const editor_recorded_playtests_inpu
 				}
 
 				if (ImGui::IsItemHovered()) {
-					text_tooltip("Replay");
+					text_tooltip("بازپخش");
 				}
 			}
 
