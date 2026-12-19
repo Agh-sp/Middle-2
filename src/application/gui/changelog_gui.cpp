@@ -282,7 +282,7 @@ static void draw_entry(const changelog_entry& entry, changelog_view_state& state
 
 	{
 		ImGui::PushFont(larger_font);
-		text_color("Hypersomnia " + entry.version, leaderboards_tint);
+		text_color("Middle 2 " + entry.version, leaderboards_tint);
 		ImGui::PopFont();
 	}
 

@@ -135,7 +135,7 @@ disillusions, crises and divine moments of joy.\n\
 Cherish your ambitions for the immaterial.\n\
 In the end you will either conquer that which you dreamed of,\n\
 or tell a beautiful story of a man devastated by struggle.\n", person_style }
-+ formatted_string {"    ~Founder of the Hypersomnia Universe", task_style};
++ formatted_string {"    ~Founder of the Middle 2 Universe", task_style};
 
 		afterword.should_disappear = false;
 		afterword.population_interval = 50.f;

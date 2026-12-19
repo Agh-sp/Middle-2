@@ -92,7 +92,7 @@ namespace augs {
 
 	static void show_crash_dialog(const std::string& crash_reason, const std::string& log_state) {
 		const auto log_path = error_log_path.empty() ? std::wstring() : L"\n" + error_log_path.wstring();
-		const auto text = widen("Hypersomnia has crashed.\n\n" + crash_reason + "\n\n" + log_state) + log_path;
+		const auto text = widen("Middle 2 has crashed.\n\n" + crash_reason + "\n\n" + log_state) + log_path;
 		const auto style = MB_OK | MB_ICONERROR | MB_TOPMOST | MB_SETFOREGROUND;
 
 		MessageBoxW(nullptr, text.c_str(), L"Middle 2", style);

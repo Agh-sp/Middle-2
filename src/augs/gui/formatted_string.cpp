@@ -41,12 +41,12 @@ namespace augs {
 					color_idx += eaten;
 				}
 
-				std::vector<utf32_point> codepoints;
+				std::vector<char32_t> codepoints;
 				codepoints.reserve(size());
 				bool has_arabic = false;
 				for (const auto& c : *this) {
-					codepoints.push_back(c.utf_unit);
-					has_arabic = has_arabic || augs::arabic_text::is_arabic(c.utf_unit);
+					codepoints.push_back(static_cast<char32_t>(c.utf_unit));
+					has_arabic = has_arabic || augs::arabic_text::is_arabic(static_cast<char32_t>(c.utf_unit));
 				}
 
 				if (has_arabic) {

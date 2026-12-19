@@ -59,6 +59,70 @@ ninja run
 
 این روش به‌طور پیش‌فرض کلاینت غیر Steam می‌سازد. برای گزینه‌های دیگر، از جمله Steam، فقط پس از بررسی توضیحات `BUILDING.md` و گزینه‌های تعریف‌شده در `CMakeLists.txt` اقدام کن. بیلد اولیه ممکن است زمان‌بر و پرمصرف باشد. اگر CMake یا Ninja خطا داد، متن کامل خطا و نسخهٔ ابزارها را ثبت کن؛ حدس‌زدن مسیر یا گزینه، راه‌حل نیست.
 
+### PowerShell و خطاهای رایج ویندوز
+
+دستورهای بخش قبل برای **CMD** هستند، نه PowerShell. در PowerShell:
+
+- به‌جای `cd /d F:\...` از `Set-Location F:\...` یا `cd F:\...` استفاده کن.
+- `set CONFIGURATION=RelWithDebInfo` نحو CMD است. در PowerShell متغیر محیطی با `$env:CONFIGURATION = 'RelWithDebInfo'` تنظیم می‌شود؛ ساده‌تر این است که مقدار را مستقیم به CMake بدهی.
+- فرمان‌های چندخطی را جداگانه اجرا کن. چسبیدن `Test-Path` و `Get-Command` به هم باعث می‌شود PowerShell آن‌ها را یک دستور اشتباه تفسیر کند.
+- `ninja` را فقط در پوشه‌ای اجرا کن که فایل `build.ninja` دارد. از ریشهٔ مخزن، مسیر build را کامل بده: `cmake --build .\build\نام-پوشه --parallel 4`. اگر داخل `build` هستی، `build\نام-پوشه` اشتباه است و مسیر `build\build\نام-پوشه` را می‌سازد.
+- `cmake --build` به پوشهٔ build اشاره می‌کند، نه به خود فایل `build.ninja`. دیدن `build.ninja` با `Test-Path` فقط وجود فایل را بررسی می‌کند و build را اجرا نمی‌کند.
+- `clang-cl`, `lld-link` و `ninja` باید در همان پنجرهٔ ترمینال پیدا شوند. بررسی کن:
+
+```powershell
+Get-Command clang-cl, lld-link, ninja
+```
+
+اگر LLVM نصب است اما فرمان‌ها پیدا نمی‌شوند، مسیر `bin` را فقط برای پنجرهٔ جاری به PATH اضافه کن؛ برای نمونه:
+
+```powershell
+$env:Path = 'C:\Program Files\LLVM\bin;' + $env:Path
+```
+
+- برای OpenSSL، مسیر `OPENSSL_ROOT_DIR` باید پوشهٔ ریشه‌ای باشد که `include` و `lib` را دارد. در پیکربندی Windows این پروژه، وجود این فایل‌ها هم لازم است:
+
+```powershell
+$openssl = 'C:\OpenSSL-v32-Win64'
+Test-Path "$openssl\include\openssl\ssl.h"
+Test-Path "$openssl\lib\VC\x64\MT\libssl_static.lib"
+Test-Path "$openssl\lib\VC\x64\MT\libcrypto_static.lib"
+```
+
+هر سه باید `True` باشند. اگر مسیر OpenSSL فاصله دارد، مقدار CMake را داخل کوتیشن بگذار، مثلاً `"-DOPENSSL_ROOT_DIR=C:/Program Files/OpenSSL-Win64"`. تایپ‌کردن مسیر `lib\...\libssl_static.lib` به‌تنهایی آن فایل را اجرا یا بررسی نمی‌کند؛ برای بررسی از `Test-Path` استفاده کن.
+
+- `CMakeCache.txt` و فایل‌های Ninja مسیر مطلق سورس و build را نگه می‌دارند. اگر مخزن را از مثلاً `C:\Users\...` به `F:\...` منتقل کردی، build قبلی ممکن است همچنان به مسیر قدیمی اشاره کند و خطای «source directory ... does not contain CMakeLists.txt» بدهد. از build folder تازه با `cmake -S . -B .\build\win64-clang-llvm ...` استفاده کن؛ پوشهٔ قدیمی یا تغییرات محلی را پاک نکن. در شمارندهٔ Ninja مثل `74/902`، عدد اول تعداد کارهای انجام‌شده و عدد دوم کل کارهای برنامه‌ریزی‌شده است؛ یعنی ۷۴ کار از ۹۰۲ کار تمام شده، نه اینکه build از ۹۰۲ شروع شده باشد. build تازه معمولاً از `0/902` شروع می‌شود؛ اجرای بعدی با همان پوشه، کامپایل افزایشی می‌کند و فقط کارهای لازم را دوباره می‌سازد.
+- هشدار `clang-cl: warning: unknown argument ignored in clang-cl: '-ffp-model=strict'` که از برخی فایل‌های libsodium می‌آید، به‌تنهایی خطای توقف build نیست. اگر Ninja به کار ادامه می‌دهد، build هنوز در حال انجام است؛ خطای واقعی با مرحلهٔ ناموفق و `error:` مشخص می‌شود. هشدار را با خطای نهایی اشتباه نگیر.
+- پیام `fatal: No names found, cannot describe anything` از تولیدکنندهٔ نسخه، اگر بعدش `Success` و ادامهٔ Ninja می‌آید، به‌تنهایی شکست build نیست؛ فقط نسخهٔ قابل‌نمایش ممکن است `0.0.0` شود.
+- اگر خطا این است که `Catch/single_include/catch2/catch.hpp` پیدا نمی‌شود، خطای توقف به نبودن/ناقص‌بودن Catch در `src/3rdparty/Catch` مربوط است و در این پیکربندی `BUILD_UNIT_TESTS` روشن است. برای دیدن وضعیت فایل:
+
+```powershell
+Test-Path .\src\3rdparty\Catch\single_include\catch2\catch.hpp
+```
+
+اگر خطای کامپایل در `formatted_string.cpp` گفت `vector<utf32_point>` را نمی‌توان به `vector<char32_t>` تبدیل کرد، این خطای واقعیِ C++ است، نه هشدار Clang: `utf32_point` در MSVC/clang-cl به `unsigned int` می‌رسد، ولی تابع شکل‌دهی متن ورودی `char32_t` می‌خواهد. عناصر را هنگام ساخت vector صریحاً به `char32_t` تبدیل کن؛ برای سازگاری با کامپایلر ویندوز، نوع vector باید دقیقاً `std::vector<char32_t>` باشد.
+
+اگر فقط می‌خواهی بازی را بسازی و تست‌های واحد را لازم نداری، همان build directory را دوباره پیکربندی کن و تست‌ها را خاموش کن:
+
+```powershell
+cmake -S . -B .\build\win64-clang-llvm -DBUILD_UNIT_TESTS=OFF
+cmake --build .\build\win64-clang-llvm --parallel 4
+```
+
+اگر تست‌های واحد را لازم داری، باید محتوای submodule مربوط به Catch با نسخه و ساختار مورد انتظار پروژه حاضر باشد. چون `git status` ممکن است `src/3rdparty/Catch` را untracked یا محلی نشان دهد، پیش از هر فرمان submodule آن را بررسی کن و فایل‌های موجود را overwrite نکن.
+- پس از شکست یک مرحله، اگر همان build directory و پیکربندی را نگه داری، Ninja معمولاً object fileهای موفق را نگه می‌دارد و کار را از کارهای باقی‌مانده ادامه می‌دهد؛ مثلاً خطا در `[495/902]` به معنی اجرای دوبارهٔ همهٔ ۴۹۴ کار قبلی نیست. تغییر گزینه‌هایی مثل `BUILD_UNIT_TESTS` می‌تواند بخشی از targetها را دوباره بسازد، اما برای شروع کامل از صفر build directory تازه لازم است.
+
+نمونهٔ پیکربندی PowerShell از ریشهٔ مخزن، بعد از تأیید ابزارها و OpenSSL:
+
+```powershell
+$env:Path = 'C:\Program Files\LLVM\bin;' + $env:Path
+$openssl = 'C:\OpenSSL-v32-Win64'
+cmake -S . -B .\build\win64-clang-llvm -G Ninja -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_LINKER=lld-link -DARCHITECTURE=x64 -DCMAKE_BUILD_TYPE=RelWithDebInfo -DGENERATE_DEBUG_INFORMATION=0 "-DOPENSSL_ROOT_DIR=$openssl"
+cmake --build .\build\win64-clang-llvm --parallel 4
+```
+
+اگر پوشهٔ `win64-clang-llvm` از قبل برای مسیر دیگری ساخته شده، نام تازه‌ای انتخاب کن؛ cache قبلی را حذف یا overwrite نکن. اگر پیکربندی CMake شکست خورد، build را اجرا نکن؛ اول خطای پیکربندی را برطرف کن.
+
 ## ۵. بیلد روی لینوکس
 
 مراحل وابستگی‌ها و دستور دقیق به توزیع لینوکس بستگی دارد. از بخش Linux در `BUILDING.md` پیروی کن. نمونهٔ مستندشده در همان فایل از `clang` و اسکریپت پروژه استفاده می‌کند:
