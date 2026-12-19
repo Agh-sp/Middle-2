@@ -1,3 +1,4 @@
+#include "augs/string/localization.h"
 #pragma once
 #include <cstddef>
 #include "game/detail/buy_area_in_range.h"
@@ -52,20 +53,20 @@ inline void draw_context_tip(
 			if (key == game_intent_type::WALK_SILENTLY) {
 				if (found_k == keys::key()) {
 					found_k = key_or_default(m, game_intent_type::TOGGLE_WALK_SILENTLY);
-					preffix = "Press ";
+					preffix = augs::localization::tr("tip.press", "Press ");
 				}
 				else {
-					preffix = "Hold ";
+					preffix = augs::localization::tr("tip.hold", "Hold ");
 				}
 			}
 
 			if (key == game_intent_type::SPRINT) {
 				if (found_k == keys::key()) {
 					found_k = key_or_default(m, game_intent_type::TOGGLE_SPRINT);
-					preffix = "Press ";
+					preffix = augs::localization::tr("tip.press", "Press ");
 				}
 				else {
-					preffix = "Hold ";
+					preffix = augs::localization::tr("tip.hold", "Hold ");
 				}
 			}
 		}
@@ -199,7 +200,7 @@ inline void draw_context_tip(
 		if (current_faction == faction_type::SPECTATOR) {
 			if (const bool can_change_teams = typed_mode.team_choice_allowed(mode_input)) {
 				if (!team_choice_opened) {
-					return do_text("You are a Spectator. Press {CHOOSE_TEAM} to change teams.");
+					return do_text(augs::localization::tr("tip.spectator", "You are a Spectator. Press {CHOOSE_TEAM} to change teams."));
 				}
 			}
 
@@ -215,7 +216,7 @@ inline void draw_context_tip(
 		}
 
 		if (is_cursor_released) {
-			return do_text("You have released the cursor and can now interact with GUI.\nTo control the crosshair, press {TOGGLE_MOUSE_CURSOR} again.");
+			return do_text(augs::localization::tr("tip.cursor_released", "You have released the cursor and can now interact with GUI.\nTo control the crosshair, press {TOGGLE_MOUSE_CURSOR} again."));
 		}
 
 		bool is_bomb_in_hand = false;
@@ -253,39 +254,39 @@ inline void draw_context_tip(
 				const auto participants = typed_mode.calc_participating_factions(mode_input);
 
 				if (participants.defusing == current_faction) {
-					return do_text("You've stolen the bomb! Escape!\nCareful, enemies know where you go with the bomb.");
+					return do_text(augs::localization::tr("tip.stolen_bomb", "You've stolen the bomb! Escape!\nCareful, enemies know where you go with the bomb."));
 				}
 			}
 		}
 		else {
 			if (bomb) {
 				if (current_faction == faction_type::METROPOLIS) {
-					return do_text("You've stolen the bomb! Escape!\nCareful, enemies always see the bomb's location!");
+					return do_text(augs::localization::tr("tip.stolen_bomb_visible", "You've stolen the bomb! Escape!\nCareful, enemies always see the bomb's location!"));
 				}
 			}
 		}
 
 		if (bomb_being_armed) {
-			return do_text("Stay still while planting the bomb!");
+			return do_text(augs::localization::tr("tip.stay_plant", "Stay still while planting the bomb!"));
 		}
 
 		if (is_bomb_in_hand) {
 			if (::bombsite_in_range(bomb).has_value()) {
 				if (bomb_hand_index == 0) {
-					return do_text("Press and hold {SHOOT} to plant the bomb.");
+					return do_text(augs::localization::tr("tip.plant_primary", "Press and hold {SHOOT} to plant the bomb."));
 				}
 				else {
-					return do_text("Press and hold {SHOOT_SECONDARY} to plant the bomb.");
+					return do_text(augs::localization::tr("tip.plant_secondary", "Press and hold {SHOOT_SECONDARY} to plant the bomb."));
 				}
 			}
 			else {
-				return do_text("You cannot plant the bomb here.\nFind the bombsite! It's marked with red lines.");
+				return do_text(augs::localization::tr("tip.no_bombsite", "You cannot plant the bomb here.\nFind the bombsite! It's marked with red lines."));
 			}
 		}
 
 		if (::bombsite_in_range_of_entity(viewed_character).has_value()) {
 			if (bomb) {
-				return do_text("Press {WIELD_BOMB} to pull out the bomb.");
+				return do_text(augs::localization::tr("tip.wield_bomb", "Press {WIELD_BOMB} to pull out the bomb."));
 			}
 		}
 
@@ -297,7 +298,7 @@ inline void draw_context_tip(
 				const auto pickup_slot = viewed_character.find_pickup_target_slot_for(item_handle, { slot_finding_opt::OMIT_MOUNTED_SLOTS });
 
 				if (pickup_slot.alive()) {
-					text("Press ");
+					text(augs::localization::tr("tip.press", "Press "));
 					hotkey(game_intent_type::INTERACT);
 					text(" to pick up ");
 
@@ -318,7 +319,7 @@ inline void draw_context_tip(
 					text(".");
 				}
 				else if (const auto swapped_firearm = cosm[::find_firearm_to_swap_for(viewed_character, item_handle)]) {
-					text("Press ");
+					text(augs::localization::tr("tip.press", "Press "));
 					hotkey(game_intent_type::INTERACT);
 					text(" to swap ");
 					total_text += colored(swapped_firearm.get_name(), settings.item_name_color);
@@ -327,33 +328,33 @@ inline void draw_context_tip(
 					text(".");
 				}
 				else if (!::is_firearm_like(item_handle) && ::can_make_room_for(viewed_character, item_handle)) {
-					text("Press ");
+					text(augs::localization::tr("tip.press", "Press "));
 					hotkey(game_intent_type::INTERACT);
 					text(" to pick up ");
 					total_text += colored(item_handle.get_name(), settings.item_name_color);
 					text(".");
 					break_line();
-					text("The oldest items will fall out to make room.");
+					text(augs::localization::tr("tip.oldest_items", "The oldest items will fall out to make room."));
 				}
 				else {
 					border_color = bad_color;
 
-					text("Inventory is ");
-					text_colored("full", bad_color);
+					text(augs::localization::tr("tip.inventory_full", "Inventory is "));
+					text_colored(augs::localization::tr("tip.full", "full"), bad_color);
 					text(".");
 					break_line();
-					text("Buy a ");
-					text_colored("Backpack", settings.bound_key_color);
+					text(augs::localization::tr("tip.buy_prefix", "Buy a "));
+					text_colored(augs::localization::tr("tip.buy_backpack", "Backpack"), settings.bound_key_color);
 					text(" to carry a lot of items.");
 				}
 			}
 			else if constexpr(std::is_same_v<T, bomb_defuse_interaction>) {
 				if (typed_interaction.is_in_progress()) {
-					text("Stay still while defusing.");
+					text(augs::localization::tr("tip.stay_defuse", "Stay still while defusing."));
 
 					if (viewed_character.get_wielded_items().size() > 0) {
 						break_line();
-						text("Hide items with ");
+						text(augs::localization::tr("tip.hide_items", "Hide items with "));
 						hotkey(inventory_gui_intent_type::HOLSTER);
 						text(" or drop them with ");
 						hotkey(game_intent_type::DROP);
@@ -362,7 +363,7 @@ inline void draw_context_tip(
 				}
 
 				if (typed_interaction.can_begin_interaction()) {
-					text("Press ");
+					text(augs::localization::tr("tip.press", "Press "));
 					hotkey(game_intent_type::INTERACT);
 					text(" to defuse the bomb.");
 				}
@@ -379,10 +380,10 @@ inline void draw_context_tip(
 			if (mode_input.rules.has_economy()) {
 				if (::buy_area_in_range(viewed_character) && !buy_menu_opened) {
 					if (typed_mode.get_buy_seconds_left(mode_input) <= 0.f) {
-						return do_text("It is too late to buy items.");
+						return do_text(augs::localization::tr("tip.too_late_buy", "It is too late to buy items."));
 					}
 
-					return do_text("Press {BUY_MENU} to buy items.");
+					return do_text(augs::localization::tr("tip.open_buy_menu", "Press {BUY_MENU} to buy items."));
 				}
 			}
 		}

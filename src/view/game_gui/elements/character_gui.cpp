@@ -1,5 +1,6 @@
 #include <cstddef>
 #include "augs/ensure.h"
+#include "augs/string/localization.h"
 #include "augs/log.h"
 #include "view/game_gui/game_gui_element_location.h"
 #include "view/game_gui/elements/character_gui.h"
@@ -334,7 +335,7 @@ void character_gui::draw_cursor_with_tooltip(
 						gui_cursor = assets::necessary_image_id::GUI_CURSOR_MINUS;
 						gui_cursor_color = red;
 
-						gui_cursor_position = draw_cursor_hint("Clear assignment", get_gui_crosshair_position(), manager.at(gui_cursor).get_original_size());
+						gui_cursor_position = draw_cursor_hint(augs::localization::tr("hud.clear_assignment", "Clear assignment"), get_gui_crosshair_position(), manager.at(gui_cursor).get_original_size());
 					}
 					else {
 						const auto drawn_pos = drag_amount;
@@ -466,7 +467,7 @@ void character_gui::draw_tooltip_from_hover_or_world_highlight(
 						tooltip_text = text::from_bbcode(get_bbcoded_entity_details(assigned_entity), description_style);
 					}
 					else {
-						tooltip_text = { "Empty slot", description_style };
+						tooltip_text = { augs::localization::tr("hud.empty_slot", "Empty slot"), description_style };
 					}
 				}
 				else if constexpr(std::is_same_v<T, value_bar_in_character_gui>) {

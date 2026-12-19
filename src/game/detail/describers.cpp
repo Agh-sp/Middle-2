@@ -1,4 +1,6 @@
 #include "game/detail/describers.h"
+#include "augs/string/localization.h"
+#include <cctype>
 
 #include "augs/templates/container_templates.h"
 #include "game/cosmos/entity_handle.h"
@@ -59,8 +61,36 @@ entity_name_str describe_names_of(const name_accumulator& counts) {
 	return result;
 }
 
+namespace {
+	std::string entity_name_translation_key(const std::string& name) {
+		std::string key = "item.name.";
+		bool previous_was_separator = true;
+
+		for (const unsigned char c : name) {
+			if (std::isalnum(c)) {
+				key.push_back(static_cast<char>(std::tolower(c)));
+				previous_was_separator = false;
+			}
+			else if (!previous_was_separator) {
+				key.push_back('_');
+				previous_was_separator = true;
+			}
+		}
+
+		if (key.back() == '_') {
+			key.pop_back();
+		}
+		return key;
+	}
+}
+
 entity_name_str get_bbcoded_entity_name(const const_entity_handle maybe_overridden_by_nickname) {
-	return maybe_overridden_by_nickname.get_name();
+	const auto& name = maybe_overridden_by_nickname.get_name();
+	if (maybe_overridden_by_nickname.find<components::sentience>() != nullptr) {
+		return name;
+	}
+	const auto key = entity_name_translation_key(name);
+	return augs::localization::tr(key.c_str(), name.c_str());
 }
 
 const entity_name_str& get_bbcoded_entity_description(const const_entity_handle handle) {

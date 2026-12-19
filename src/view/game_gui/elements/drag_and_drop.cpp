@@ -1,4 +1,5 @@
 #include "drag_and_drop.h"
+#include "augs/string/localization.h"
 #include "slot_button.h"
 #include "item_button.h"
 #include "augs/templates/identity_templates.h"
@@ -166,14 +167,14 @@ std::optional<drag_and_drop_result> prepare_drag_and_drop_result(
 				hotbar_drop.source_hotbar_button_id = source_hotbar_button_id;
 
 				if (assigned_entity == dragged_item_handle) {
-					hotbar_drop.hint_text = typesafe_sprintf("Current assignment");
+					hotbar_drop.hint_text = typesafe_sprintf(augs::localization::tr("hud.current_assignment", "Current assignment"));
 				}
 				else {
 					if (assigned_entity.dead()) {
-						hotbar_drop.hint_text = typesafe_sprintf("Assign %x", 1 + hotbar_button_location.index);
+						hotbar_drop.hint_text = typesafe_sprintf(augs::localization::tr("hud.assign_slot", "Assign %x"), 1 + hotbar_button_location.index);
 					}
 					else {
-						hotbar_drop.hint_text = typesafe_sprintf("Reassign %x", 1 + hotbar_button_location.index);
+						hotbar_drop.hint_text = typesafe_sprintf(augs::localization::tr("hud.reassign_slot", "Reassign %x"), 1 + hotbar_button_location.index);
 					}
 				}
 
@@ -220,7 +221,7 @@ std::optional<drag_and_drop_result> prepare_drag_and_drop_result(
 
 			if (possible_target_hovered) {
 				if (target_item != nullptr && cosm[simulated_transfer.target_slot].dead()) {
-					drop.hint_text = "No compatible slot available";
+					drop.hint_text = augs::localization::tr("hud.no_compatible_slot", "No compatible slot available");
 					drop.result.transferred_charges = 0;
 				}
 				else {
@@ -231,7 +232,7 @@ std::optional<drag_and_drop_result> prepare_drag_and_drop_result(
 				const auto predicted_result_type = predicted_result.result;
 
 				if (predicted_result_type == item_transfer_result_type::THE_SAME_SLOT) {
-					drop.hint_text = "Current slot";
+					drop.hint_text = augs::localization::tr("hud.current_slot", "Current slot");
 				}
 				else if (predicted_result.is_successful()) {
 					// 	drop.hint_text += "Unmount & ";
@@ -253,30 +254,30 @@ std::optional<drag_and_drop_result> prepare_drag_and_drop_result(
 					}
 
 					if (target_drop_item) {
-						drop.hint_text += "Drop" + charges_text + " to ground";
+						drop.hint_text += augs::localization::tr("hud.drop_ground", "Drop") + charges_text + " to ground";
 					}
 					else if (was_pointing_to_a_stack_target) {
-						drop.hint_text += "Stack" + charges_text;
+						drop.hint_text += augs::localization::tr("hud.stack", "Stack") + charges_text;
 					}
 					else {
 						switch (simulated_transfer.target_slot.type) {
-							case slot_function::ITEM_DEPOSIT: drop.hint_text += "Insert"; break;
-							case slot_function::GUN_CHAMBER: drop.hint_text += "Place"; break;
-							case slot_function::GUN_CHAMBER_MAGAZINE: drop.hint_text += "Place"; break;
-							case slot_function::GUN_DETACHABLE_MAGAZINE: drop.hint_text += "Reload"; break;
-							case slot_function::GUN_RAIL: drop.hint_text += "Install"; break;
-							case slot_function::TORSO_ARMOR: drop.hint_text += "Wear"; break;
-							case slot_function::BACK: drop.hint_text += "Wear"; break;
-							case slot_function::OVER_BACK: drop.hint_text += "Wear"; break;
-							case slot_function::SHOULDER: drop.hint_text += "Wear"; break;
-							case slot_function::PRIMARY_HAND: drop.hint_text += "Wield"; break;
-							case slot_function::SECONDARY_HAND: drop.hint_text += "Wield"; break;
-							case slot_function::GUN_MUZZLE: drop.hint_text += "Install"; break;
-							case slot_function::BELT: drop.hint_text += "Wear"; break;
-							case slot_function::BACK_WEAPON_1: drop.hint_text += "Hang"; break;
-							case slot_function::BACK_WEAPON_2: drop.hint_text += "Hang"; break;
-							case slot_function::BACK_WEAPON_3: drop.hint_text += "Hang"; break;
-							default: drop.hint_text += "Unknown slot"; break;
+							case slot_function::ITEM_DEPOSIT: drop.hint_text += augs::localization::tr("hud.insert", "Insert"); break;
+							case slot_function::GUN_CHAMBER: drop.hint_text += augs::localization::tr("hud.place", "Place"); break;
+							case slot_function::GUN_CHAMBER_MAGAZINE: drop.hint_text += augs::localization::tr("hud.place", "Place"); break;
+							case slot_function::GUN_DETACHABLE_MAGAZINE: drop.hint_text += augs::localization::tr("hud.reload", "Reload"); break;
+							case slot_function::GUN_RAIL: drop.hint_text += augs::localization::tr("hud.install", "Install"); break;
+							case slot_function::TORSO_ARMOR: drop.hint_text += augs::localization::tr("hud.wear", "Wear"); break;
+							case slot_function::BACK: drop.hint_text += augs::localization::tr("hud.wear", "Wear"); break;
+							case slot_function::OVER_BACK: drop.hint_text += augs::localization::tr("hud.wear", "Wear"); break;
+							case slot_function::SHOULDER: drop.hint_text += augs::localization::tr("hud.wear", "Wear"); break;
+							case slot_function::PRIMARY_HAND: drop.hint_text += augs::localization::tr("hud.wield", "Wield"); break;
+							case slot_function::SECONDARY_HAND: drop.hint_text += augs::localization::tr("hud.wield", "Wield"); break;
+							case slot_function::GUN_MUZZLE: drop.hint_text += augs::localization::tr("hud.install", "Install"); break;
+							case slot_function::BELT: drop.hint_text += augs::localization::tr("hud.wear", "Wear"); break;
+							case slot_function::BACK_WEAPON_1: drop.hint_text += augs::localization::tr("hud.hang", "Hang"); break;
+							case slot_function::BACK_WEAPON_2: drop.hint_text += augs::localization::tr("hud.hang", "Hang"); break;
+							case slot_function::BACK_WEAPON_3: drop.hint_text += augs::localization::tr("hud.hang", "Hang"); break;
+							default: drop.hint_text += augs::localization::tr("hud.unknown_slot", "Unknown slot"); break;
 						}
 
 						drop.hint_text += charges_text;
@@ -284,11 +285,11 @@ std::optional<drag_and_drop_result> prepare_drag_and_drop_result(
 				}
 				else {
 					switch (predicted_result_type) {
-						case item_transfer_result_type::INSUFFICIENT_SPACE: drop.hint_text = "No space"; break;
-						case item_transfer_result_type::INVALID_CAPABILITIES: drop.hint_text = "Impossible"; break;
-						case item_transfer_result_type::INCOMPATIBLE_CATEGORIES: drop.hint_text = "Incompatible item"; break;
-						case item_transfer_result_type::TOO_MANY_ITEMS: drop.hint_text = "Too many items"; break;
-						case item_transfer_result_type::TOO_MANY_FIREARMS: drop.hint_text = "Too many firearms"; break;
+						case item_transfer_result_type::INSUFFICIENT_SPACE: drop.hint_text = augs::localization::tr("hud.no_space", "No space"); break;
+						case item_transfer_result_type::INVALID_CAPABILITIES: drop.hint_text = augs::localization::tr("hud.impossible", "Impossible"); break;
+						case item_transfer_result_type::INCOMPATIBLE_CATEGORIES: drop.hint_text = augs::localization::tr("hud.incompatible_item", "Incompatible item"); break;
+						case item_transfer_result_type::TOO_MANY_ITEMS: drop.hint_text = augs::localization::tr("hud.too_many_items", "Too many items"); break;
+						case item_transfer_result_type::TOO_MANY_FIREARMS: drop.hint_text = augs::localization::tr("hud.too_many_firearms", "Too many firearms"); break;
 						default: drop.hint_text = format_enum(predicted_result_type); break;
 					}
 				}

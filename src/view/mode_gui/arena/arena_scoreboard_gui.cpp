@@ -1,3 +1,4 @@
+#include "augs/string/localization.h"
 #include <cstdint>
 #include "augs/log.h"
 #include "augs/drawing/drawing.hpp"
@@ -353,17 +354,17 @@ void arena_scoreboard_gui::draw_gui(
 	const auto scoreboard_avatar_icon_side = static_cast<int>(font_h);
 
 	std::vector<column> columns = {
-		{ calc_size("9999").x, "Ping", true },
+		{ calc_size("9999").x, augs::localization::tr("scoreboard.ping", "Ping"), true },
 		{ 22, " " },
 		{ scoreboard_avatar_icon_side, " " },
-		{ sz.x, "Player" },
-		{ calc_size("999999$").x, typed_mode.progressive_enabled(mode_input) ? "Level" : "Money", true },
+		{ sz.x, augs::localization::tr("scoreboard.player", "Player") },
+		{ calc_size("999999$").x, typed_mode.progressive_enabled(mode_input) ? augs::localization::tr("scoreboard.level", "Level") : augs::localization::tr("scoreboard.money", "Money"), true },
 
 		{ calc_size("999").x, "K", true },
 		{ calc_size("999").x, "A", true },
 		{ calc_size("999").x, "D", true },
 
-		{ calc_size("999999").x, "Score", true },
+		{ calc_size("999999").x, augs::localization::tr("scoreboard.score", "Score"), true },
 	};
 
 	pen.y += cell_h;
@@ -536,7 +537,7 @@ void arena_scoreboard_gui::draw_gui(
 		const bool is_me = player_id == draw_in.local_player_id;
 
 		if ((streamer_mode || augs::has_profanity(str, true)) && !is_me) {
-			str = "Player";
+			str = augs::localization::tr("scoreboard.player", "Player");
 		}
 
 		if (in.player_metas) {
@@ -593,7 +594,7 @@ void arena_scoreboard_gui::draw_gui(
 				if (typed_mode.is_match_summary()) {
 					const auto match_result = typed_mode.calc_match_result(mode_input);
 					const bool tied = match_result.is_tie();
-					auto label = std::string(tied ? "TIED" : "WON");
+					auto label = std::string(tied ? augs::localization::tr("scoreboard.tied", "TIED") : augs::localization::tr("scoreboard.won", "WON"));
 
 					if (is_halftime) {
 						label += " THE FIRST HALF";
@@ -673,7 +674,7 @@ void arena_scoreboard_gui::draw_gui(
 			pen.x += score_text_max_w + cell_pad.x * 4;
 			//head_orig.r + cell_pad.x * 2
 
-			const auto faction_label = std::string("for ") + format_enum(faction);
+			const auto faction_label = std::string(augs::localization::tr("scoreboard.for", "for ")) + format_enum(faction);
 			text_stroked(faction_label, colors.standard, vec2i { 0, faction_bg_orig.get_center().y } , { augs::ralign::CY });
 
 			if constexpr(!std::is_same_v<M, test_mode>) {
@@ -796,7 +797,7 @@ void arena_scoreboard_gui::draw_gui(
 
 				if (ping >= 0) {
 					if (ping == 0) {
-						ping_str = "Host";
+						ping_str = augs::localization::tr("scoreboard.host", "Host");
 					}
 
 					if (ping >= 255) {

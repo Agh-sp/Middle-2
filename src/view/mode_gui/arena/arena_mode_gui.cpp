@@ -1,3 +1,4 @@
+#include "augs/string/localization.h"
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -507,7 +508,7 @@ void arena_gui_state::draw_mode_gui(
 		using namespace augs::gui::text;
 
 		const bool is_short_match = typed_mode.should_match_be_short(mode_input);
-		const auto ranked_name = is_short_match ? "SHORT RANKED" : "RANKED";
+		const auto ranked_name = is_short_match ? augs::localization::tr("ranked.short", "SHORT RANKED") : augs::localization::tr("ranked.label", "RANKED");
 
 		const bool is_ranked_server = mode_input.is_ranked_server();
 
@@ -583,7 +584,7 @@ void arena_gui_state::draw_mode_gui(
 						killer_name = k.knockouter.name;
 
 						if (streamer_mode || augs::has_profanity(killer_name, true)) {
-							killer_name = "Player";
+							killer_name = augs::localization::tr("chat.player", "Player");
 						}
 
 						break;
@@ -630,14 +631,14 @@ void arena_gui_state::draw_mode_gui(
 			const bool is_weapon_your_own = tool_owner == viewed_player_id;
 			const bool is_weapon_killers = tool_owner == killer_player_id;
 
-			const auto killed_you_str = is_suicide ? "killed yourself" : "killed you with";
+			const auto killed_you_str = is_suicide ? augs::localization::tr("death.killed_self", "killed yourself") : augs::localization::tr("death.killed_you_with", "killed you with");
 			const auto owner_str = [&]() -> std::string {
 				if (is_weapon_your_own) {
-					return "your own";
+					return augs::localization::tr("death.your_own", "your own");
 				}
 
 				if (is_weapon_killers) {
-					return "their";
+					return augs::localization::tr("death.their", "their");
 				}
 
 				if (tool_owner.is_set()) {
@@ -652,7 +653,7 @@ void arena_gui_state::draw_mode_gui(
 					}
 				}
 
-				return is_suicide ? "your own" : "their";
+				return is_suicide ? augs::localization::tr("death.your_own", "your own") : augs::localization::tr("death.their", "their");
 			}();
 
 			const auto killed_color = rgba(255, 50, 50, 255);
@@ -678,7 +679,7 @@ void arena_gui_state::draw_mode_gui(
 				auto total_stats_text = colored(preffix, text_col);
 
 				total_stats_text += colored(typesafe_sprintf("%x dmg ", static_cast<int>(o.applied_damage)), stat_col);
-				total_stats_text += colored("in ", text_col);
+				total_stats_text += colored(augs::localization::tr("death.in", "in "), text_col);
 				total_stats_text += colored(typesafe_sprintf(o.hits == 1 ? "%x hit" : "%x hits", o.hits), stat_col);
 				total_stats_text += colored(", ", text_col);
 				total_stats_text += colored(typesafe_sprintf("%x HP", static_cast<int>(o.hp_loss)), stat_col);
@@ -707,7 +708,7 @@ void arena_gui_state::draw_mode_gui(
 				}
 			}
 
-			const auto& killer_nickname_text = larger_colored((is_suicide ? std::string("YOU") : killer_name) + "\n", white);
+			const auto& killer_nickname_text = larger_colored((is_suicide ? std::string(augs::localization::tr("death.you", "YOU")) : killer_name) + "\n", white);
 			const auto killer_nickname_text_size = get_text_bbox(killer_nickname_text);
 
 			const auto total_text = killer_nickname_text + total_subtext;
@@ -1081,7 +1082,7 @@ void arena_gui_state::draw_mode_gui(
 
 				if (streamer_mode) {
 					if (entry.name.size() > 0 && entry.id != local_player_id) {
-						return "Player";
+						return augs::localization::tr("chat.player", "Player");
 					}
 				}
 
@@ -1503,7 +1504,7 @@ void arena_gui_state::draw_mode_gui(
 		auto draw_game_commencing = [&]() {
 			if (const auto commencing_left = typed_mode.get_commencing_left_ms(); commencing_left != -1.f) {
 				// const auto c = std::ceil(commencing_left);
-				draw_info_indicator(colored("Game Commencing!", white));
+				draw_info_indicator(colored(augs::localization::tr("match.commencing", "Game Commencing!"), white));
 				return true;
 			}
 
@@ -1551,17 +1552,17 @@ void arena_gui_state::draw_mode_gui(
 				;
 
 				const auto full = 
-					prnt(white, "Waiting %x for ", best_time_limit)
+					prnt(white, augs::localization::tr("match.waiting_for", "Waiting %x for "), best_time_limit)
 					+ prnt(cyan, players_str)
 					+ prnt(white, " to reconnect")
 					+ prnt(white, loading_dots)
 					+ larger_colored(nondots, rgba(0,0,0,0))
 				;
 
-				draw_warmup_indicator(larger_colored("MATCH IS FROZEN!", orange), full);
+				draw_warmup_indicator(larger_colored(augs::localization::tr("match.frozen", "MATCH IS FROZEN!"), orange), full);
 			}
 			else {
-				draw_warmup_indicator(larger_colored("WE'RE BACK. MATCH UNFREEZING IN:", green), larger_colored(format_mins_secs(c), yellow));
+				draw_warmup_indicator(larger_colored(augs::localization::tr("match.unfreezing", "WE'RE BACK. MATCH UNFREEZING IN:"), green), larger_colored(format_mins_secs(c), yellow));
 			}
 		};
 
@@ -1585,8 +1586,8 @@ void arena_gui_state::draw_mode_gui(
 					const auto loading_dots = std::string(num_dots, '.');
 					const auto nondots = std::string(3-num_dots, '.');
 
-					const auto val = larger_colored(std::string("RANKED LOBBY"), green);
-					const auto val2 = larger_colored(std::string("WAITING FOR PLAYERS") + loading_dots, white) + larger_colored(nondots, rgba(0,0,0,0));
+					const auto val = larger_colored(std::string(augs::localization::tr("ranked.lobby", "RANKED LOBBY")), green);
+					const auto val2 = larger_colored(std::string(augs::localization::tr("match.waiting_players", "WAITING FOR PLAYERS")) + loading_dots, white) + larger_colored(nondots, rgba(0,0,0,0));
 
 					draw_text_indicator_at(val, one_sixth_t);
 					draw_text_indicator_at(val2, one_sixth_t + font.metrics.get_height());
@@ -1600,7 +1601,7 @@ void arena_gui_state::draw_mode_gui(
 				}
 			}
 			else {
-				draw_warmup_indicator(colored("WARMUP", white), colored(format_mins_secs(c), white));
+				draw_warmup_indicator(colored(augs::localization::tr("match.warmup", "WARMUP"), white), colored(format_mins_secs(c), white));
 			}
 		};
 
@@ -1609,7 +1610,7 @@ void arena_gui_state::draw_mode_gui(
 				return;
 			}
 
-			const auto ranked_instruction = std::string("Type [color=green]/go[/color] when you are ready.\n[color=orange]You will LOSE MMR if you leave the match after it starts!!![/color]");
+			const auto ranked_instruction = std::string(augs::localization::tr("ranked.ready_instruction", "Type [color=green]/go[/color] when you are ready.\n[color=orange]You will LOSE MMR if you leave the match after it starts!!![/color]"));
 
 			const auto& original_welcome = is_ranked_server ? ranked_instruction : mode_input.rules.view.warmup_welcome_message;
 			const bool non_spectator = local_player_faction && *local_player_faction != faction_type::SPECTATOR;
@@ -1678,7 +1679,7 @@ void arena_gui_state::draw_mode_gui(
 
 		auto draw_important_match_event = [&]() {
 			if (const auto secs = typed_mode.get_seconds_since_planting(mode_input); secs >= 0.f && secs <= 3.f) {
-				draw_info_indicator(colored("The bomb has been planted!", yellow));
+				draw_info_indicator(colored(augs::localization::tr("bomb.planted", "The bomb has been planted!"), yellow));
 				return true;
 			}
 
@@ -1691,21 +1692,21 @@ void arena_gui_state::draw_mode_gui(
 					auto secs_left_text = larger_colored(format_mins_secs(c), white);
 
 					if (typed_mode.is_halftime_summary(mode_input)) {
-						auto first = larger_colored("FIRST HALF ENDED.", white) + larger_colored(" DO NOT LEAVE YET!!!", orange);
-						auto second = larger_colored("SWAPPING TEAMS IN:\n", white) + secs_left_text;
+						auto first = larger_colored(augs::localization::tr("match.first_half_ended", "FIRST HALF ENDED."), white) + larger_colored(augs::localization::tr("match.do_not_leave", " DO NOT LEAVE YET!!!"), orange);
+						auto second = larger_colored(augs::localization::tr("match.swap_teams", "SWAPPING TEAMS IN:\n"), white) + secs_left_text;
 
 						draw_warmup_indicator(first, second);
 					}
 					else {
 						if (is_ranked_server) {
 							draw_warmup_indicator(
-								larger_colored("RANKED MATCH ENDED.", white),
+								larger_colored(augs::localization::tr("match.ranked_ended", "RANKED MATCH ENDED."), white),
 								secs_left_text
 							);
 						}
 						else {
 							draw_warmup_indicator(
-								larger_colored("MATCH ENDED.", white),
+								larger_colored(augs::localization::tr("match.ended", "MATCH ENDED."), white),
 								secs_left_text
 							);
 						}
@@ -1739,10 +1740,10 @@ void arena_gui_state::draw_mode_gui(
 				}
 				else {
 					if (c > 0.f) {
-						draw_warmup_indicator(colored("Match begins in", yellow), colored(format_mins_secs(match_begins_in_seconds), yellow));
+						draw_warmup_indicator(colored(augs::localization::tr("match.begins_in", "Match begins in"), yellow), colored(format_mins_secs(match_begins_in_seconds), yellow));
 					}
 					else {
-						draw_warmup_indicator(colored("The match has begun", yellow));
+						draw_warmup_indicator(colored(augs::localization::tr("match.begun", "The match has begun"), yellow));
 					}
 				}
 
@@ -1783,7 +1784,7 @@ void arena_gui_state::draw_mode_gui(
 
 		if (prediction.play_unpredictable) {
 			if (cfg.show_client_resyncing_notifier && resyncing_notifier) {
-				const auto warning = colored("WARNING! Resynchronizing client with the server.", orange);
+				const auto warning = colored(augs::localization::tr("network.resync_warning", "WARNING! Resynchronizing client with the server."), orange);
 
 				const auto where = in.screen_size.y / 6;
 				draw_text_indicator_at(warning, where);

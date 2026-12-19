@@ -5,6 +5,7 @@
 #include "augs/string/typesafe_sprintf.h"
 #include "augs/window_framework/platform_utils.h"
 #include "application/main/self_updater.h"
+#include "augs/string/localization.h"
 
 #if FLATPAK_BUILD
 constexpr bool is_flatpak_build_v = true;
@@ -53,10 +54,10 @@ inline std::string get_no_file_dialog_notice() {
 
 inline std::string get_update_available_status(const self_update_result& last_update_result) {
 	if constexpr(is_flatpak_build_v) {
-		return typesafe_sprintf("Version %x is out - Flathub gets it within a few hours.", last_update_result.available_version);
+		return typesafe_sprintf(augs::localization::tr("update.available_flatpak", "Version %x is out - Flathub gets it within a few hours."), last_update_result.available_version);
 	}
 	else {
 		(void)last_update_result;
-		return "Updates are available. Restart to install.";
+		return augs::localization::tr("update.available_restart", "Updates are available. Restart to install.");
 	}
 }

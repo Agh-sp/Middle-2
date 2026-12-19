@@ -1,3 +1,4 @@
+#include "augs/string/localization.h"
 #include <unordered_map>
 #include "view/mode_gui/arena/arena_spectator_gui.h"
 
@@ -75,7 +76,7 @@ void arena_spectator_gui::draw_gui(
 	const auto font_h = in.gui_fonts.gui.metrics.get_height();
 	const auto cell_h = font_h + cell_pad.y * 2;
 
-	const auto top_caption = "Currently spectating:";
+	const auto top_caption = augs::localization::tr("spectator.currently", "Currently spectating:");
 
 	const auto s = in.screen_size;
 
@@ -121,7 +122,7 @@ void arena_spectator_gui::draw_gui(
 	auto nickname = spectated->get_nickname();
 
 	if (streamer_mode || augs::has_profanity(nickname, true)) {
-		nickname = "Player";
+		nickname = augs::localization::tr("chat.player", "Player");
 	}
 
 	const auto name_text = formatted_string(nickname, style(in.gui_fonts.larger_gui, white));
@@ -144,7 +145,7 @@ void arena_spectator_gui::draw_gui(
 	const auto avatar_padding = window_padding / 4;
 
 	const auto predicted_size = [&]() {
-		const auto other_size = last_man_standing ? get_text_bbox(fmt("Last man standing!", orange)) : get_text_bbox(instructions_text);
+		const auto other_size = last_man_standing ? get_text_bbox(fmt(augs::localization::tr("spectator.last_alive", "Last man standing!"), orange)) : get_text_bbox(instructions_text);
 		const auto nick_text_size = get_text_bbox(name_text);
 		const auto nick_size = vec2i(displayed_avatar_size.x + nick_text_size.x, larger_cell_h);
 
@@ -187,7 +188,7 @@ void arena_spectator_gui::draw_gui(
 	}
 
 	if (last_man_standing) {
-		draw_text_indicator_at(fmt("Last man standing!", orange), one_sixth_t + cell_h + larger_cell_h, rgba(200, 0, 0, 255));
+		draw_text_indicator_at(fmt(augs::localization::tr("spectator.last_alive", "Last man standing!"), orange), one_sixth_t + cell_h + larger_cell_h, rgba(200, 0, 0, 255));
 	}
 	else if (num_conscious > 0) {
 		draw_text_indicator_at(instructions_text, one_sixth_t + cell_h + larger_cell_h, rgba(0, 0, 0, 150));

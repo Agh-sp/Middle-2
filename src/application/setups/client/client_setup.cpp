@@ -1,4 +1,5 @@
 #include <cstdint>
+#include "augs/string/localization.h"
 #include "augs/misc/pool/pool_io.hpp"
 #include "augs/misc/imgui/imgui_scope_wrappers.h"
 #include "augs/misc/imgui/imgui_control_wrappers.h"
@@ -76,10 +77,10 @@
 static constexpr double webrtc_disconnected_limit_secs = 5.0;
 static constexpr double webrtc_negotiation_limit_secs = 20.0;
 
-static const auto unreachable_through_masterserver_v = std::string("Couldn't reach the server through masterserver.hypersomnia.io. Try again later.");
+static const auto unreachable_through_masterserver_v = std::string(augs::localization::tr("clientconn.master_unreachable", "Couldn't reach the server through masterserver.hypersomnia.io. Try again later."));
 
 static void connecting_line(const std::string& server_name, const double secs) {
-	augs::imgui::text("Connecting to %x\nTime: %2f seconds", server_name, secs);
+	augs::imgui::text(augs::localization::tr("clientconn.connecting", "Connecting to %x\nTime: %2f seconds"), server_name, secs);
 }
 
 struct webrtc_client_detail {
@@ -145,13 +146,13 @@ struct webrtc_client_detail {
 
     void set_message(const std::string& m) {
         std::scoped_lock lock(message_lk);
-        message = "WebRTC: " + m;
+        message = augs::localization::tr("clientconn.webrtc", "WebRTC: ") + m;
 
 		LOG_NOFORMAT(message);
     }
 
     static void setup_websocket(this_sptr self, const std::string& url) {
-		self->set_message(typesafe_sprintf("Connecting to:\n%x", url));
+		self->set_message(typesafe_sprintf(augs::localization::tr("clientconn.connecting_url", "Connecting to:\n%x"), url));
 
 		auto& ws = self->ws;
 
@@ -161,7 +162,7 @@ struct webrtc_client_detail {
 				return;
 			}
 
-			self->set_message("WebSocket connected, signaling ready");
+			self->set_message(augs::localization::tr("clientconn.websocket_connected", "WebSocket connected, signaling ready"));
 
 			main_thread_queue::execute([&]() {		
 				setup_peer_connection(self);
@@ -174,7 +175,7 @@ struct webrtc_client_detail {
 				return;
 			}
 
-			self->set_message("WebSocket error: " + error);
+			self->set_message(augs::localization::tr("clientconn.websocket_error", "WebSocket error: ") + error);
 			self->set_error();
         });
 
@@ -197,7 +198,7 @@ struct webrtc_client_detail {
 					An error said already (e.g. the masterserver's refusal) keeps its text.
 				*/
 
-				self->set_message("WebSocket closed");
+				self->set_message(augs::localization::tr("clientconn.websocket_closed", "WebSocket closed"));
 			}
         });
 
@@ -313,7 +314,7 @@ struct webrtc_client_detail {
 					return;
 				}
 
-				self->set_message(std::string("State: ") + std::to_string(int(state))); 
+				self->set_message(typesafe_sprintf(augs::localization::tr("clientconn.state", "State: %x"), int(state)));
 
 				/*
 					A connection that failed or stays disconnected (the server died, the network went away) may leave
@@ -341,7 +342,7 @@ struct webrtc_client_detail {
 				return;
 			}
 
-			self->set_message(std::string("Gathering State: ") + std::to_string(int(state)));
+			self->set_message(typesafe_sprintf(augs::localization::tr("clientconn.gathering_state", "Gathering state: %x"), int(state)));
 		});
 
 		pc->onLocalDescription([wself = std::weak_ptr(self)](const rtc::Description& description) {
@@ -386,7 +387,7 @@ struct webrtc_client_detail {
 					return;
 				}
 
-				self->set_message("DataChannel open");
+				self->set_message(augs::localization::tr("clientconn.channel_open", "DataChannel open"));
 				self->set_ready();
 				self->ws.close();
 			});
@@ -406,7 +407,7 @@ struct webrtc_client_detail {
 					return;
 				}
 
-				self->set_message("DataChannel closed");
+				self->set_message(augs::localization::tr("clientconn.channel_closed", "DataChannel closed"));
 				self->set_error();
 			});
 		}
@@ -889,7 +890,7 @@ client_setup::client_setup(
 
 	if (is_opening_demo) {
 		const auto error = typesafe_sprintf(
-			"Failed to open demo file:\n%x", 
+			augs::localization::tr("client.demo_open_failed", "Failed to open demo file:\n%x"),
 			*input_demo_path
 		);
 
@@ -908,7 +909,7 @@ client_setup::client_setup(
 	else {
 		if (!nickname_len_in_range(get_nickname().length())) {
 			const auto reason = typesafe_sprintf(
-				"The nickname should be between %x and %x bytes.", 
+				augs::localization::tr("client.nickname_length", "The nickname should be between %x and %x bytes."),
 				min_nickname_length_v,
 				max_nickname_length_v
 			);
@@ -918,7 +919,7 @@ client_setup::client_setup(
 		}
 		else if (!is_nickname_valid_characters(get_nickname())) {
 			const auto reason = typesafe_sprintf(
-				"The nickname '%x' has invalid characters.", 
+				augs::localization::tr("client.nickname_invalid", "The nickname '%x' has invalid characters."),
 				get_nickname()
 			);
 
@@ -967,7 +968,7 @@ void client_setup::connect() {
 		connect_identity.blob = *written;
 	}
 	else {
-		set_disconnect_reason("The server password is too long.");
+		set_disconnect_reason(augs::localization::tr("clientconn.password_too_long", "The server password is too long."));
 		return;
 	}
 
@@ -975,20 +976,18 @@ void client_setup::connect() {
 
 	if (resolution.result == resolve_result_type::COULDNT_RESOLVE_HOST) {
 		const auto reason = typesafe_sprintf(
-			"Couldn't resolve host.\nCheck if the provided address is correct."
+			augs::localization::tr("clientconn.resolve_host", "Couldn't resolve host.\nCheck if the provided address is correct.")
 		);
 
 		set_disconnect_reason(reason);
 		LOG("Address: \"%x\"", resolution.host);
 	}
 	else if (resolution.result == resolve_result_type::IPV6_NOT_SUPPORTED) {
-		set_disconnect_reason("IPv6 addresses are not supported yet.\nUse the server's IPv4 address.");
+		set_disconnect_reason(augs::localization::tr("clientconn.ipv6_unavailable", "IPv6 addresses are not supported yet.\nUse the server's IPv4 address."));
 		LOG("Address: \"%x\"", connect_string);
 	}
 	else if (resolution.result == resolve_result_type::INVALID_ADDRESS) {
-		const auto reason = typesafe_sprintf(
-			"You have entered an invalid address!", connect_string
-		);
+		const auto reason = augs::localization::tr("clientconn.invalid_address", "You have entered an invalid address!");
 
 		set_disconnect_reason(reason);
 		LOG("Address: \"%x\"", connect_string);
@@ -1170,7 +1169,7 @@ message_handler_result client_setup::advance_downloading_session(
 	LOG("New file bytes arrived. Size: %x", next_received_file.size());
 
 	if (downloading == std::nullopt) {
-		set_disconnect_reason("The server sent a file despite no request. Disconnecting.");
+		set_disconnect_reason(augs::localization::tr("clientconn.invalid_file", "The server sent a file despite no request. Disconnecting."));
 		return abort_v;
 	}
 
@@ -1262,16 +1261,13 @@ bool client_setup::try_load_arena_according_to(const server_public_vars& new_var
 		else {
 			if (choice_result.official_differs) {
 				set_disconnect_reason(typesafe_sprintf(
-					"Failed to load arena: \"%x\".\n"
-					"The local arena file differs from the servers!\n"
-					"This is an official arena, so your game might be out of date.",
+					augs::localization::tr("clientconn.official_arena_mismatch", "Failed to load arena: \"%x\".\nThe local arena file differs from the server!\nThis is an official arena, so your game might be out of date."),
 					new_arena
 				));
 			}
 			else if (choice_result.invalid_arena_name) {
 				set_disconnect_reason(typesafe_sprintf(
-					"Failed to load arena: \"%x\".\n"
-					"The server sent a forbidden arena name!",
+					augs::localization::tr("clientconn.invalid_arena", "Failed to load arena: \"%x\".\nThe server sent a forbidden arena name."),
 					new_arena
 				));
 			}
@@ -1281,16 +1277,14 @@ bool client_setup::try_load_arena_according_to(const server_public_vars& new_var
 				}
 				else {
 					set_disconnect_reason(typesafe_sprintf(
-						"Failed to load arena: \"%x\".\n"
-						"Couldn't load despite having just downloaded it...",
+						augs::localization::tr("client.arena_download_failed", "Failed to load arena: \"%x\".\nCouldn't load despite having just downloaded it..."),
 						new_arena
 					));
 				}
 			}
 			else {
 				set_disconnect_reason(typesafe_sprintf(
-					"Failed to load arena: \"%x\".\n"
-					"Unknown error.",
+					augs::localization::tr("client.arena_unknown_error", "Failed to load arena: \"%x\".\nUnknown error."),
 					new_arena
 				));
 			}
@@ -1300,10 +1294,7 @@ bool client_setup::try_load_arena_according_to(const server_public_vars& new_var
 	}
 	catch (const augs::file_open_error& err) {
 		set_disconnect_reason(typesafe_sprintf(
-			"Failed to load arena: \"%x\".\n"
-			"The arena files might be corrupt, or they might be missing.\n"
-			"Please check if \"%x\" folder resides within \"%x\" directory.\n"
-			"\nDetails: \n%x",
+			augs::localization::tr("client.arena_file_error", "Failed to load arena: \"%x\".\nArena files may be corrupt or missing.\nCheck that the \"%x\" folder is inside the \"%x\" directory.\n\nDetails: \n%x"),
 			new_arena,
 			new_arena,
 			"arenas",
@@ -1313,12 +1304,12 @@ bool client_setup::try_load_arena_according_to(const server_public_vars& new_var
 		return false;
 	}
 	catch (const augs::json_deserialization_error& err) {
-		set_disconnect_reason(typesafe_sprintf("Failed to load \"%x\":\n%x.", new_vars.arena, err.what()));
+		set_disconnect_reason(typesafe_sprintf(augs::localization::tr("clientconn.load_arena", "Failed to load \"%x\":\n%x."), new_vars.arena, err.what()));
 
 		return false;
 	}
 	catch (const std::exception& err) {
-		set_disconnect_reason(typesafe_sprintf("Failed to load \"%x\":\n%x.", new_vars.arena, err.what()));
+		set_disconnect_reason(typesafe_sprintf(augs::localization::tr("clientconn.load_arena", "Failed to load \"%x\":\n%x."), new_vars.arena, err.what()));
 
 		return false;
 	}
@@ -1441,7 +1432,7 @@ double client_setup::get_audiovisual_speed() const {
 
 bool client_setup::handle_new_avatar(arena_player_avatar_payload& new_avatar, const mode_player_id player_id) {
 	if (!logically_set(player_id)) {
-		set_disconnect_reason("The server sent an invalid player id!");
+		set_disconnect_reason(augs::localization::tr("clientconn.invalid_player_id", "The server sent an invalid player id!"));
 		return false;
 	}
 
@@ -1450,12 +1441,12 @@ bool client_setup::handle_new_avatar(arena_player_avatar_payload& new_avatar, co
 			const auto size = augs::image::get_size(new_avatar.image_bytes);
 
 			if (size.x > max_avatar_side_v || size.y > max_avatar_side_v) {
-				set_disconnect_reason(typesafe_sprintf("The server has tried to send an avatar of size %xx%x!", size.x, size.y));
+				set_disconnect_reason(typesafe_sprintf(augs::localization::tr("clientconn.avatar_too_large", "The server tried to send an avatar of size %xx%x!"), size.x, size.y));
 				return false;
 			}
 		}
 		catch (const augs::image_loading_error& err) {
-			set_disconnect_reason("The server has tried to send an invalid avatar!\n%x", err.what());
+			set_disconnect_reason(augs::localization::tr("clientconn.invalid_player_avatar", "The server has tried to send an invalid avatar!\n%x"), err.what());
 			return false;
 		}
 	}
@@ -1571,7 +1562,7 @@ void client_setup::send_pending_commands() {
 				}
 				else {
 					const auto reason = typesafe_sprintf(
-						"The avatar file (%x) exceeds the maximum size of %x.\nSupply a less entropic image file.", 
+						augs::localization::tr("client.avatar_size", "The avatar file (%x) exceeds the maximum size of %x.\nSupply a less entropic image file."),
 						readable_bytesize(payload.image_bytes.size()), 
 						readable_bytesize(max_avatar_bytes_v)
 					);
@@ -1899,7 +1890,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				text(last_disconnect_reason);
 			}
 			else {
-				text("Reason:\n\n%x", last_disconnect_reason);
+				text(augs::localization::tr("client.reason_label", "Reason:\n\n%x"), last_disconnect_reason);
 			}
 		};
 
@@ -1928,18 +1919,18 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			window_flags |= ImGuiWindowFlags_AlwaysAutoResize;
 		}
 
-		const auto window_name = "Connection status";
+		const auto window_name = augs::localization::tr("client.status_title", "Connection status");
 		auto window = scoped_window(window_name, nullptr, window_flags);
 
 #if 0
 		if (is_replaying() && demo_replay_failed_reason.size() > 0) {
-			text("Error during demo replay:");
+			text(augs::localization::tr("client.demo_error_title", "Error during demo replay:"));
 			text(demo_replay_failed_reason);
 
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button("Go back")) {
+			if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}
@@ -1949,7 +1940,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			augs::network::enable_detailed_logs(false);
 
 			if (downloading.has_value()) {
-				text_color("Downloading:", green);
+				text_color(augs::localization::tr("client.downloading", "Downloading:"), green);
 				ImGui::SameLine();
 				text_color(downloading->get_arena_name(), yellow);
 				ImGui::Separator();
@@ -1966,13 +1957,13 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				const auto this_percent_complete = get_current_file_percent_complete();
 
 				if (externally) {
-					text_color("External mirror: ", cyan);
+					text_color(augs::localization::tr("client.external_mirror", "External mirror: "), cyan);
 					ImGui::SameLine();
 					text(sv_public_vars.external_arena_files_provider);
 					ImGui::Separator();
 				}
 				else {
-					text_color("Downloading directly over UDP.", yellow);
+					text_color(augs::localization::tr("client.downloading_udp", "Downloading directly over UDP."), yellow);
 					ImGui::Separator();
 				}
 
@@ -1983,7 +1974,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 					/* Looks more pro without the easing per-file after all */
 
 					text(typesafe_sprintf(
-						"File: %x of %x",
+						augs::localization::tr("client.file_progress", "File: %x of %x"),
 						downloaded_index + 1,
 						num_all
 					));
@@ -2007,36 +1998,36 @@ custom_imgui_result client_setup::perform_custom_imgui(
 						readable_bytesize(this_progress.blockSize, "%2f")
 					));
 
-					text_disabled(typesafe_sprintf("(Speed: %x/s)", readable_speed));
+					text_disabled(typesafe_sprintf(augs::localization::tr("client.download_speed", "(Speed: %x/s)"), readable_speed));
 				}
 
 				text("\n");
 				ImGui::Separator();
 			}
 			else {
-				text_color(typesafe_sprintf("Connected to %x.", get_displayed_connecting_server_name()), green);
+				text_color(typesafe_sprintf(augs::localization::tr("clientconn.connected", "Connected to %x."), get_displayed_connecting_server_name()), green);
 
 				if (state == C::NETCODE_NEGOTIATING_CONNECTION) {
-					text("Initializing connection...");
+					text(augs::localization::tr("client.initializing", "Initializing connection..."));
 				}
 				else if (state == C::PENDING_WELCOME) {
-					text("Sending the client configuration.");
+					text(augs::localization::tr("client.sending_config", "Sending the client configuration."));
 				}
 				else if (state == C::RECEIVING_INITIAL_SNAPSHOT) {
-					text("Receiving the initial state:");
+					text(augs::localization::tr("client.receiving_state", "Receiving the initial state:"));
 				}
 				else if (pause_solvable_stream) {
-					text("Download complete. Rejoining the game.");
+					text(augs::localization::tr("client.download_complete", "Download complete. Rejoining the game."));
 				}
 				else {
-					text("Unknown error.");
+					text(augs::localization::tr("client.unknown_error", "Unknown error."));
 				}
 
 				text("\n");
 				ImGui::Separator();
 			}
 
-			if (ImGui::Button("Abort")) {
+			if (ImGui::Button(augs::localization::tr("client.abort", "Abort"))) {
 				disconnect();
 			}
 		}
@@ -2060,7 +2051,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 
 			ImGui::Separator();
 
-			if (ImGui::Button("Abort")) {
+			if (ImGui::Button(augs::localization::tr("client.abort", "Abort"))) {
 				disconnect();
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
@@ -2071,19 +2062,19 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				the game never connects then - said so, with Retry.
 			*/
 
-			text("Failed to establish connection with %x", get_displayed_connecting_server_name());
-			text("Reason:\n");
+			text(augs::localization::tr("clientconn.failed_establish", "Failed to establish connection with %x"), get_displayed_connecting_server_name());
+			text(augs::localization::tr("client.reason", "Reason:\n"));
 			text(webrtc_client->get_status());
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button("Retry")) {
+			if (ImGui::Button(augs::localization::tr("client.retry", "Retry"))) {
 				return custom_imgui_result::RETRY;
 			}
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("Go back")) {
+			if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}
@@ -2092,12 +2083,12 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				Never connected - the nickname can not be used (see the constructor).
 			*/
 
-			text("Failed to join %x", get_displayed_connecting_server_name());
+			text(augs::localization::tr("clientconn.failed_join", "Failed to join %x"), get_displayed_connecting_server_name());
 			text_color(last_disconnect_reason, orange);
-			text("\nChange it in Settings - Account - Info.");
+			text(augs::localization::tr("client.change_account_settings", "\nChange it in Settings - Account - Info."));
 			ImGui::Separator();
 
-			if (ImGui::Button("Go back")) {
+			if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}
@@ -2110,7 +2101,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button("Abort")) {
+			if (ImGui::Button(augs::localization::tr("client.abort", "Abort"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}
@@ -2120,7 +2111,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button("Abort")) {
+			if (ImGui::Button(augs::localization::tr("client.abort", "Abort"))) {
 				disconnect();
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
@@ -2130,13 +2121,13 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			failed_after_connected || adapter->has_connection_failed() || (wrong_password_kick && adapter->is_disconnected())
 		) {
 			if (wrong_password_kick) {
-				text("Failed to join %x", get_displayed_connecting_server_name());
+				text(augs::localization::tr("clientconn.failed_join", "Failed to join %x"), get_displayed_connecting_server_name());
 			}
 			else if (state == C::IN_GAME) {
-				text("Lost connection to the server.");
+				text(augs::localization::tr("clientconn.lost", "Lost connection to the server."));
 			}
 			else if (state == C::NETCODE_NEGOTIATING_CONNECTION) {
-				text("Failed to establish connection with %x", get_displayed_connecting_server_name());
+				text(augs::localization::tr("clientconn.failed_establish", "Failed to establish connection with %x"), get_displayed_connecting_server_name());
 
 				/*
 					What the handshake learned - each only a hint, but better than a bare timeout.
@@ -2152,7 +2143,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 
 							if (identity.expected_key_source == expected_server_key_source::SERVER_LIST) {
 								list_key_mismatch = true;
-								set_disconnect_reason("The server's key doesn't match the server list -\nit may have just been reinstalled. Refresh the list and join again.");
+								set_disconnect_reason(augs::localization::tr("clientconn.server_key_changed", "The server's key doesn't match the server list -\nit may have just been reinstalled. Refresh the list and join again."));
 								break;
 							}
 
@@ -2163,27 +2154,24 @@ custom_imgui_result client_setup::perform_custom_imgui(
 
 							set_disconnect_reason(
 								identity.expected_key_source == expected_server_key_source::REJOINED_MATCH
-								? std::string("The server's key is different from the one of the match you are rejoining.\n"
-									"Usually the server was just reinstalled - but someone could also be impersonating it!")
-								: std::string("The server at this address has a different key than the one you chose.\n"
-									"Usually the server was just reinstalled - but someone could also be impersonating it!\n"
-									"If it was reinstalled, add it to your favorites anew.")
+								? std::string(augs::localization::tr("clientconn.key_mismatch_rejoin", "The server's key differs from the one for the match you are rejoining.\nThe server may have been reinstalled, but someone could also be impersonating it!"))
+								: std::string(augs::localization::tr("clientconn.key_mismatch_address", "The server at this address has a different key from the one you chose.\nIt may have been reinstalled, but someone could also be impersonating it!\nIf it was reinstalled, add it to your favorites again."))
 							);
 							break;
 
 						case yojimbo::YOJIMBO_CLIENT_DISCONNECT_REASON_VERSION_MISMATCH:
 							set_disconnect_reason(typesafe_sprintf(
-								"The server runs a different version of the game.\n%x, or wait for the server to be updated.",
+								augs::localization::tr("clientconn.wrong_server_version", "The server runs a different version of the game.\n%x, or wait for the server to be updated."),
 								get_how_to_update_the_game()
 							));
 							break;
 
 						case yojimbo::YOJIMBO_CLIENT_DISCONNECT_REASON_CONNECTION_DENIED:
-							set_disconnect_reason("The server is full.");
+							set_disconnect_reason(augs::localization::tr("clientconn.server_full", "The server is full."));
 							break;
 
 						case yojimbo::YOJIMBO_CLIENT_DISCONNECT_REASON_MATCH_IN_PROGRESS:
-							set_disconnect_reason("A match is being played there - only its players, and those who may watch it, get in.");
+							set_disconnect_reason(augs::localization::tr("clientconn.match_in_progress", "A match is being played there - only its players, and those who may watch it, get in."));
 							break;
 
 						default:
@@ -2192,7 +2180,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				}
 			}
 			else {
-				text("Failed to join %x", get_displayed_connecting_server_name());
+				text(augs::localization::tr("clientconn.failed_join", "Failed to join %x"), get_displayed_connecting_server_name());
 			}
 
 			print_reason_if_any();
@@ -2220,10 +2208,10 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				*/
 
 				if (!identity.expected_server_public_key.has_value()) {
-					text_color("This server's key was not verified (joined by its address).\nDon't type a password you use elsewhere.", orange);
+					text_color(augs::localization::tr("clientconn.unverified_key", "This server's key was not verified (joined by its address).\nDon't type a password you use elsewhere."), orange);
 				}
 
-				input_text<identity_cert::max_password_length + 1>("Server password", password_retry_input, flags);
+				input_text<identity_cert::max_password_length + 1>(augs::localization::tr("client.server_password", "Server password"), password_retry_input, flags);
 
 				const bool enter_pressed =
 					ImGui::IsItemFocused()
@@ -2236,7 +2224,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 
 				const bool retry_clicked = [&]() {
 					auto scope = maybe_disabled_cols({}, !password_entered);
-					return ImGui::Button("Retry");
+					return ImGui::Button(augs::localization::tr("client.retry", "Retry"));
 				}();
 
 				if (password_entered && (retry_clicked || enter_pressed)) {
@@ -2248,7 +2236,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 
 				const bool escape_pressed = ImGui::IsKeyPressed(ImGuiKey_Escape);
 
-				if (ImGui::Button("Cancel") || escape_pressed) {
+				if (ImGui::Button(augs::localization::tr("client.cancel", "Cancel")) || escape_pressed) {
 					return custom_imgui_result::GO_TO_MAIN_MENU;
 				}
 			}
@@ -2260,21 +2248,21 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				*/
 
 				if (!failed_on_list_key()) {
-					if (ImGui::Button("Retry")) {
+					if (ImGui::Button(augs::localization::tr("client.retry", "Retry"))) {
 						return custom_imgui_result::RETRY;
 					}
 
 					ImGui::SameLine();
 				}
 
-				if (ImGui::Button("Go back")) {
+				if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
 					return custom_imgui_result::GO_TO_MAIN_MENU;
 				}
 			}
 		}
 		else if (adapter->is_disconnected()) {
 			if (!print_only_disconnect_reason) {
-				text("Disconnected from the server.");
+				text(augs::localization::tr("clientconn.disconnected", "Disconnected from the server."));
 			}
 
 			print_reason_if_any();
@@ -2282,7 +2270,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button("Go back")) {
+			if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}

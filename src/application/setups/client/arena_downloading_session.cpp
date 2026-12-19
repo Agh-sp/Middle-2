@@ -7,6 +7,7 @@
 #include "augs/readwrite/json_readwrite_errors.h"
 #include "augs/readwrite/memory_stream.h"
 #include "augs/log.h"
+#include "augs/string/localization.h"
 #include "augs/readwrite/pointer_to_buffer.h"
 
 arena_downloading_session::arena_downloading_session(
@@ -57,7 +58,7 @@ void arena_downloading_session::start() {
 		augs::create_directories(part_dir_path);
 	}
 	catch (const std::exception& err) {
-		last_error = typesafe_sprintf("Could not create %x:\n%x", part_dir_path, err.what());
+		last_error = typesafe_sprintf(augs::localization::tr("client.download_dir_failed", "Could not create %x:\n%x"), part_dir_path, err.what());
 		return;
 	}
 
@@ -116,11 +117,11 @@ void arena_downloading_session::advance_with(
 			}
 		}
 		catch (const augs::json_deserialization_error& err) {
-			last_error = typesafe_sprintf("Server sent an invalid arena json file. Details:\n%x", err.what());
+			last_error = typesafe_sprintf(augs::localization::tr("client.invalid_arena_json_details", "Server sent an invalid arena json file. Details:\n%x"), err.what());
 			return;
 		}
 		catch (...) {
-			last_error = std::string("Server sent an invalid arena json file.");
+			last_error = std::string(augs::localization::tr("client.invalid_arena_json", "Server sent an invalid arena json file."));
 			return;
 		}
 	}
@@ -139,7 +140,7 @@ void arena_downloading_session::advance_with(
 				create_files_matching_hash(requested, next_received_file);
 			}
 			catch (const std::exception& err) {
-				last_error = typesafe_sprintf("Could not write a downloaded file:\n%x", err.what());
+				last_error = typesafe_sprintf(augs::localization::tr("client.download_write_failed", "Could not write a downloaded file:\n%x"), err.what());
 				return;
 			}
 
@@ -152,7 +153,7 @@ void arena_downloading_session::advance_with(
 		}
 		else {
 			last_error = typesafe_sprintf(
-				"The server sent a file with an incorrect hash.\nExpected: %x\nActual: %x\n",
+				augs::localization::tr("client.bad_file_hash", "The server sent a file with an incorrect hash.\nExpected: %x\nActual: %x\n"),
 				last_requested_file_hash,
 				augs::secure_hash(next_received_file)
 			);
@@ -339,7 +340,7 @@ bool arena_downloading_session::handle_downloaded_project_json(
 
 	if (!project_json_matches(project_json_hash, project_json)) {
 		last_error = typesafe_sprintf(
-			"The server sent a project json file with an incorrect hash/timestamp.\nExpected: %x\nActual hash: %x\nActual timestamp: %x\n",
+			augs::localization::tr("client.project_hash_mismatch", "The server sent a project json file with an incorrect hash/timestamp.\nExpected: %x\nActual hash: %x\nActual timestamp: %x\n"),
 			project_json_hash,
 			augs::secure_hash(project_json),
 			editor_project_readwrite::read_only_project_timestamp(project_json)
@@ -374,7 +375,7 @@ void arena_downloading_session::create_files_matching_hash(
 std::optional<std::string> arena_downloading_session::final_rearrange_directories() {
 	auto make_error = [&](const auto& err) {
 		return typesafe_sprintf(
-			"Failed to complete %x download:\n%x",
+			augs::localization::tr("client.download_failed", "Failed to complete %x download:\n%x"),
 			arena_name,
 			err.what()
 		);

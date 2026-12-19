@@ -1,4 +1,5 @@
 #pragma once
+#include "augs/string/localization.h"
 #include "application/gui/client/demo_player_gui.h"
 #include "augs/misc/imgui/maybe_different.h"
 #include "augs/templates/chrono_templates.h"
@@ -17,9 +18,9 @@ inline void demo_player_gui::perform(
 		return;
 	}
 
-	checkbox("Show spectator overlay", show_spectator_overlay);
-	checkbox("Draw enemy silhouettes", draw_enemy_silhouettes);
-	text("POV:"); ImGui::SameLine(); 
+	checkbox(augs::localization::tr("demo.show_spectator", "Show spectator overlay"), show_spectator_overlay);
+	checkbox(augs::localization::tr("demo.enemy_silhouettes", "Draw enemy silhouettes"), draw_enemy_silhouettes);
+	text(augs::localization::tr("demo.pov", "POV:")); ImGui::SameLine();
 
 	if (enum_radio(shown_arena_type, true)) {
 		pending_interpolation_snap = true;
@@ -31,7 +32,7 @@ inline void demo_player_gui::perform(
 	if (ImGui::IsItemHovered()) {
 		auto scope = scoped_tooltip();
 
-		text_color("Referential", yellow);
+		text_color(augs::localization::tr("demo.referential", "Referential"), yellow);
 		ImGui::SameLine();
 		text("رویدادها رو دقیقاً همون‌طور که روی سرور اتفاق افتادن نشون می‌ده.");
 
@@ -92,7 +93,7 @@ inline void demo_player_gui::perform(
 		auto mult = static_cast<float>(player.get_current_step()) / player.get_total_steps();
 		mult = std::clamp(mult, 0.f, 1.f);
 
-		if (slider("Player position", mult, 0.f, 1.f)) {
+		if (slider(augs::localization::tr("demo.position", "Player position"), mult, 0.f, 1.f)) {
 			mult = std::clamp(mult, 0.f, 1.f);
 
 			const auto target_step = player.get_total_steps() * mult;
@@ -105,7 +106,7 @@ inline void demo_player_gui::perform(
 	{
 		auto step_str = std::to_string(player.get_current_step());
 
-		text("Current step:");
+		text(augs::localization::tr("demo.current_step", "Current step:"));
 		ImGui::SameLine();
 
 		auto scope = scoped_item_width(ImGui::CalcTextSize("9").x * 15);
@@ -119,10 +120,10 @@ inline void demo_player_gui::perform(
 
 	ImGui::SameLine();
 	text("/%x", player.get_total_steps());
-	text("Current time: %x", ::format_mins_secs_ms(current));
-	text("Playback speed: %xx", player.speed);
+	text(augs::localization::tr("demo.current_time", "Current time: %x"), ::format_mins_secs_ms(current));
+	text(augs::localization::tr("demo.playback_speed", "Playback speed: %xx"), player.speed);
 
-	text_disabled("Press Alt+P to toggle this window visibility.\n");
+	text_disabled(augs::localization::tr("demo.toggle_hint", "Press Alt+P to toggle this window visibility.\n"));
 
 	const auto hotkeys = R"(Hotkeys:
 

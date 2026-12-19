@@ -53,6 +53,7 @@
 #include "augs/image/image.h"
 #include "augs/string/base64.h"
 #include "application/gui/settings_gui.h"
+#include "augs/string/localization.h"
 #include "augs/network/network_types.h"
 #include "augs/audio/sound_sizes.h"
 #include "application/gui/config_nvp.h"
@@ -76,7 +77,7 @@ static std::optional<std::string> persian_settings_tab_name(const std::string& n
 	if (name == "Editor") return "ویرایشگر";
 	if (name == "Advanced") return "پیشرفته";
 	if (name == "Gameplay") return "گیم‌پلی";
-	if (name == "Info") return "اطلاعات";
+	if (name == augs::localization::tr("settings.info", "Info")) return "اطلاعات";
 	if (name == "Link with Steam") return "پیوند به استیم";
 	if (name == "Backup") return "پشتیبان‌گیری";
 	if (name == "Volume") return "بلندی صدا";
@@ -109,7 +110,7 @@ static std::optional<std::string> persian_settings_tab_name(const std::string& n
 	if (name == "Passwords") return "گذرواژه‌ها";
 	if (name == "System") return "سامانه";
 	if (name == "Performance") return "کارایی";
-	if (name == "Debug") return "عیب‌یابی";
+	if (name == augs::localization::tr("settings.debug", "Debug")) return "عیب‌یابی";
 	if (name == "Autosave") return "ذخیرهٔ خودکار";
 	if (name == "Nodes") return "گره‌ها";
 	if (name == "Grid") return "شبکهٔ راهنما";
@@ -364,7 +365,7 @@ void stun_manager_window::perform() {
 	}
 
 	ImGui::Columns(3);
-	text("Resolved servers");
+	text(augs::localization::tr("settings.resolved_servers", "Resolved servers"));
 
 	{
 		auto width = scoped_item_width(-1.0f);
@@ -373,7 +374,7 @@ void stun_manager_window::perform() {
 
 	ImGui::NextColumn();
 
-	text("Latencies");
+	text(augs::localization::tr("settings.latencies", "Latencies"));
 
 	{
 		auto width = scoped_item_width(-1.0f);
@@ -382,7 +383,7 @@ void stun_manager_window::perform() {
 
 	ImGui::NextColumn();
 
-	text("Resolved ports");
+	text(augs::localization::tr("settings.resolved_ports", "Resolved ports"));
 
 	{
 		auto width = scoped_item_width(-1.0f);
@@ -394,12 +395,12 @@ void stun_manager_window::perform() {
 	if (tester.has_value()) {
 		const auto processed = tester->num_duplicate_resolved_addresses + tester->num_failed_servers + tester->num_duplicate_servers + tester->resolved_servers.size();
 
-		text("Chosen source port: %x", tester->socket.socket.address.port);
-		text("Processed %x out of %x servers.", processed, tester->provider.servers.size());
-		text("Resolved %x servers.", tester->resolved_servers.size());
-		text("Failed to resolve %x servers.", tester->num_failed_servers);
-		text("Duplicate servers: %x", tester->num_duplicate_servers);
-		text("Servers with duplicate resolved addresses: %x", tester->num_duplicate_resolved_addresses);
+		text(augs::localization::tr("settings.source_port", "Chosen source port: %x"), tester->socket.socket.address.port);
+		text(augs::localization::tr("settings.processed_servers", "Processed %x out of %x servers."), processed, tester->provider.servers.size());
+		text(augs::localization::tr("settings.resolved_count", "Resolved %x servers."), tester->resolved_servers.size());
+		text(augs::localization::tr("settings.failed_resolve", "Failed to resolve %x servers."), tester->num_failed_servers);
+		text(augs::localization::tr("settings.duplicate_servers", "Duplicate servers: %x"), tester->num_duplicate_servers);
+		text(augs::localization::tr("settings.duplicate_addresses", "Servers with duplicate resolved addresses: %x"), tester->num_duplicate_resolved_addresses);
 	}
 }
 #endif
@@ -407,9 +408,9 @@ void stun_manager_window::perform() {
 std::string get_custom_binding_name(const game_intent_type intent) {
 	switch (intent) {
 		case game_intent_type::SHOOT:
-			return "Shoot";
+			return augs::localization::tr("settings.shoot", "Shoot");
 		case game_intent_type::SHOOT_SECONDARY:
-			return "Shoot secondary/Weapon function";
+			return augs::localization::tr("settings.shoot_secondary", "Shoot secondary/Weapon function");
 		default:
 			return "";
 	}
@@ -553,9 +554,9 @@ void settings_gui_state::perform_account_message_modal() {
 	}
 
 	::center_next_modal();
-	ImGui::OpenPopup("Account##Message");
+	ImGui::OpenPopup(augs::localization::tr("account.title", "Account##Message"));
 
-	if (ImGui::BeginPopupModal("Account##Message", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+	if (ImGui::BeginPopupModal(augs::localization::tr("account.title", "Account##Message"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		text(*account_message);
 		ImGui::Separator();
 
@@ -657,23 +658,23 @@ std::optional<std::string> settings_gui_state::account_change_blocked() const {
 #if PLATFORM_WEB
 	switch (::web_storage_state()) {
 		case 1:
-			return std::string("The game is open in another tab - change your account there.");
+			return std::string(augs::localization::tr("account.blocked_other_tab", "The game is open in another tab - change your account there."));
 		case 2:
-			return std::string("This browser's storage did not load - reload the page first.");
+			return std::string(augs::localization::tr("account.browser_storage_missing", "This browser's storage did not load - reload the page first."));
 		default:
 			break;
 	}
 #endif
 
 	if (in_ranked_match) {
-		return std::string("Not during a ranked match.");
+		return std::string(augs::localization::tr("account.blocked_ranked", "Not during a ranked match."));
 	}
 
 	if (const auto record = ranked_match_record::load(RANKED_MATCH_PATH); record.has_value() && record->valid_now()) {
 		const auto secs_left = record->rejoin_until - static_cast<int64_t>(augs::date_time::secs_since_epoch());
 		const auto mins_left = std::max<int64_t>(1, (secs_left + 59) / 60);
 
-		return typesafe_sprintf("Not while you can still rejoin your ranked match\n(for %x more %x).", mins_left, mins_left == 1 ? "minute" : "minutes");
+		return typesafe_sprintf(augs::localization::tr("account.blocked_rejoin", "Not while you can still rejoin your ranked match\n(for %x more %x)."), mins_left, mins_left == 1 ? "minute" : "minutes");
 	}
 
 	return std::nullopt;
@@ -853,12 +854,12 @@ void settings_gui_state::tell_unlinked(const std::string& steam_name) {
 	open();
 	active_pane = settings_pane::ACCOUNT;
 
-	const auto unlinked = steam_name.empty() ? std::string("Your key was unlinked from its Steam account.") : "Your key was unlinked from the Steam account:\n    " + steam_name;
+	const auto unlinked = steam_name.empty() ? std::string(augs::localization::tr("account.unlinked", "Your key was unlinked from its Steam account.")) : augs::localization::tr("account.unlinked_from", "Your key was unlinked from the Steam account:\n    ") + steam_name;
 
 	account_message =
 		unlinked + "\n\n"
-		"Your progress now counts towards your " + identity_key::account_kind_name_lowercase() + ".\n"
-		"To link it again: Link with Steam."
+		augs::localization::tr("account.progress_local", "Your progress now counts towards your ") + identity_key::account_kind_name_lowercase() + ".\n"
+		augs::localization::tr("account.relink_hint", "To link it again: Link with Steam.")
 	;
 }
 
@@ -882,13 +883,13 @@ void settings_gui_state::perform_import_modal(
 	::center_next_modal();
 
 	/*
-		At least as wide as its title - a short result ("Key restored") would cut it.
+		At least as wide as its title - a short result (augs::localization::tr("account.key_restored", "Key restored")) would cut it.
 	*/
 
 	ImGui::SetNextWindowSizeConstraints(ImVec2(ImGui::CalcTextSize("Restore from private key").x + ImGui::GetStyle().WindowPadding.x * 2 + 40, 0), ImVec2(FLT_MAX, FLT_MAX));
-	ImGui::OpenPopup("Restore from private key##Modal");
+	ImGui::OpenPopup(augs::localization::tr("account.restore_modal", "Restore from private key##Modal"));
 
-	if (!ImGui::BeginPopupModal("Restore from private key##Modal", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+	if (!ImGui::BeginPopupModal(augs::localization::tr("account.restore_modal", "Restore from private key##Modal"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 		return;
 	}
 
@@ -896,7 +897,7 @@ void settings_gui_state::perform_import_modal(
 	const auto& profile = identity != nullptr ? identity->get_link_check_profile() : identity_session::account_profile();
 	using L = identity_session::link_check_state;
 
-	checkmark_line("Key restored", green);
+	checkmark_line(augs::localization::tr("account.key_restored", "Key restored"), green);
 
 	auto welcome_back = [&](const std::string& name, const bool avatar_shown) {
 		if (name.empty()) {
@@ -904,14 +905,14 @@ void settings_gui_state::perform_import_modal(
 		}
 
 		ImGui::Separator();
-		text("Welcome back,");
+		text(augs::localization::tr("settings.welcome_back", "Welcome back,"));
 		::link_avatar_and_name(name, avatar_shown, augs::imgui_atlas_type::AVATAR_PREVIEW);
 	};
 
 	bool may_close = false;
 
 	if (check == L::PENDING) {
-		spinner_line("Fetching account data from hypersomnia.io...", white);
+		spinner_line(augs::localization::tr("account.fetching", "Fetching account data from hypersomnia.io..."), white);
 	}
 	else if (check == L::LINKED) {
 		/*
@@ -927,7 +928,7 @@ void settings_gui_state::perform_import_modal(
 			}
 		}
 
-		checkmark_line("Linked to your Steam account", green);
+		checkmark_line(augs::localization::tr("account.linked_steam", "Linked to your Steam account"), green);
 		welcome_back(profile.name, account_avatar_previewed);
 		may_close = true;
 	}
@@ -960,7 +961,7 @@ void settings_gui_state::perform_import_modal(
 		may_close = true;
 	}
 	else {
-		text_color("Couldn't check whether this key is linked to a Steam account.", orange);
+		text_color(augs::localization::tr("settings.account_link_check_failed", "Couldn't check whether this key is linked to a Steam account."), orange);
 
 		if (identity != nullptr && !identity->get_link_check_error().empty()) {
 			text_color(identity->get_link_check_error(), orange);
@@ -1030,10 +1031,10 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 			*/
 
 			if (seed.has_value() && identity_key::save_copy(*to, *seed)) {
-				account_message = "Saved a copy of your private key:\n    " + augs::string_windows_friendly(*to);
+				account_message = augs::localization::tr("account.saved_copy", "Saved a copy of your private key:\n    ") + augs::string_windows_friendly(*to);
 			}
 			else {
-				account_message = std::string("Could not save the copy.\n\nSee the logs.");
+				account_message = std::string(augs::localization::tr("account.save_copy_failed", "Could not save the copy.\n\nSee the logs."));
 			}
 
 			reveal_private_key_open = false;
@@ -1051,7 +1052,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 		const bool linked = is_key_linked();
 
 		if (linked) {
-			text("Your progress is on your Steam account - nothing to back up.\nOn another computer, link it with Steam too.\nTo restore another key or start a new account, unlink first.");
+			text(augs::localization::tr("settings.steam_backup", "Your progress is on your Steam account - nothing to back up.\nOn another computer, link it with Steam too.\nTo restore another key or start a new account, unlink first."));
 
 			/*
 				Linked meanwhile (e.g. in the browser): the modals below are no longer drawn - closed,
@@ -1092,19 +1093,19 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 		if (augs::exists(key_path) && (key_damaged || now - key_unreadable_since > 2.0)) {
 #if WEB_ITCH
-			text_color("Your account key in this browser is damaged.\nStart a new account.", red);
+			text_color(augs::localization::tr("settings.key_damaged_browser", "Your account key in this browser is damaged.\nStart a new account."), red);
 #elif PLATFORM_WEB
-			text_color("Your account key in this browser is damaged.\nRestore from your private key file, or start a new account.", red);
+			text_color(augs::localization::tr("settings.key_restore_browser", "Your account key in this browser is damaged.\nRestore from your private key file, or start a new account."), red);
 #else
-			text_color("Your account.key file is damaged.\nRestore from your private key file, put back a copy you backed up and start the game again,\nor start a new account (the damaged file is kept as a backup).", red);
+			text_color(augs::localization::tr("settings.key_damaged_file", "Your account.key file is damaged.\nRestore from your private key file, put back a copy you backed up and start the game again,\nor start a new account (the damaged file is kept as a backup)."), red);
 
-			if (ImGui::Button("Show key file in folder##Damaged")) {
+			if (ImGui::Button(augs::localization::tr("settings.show_key_file", "Show key file in folder##Damaged"))) {
 				window.reveal_in_explorer(key_path);
 			}
 #endif
 		}
 		else {
-			text_disabled("Creating the key...");
+			text_disabled(augs::localization::tr("settings.creating_key", "Creating the key..."));
 		}
 	}
 
@@ -1131,7 +1132,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 			import_profile_applied = false;
 		}
 		else {
-			account_message = "Could not save the key - your previous key was kept.\n\nSee the logs.";
+			account_message = augs::localization::tr("account.save_key_failed", "Could not save the key - your previous key was kept.\n\nSee the logs.");
 		}
 	};
 
@@ -1140,7 +1141,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 		First: the most common action, and a safe one.
 	*/
 
-	if (public_key.has_value() && ::colored_button("RevealThePrivateKey", { { "Back up ", white }, { "private key", orange }, { "...", white } })) {
+	if (public_key.has_value() && ::colored_button("RevealThePrivateKey", { { augs::localization::tr("account.backup_button_prefix", "Back up "), white }, { augs::localization::tr("account.private_key", "private key"), orange }, { augs::localization::tr("account.ellipsis", "..."), white } })) {
 		reveal_private_key_open = true;
 	}
 
@@ -1163,7 +1164,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 			Not greyed during ranked - clicked, it says why it can not be done now, as the other buttons do.
 		*/
 
-		return ::colored_button("ImportPrivateKey", { { "Restore from ", white }, { "private key", orange }, { " file...", white } });
+		return ::colored_button("ImportPrivateKey", { { augs::localization::tr("account.restore_button_prefix", "Restore from "), white }, { augs::localization::tr("account.private_key", "private key"), orange }, { augs::localization::tr("account.file_suffix", " file..."), white } });
 #endif
 	}();
 
@@ -1177,14 +1178,14 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 		::web_pick_text_file();
 #else
 		if (!window.has_file_dialog()) {
-			account_message = ::get_no_file_dialog_notice() + "\nTo restore by hand, put your key file in place of account.key\n(Back up private key - Show key file in folder) - the game notices it.";
+			account_message = ::get_no_file_dialog_notice() + augs::localization::tr("account.manual_restore_hint", "\nTo restore by hand, put your key file in place of account.key\n(Back up private key - Show key file in folder) - the game notices it.");
 		}
 		else if (!chosen_key_file.valid()) {
 			chosen_key_file = launch_async(
 				[&window]() -> std::optional<std::string> {
 					const std::vector<augs::window::file_dialog_filter> filters = { { "Key file", "*.key;*.txt;*.key.bak-*" }, { "All files", "*" } };
 
-					if (const auto path = window.open_file_dialog(filters, "Choose your private key file")) {
+					if (const auto path = window.open_file_dialog(filters, augs::localization::tr("account.choose_key_file", "Choose your private key file"))) {
 						try {
 							/*
 								A key file is under a hundred bytes - a large one is not it (and is not read whole).
@@ -1227,7 +1228,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 	if (chosen_key_text.has_value()) {
 		if (const auto imported = identity_key::from_export_string(*chosen_key_text)) {
 			if (seed.has_value() && *seed == *imported) {
-				account_message = "That is already your key.";
+				account_message = augs::localization::tr("account.already_key", "That is already your key.");
 			}
 			else if (seed.has_value()) {
 				import_to_confirm = *imported;
@@ -1237,17 +1238,12 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 			}
 		}
 		else {
-			account_message = "That file is not a private key.\n\nA key file holds a line starting with hypersomnia-key-v1:";
+			account_message = augs::localization::tr("account.not_private_key", "That file is not a private key.\n\nA key file holds a line starting with hypersomnia-key-v1:");
 		}
 	}
 
 	tooltip_on_hover(
-		"Restore your account from its private key file -\n"
-		"one you backed up (Backup -> Back up private key).\n"
-		"\n"
-		"Whoever has this file plays as you, for good.\n"
-		"To play on several computers with Steam, link each of them instead -\n"
-		"you can unlink one later."
+		augs::localization::tr("account.restore_help", "Restore your account from its private key file -\none you backed up (Backup -> Back up private key).\n\nWhoever has this file plays as you, for good.\nTo play on several computers with Steam, link each of them instead -\nyou can unlink one later.")
 	);
 
 	/*
@@ -1256,10 +1252,10 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 	if (import_to_confirm.has_value() && public_key.has_value()) {
 		::center_next_modal();
-		ImGui::OpenPopup("Switch account?##Import");
+		ImGui::OpenPopup(augs::localization::tr("account.switch_modal", "Switch account?##Import"));
 
-		if (ImGui::BeginPopupModal("Switch account?##Import", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-			text("Switch your account\n");
+		if (ImGui::BeginPopupModal(augs::localization::tr("account.switch_modal", "Switch account?##Import"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+			text(augs::localization::tr("settings.switch_account", "Switch your account\n"));
 
 			/*
 				Both keys in one column.
@@ -1286,13 +1282,13 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 			text("\nOnly restore a key you backed up yourself -\nwhoever gave you a key can play as you.\n");
 
 #if PLATFORM_WEB
-			text(typesafe_sprintf("To keep the progress of %x, download its private key first.", identity_key::short_form(*public_key)));
+			text(typesafe_sprintf(augs::localization::tr("account.keep_progress_download", "To keep the progress of %x, download its private key first."), identity_key::short_form(*public_key)));
 #else
-			text("The current key is kept as a backup file next to it.");
+			text(augs::localization::tr("settings.backup_nearby", "The current key is kept as a backup file next to it."));
 #endif
 
 #if PLATFORM_WEB
-			if (seed.has_value() && ::colored_button("DownloadBeforeSwitch", { { "Download current ", white }, { "private key", orange } })) {
+			if (seed.has_value() && ::colored_button("DownloadBeforeSwitch", { { augs::localization::tr("account.download_current", "Download current "), white }, { augs::localization::tr("account.private_key", "private key"), orange } })) {
 				::web_download_text(backup_file_name.c_str(), identity_key::to_export_string(*seed).c_str());
 			}
 #endif
@@ -1330,17 +1326,17 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 	if (reveal_private_key_open && public_key.has_value()) {
 		::center_next_modal();
-		ImGui::OpenPopup("Back up your account##Modal");
+		ImGui::OpenPopup(augs::localization::tr("account.backup_modal", "Back up your account##Modal"));
 
-		if (ImGui::BeginPopupModal("Back up your account##Modal", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-			::colored_text({ { "Whoever has your ", white }, { "private key", orange }, { " plays as you:", white } });
-			text_color("NEVER share it!", red);
+		if (ImGui::BeginPopupModal(augs::localization::tr("account.backup_modal", "Back up your account##Modal"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+			::colored_text({ { augs::localization::tr("account.whoever_has", "Whoever has your "), white }, { augs::localization::tr("account.private_key", "private key"), orange }, { augs::localization::tr("account.plays_as_you", " plays as you:"), white } });
+			text_color(augs::localization::tr("settings.never_share", "NEVER share it!"), red);
 			text("");
 
 #if !PLATFORM_WEB
-			text("Your private key is the file account.key.\nCopy it somewhere safe (e.g. a USB stick) - with it you restore your account.\n");
+			text(augs::localization::tr("settings.private_key_file", "Your private key is the file account.key.\nCopy it somewhere safe (e.g. a USB stick) - with it you restore your account.\n"));
 
-			const bool save_copy_clicked = ::colored_button("SaveKeyCopy", { { "Save a copy...", white } });
+			const bool save_copy_clicked = ::colored_button("SaveKeyCopy", { { augs::localization::tr("account.save_copy", "Save a copy..."), white } });
 
 			if (save_copy_clicked && !window.has_file_dialog()) {
 				/*
@@ -1358,7 +1354,7 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 							Named as the game's own file - where to put it back is plain then.
 						*/
 
-						if (auto path = window.save_file_dialog(filters, "Save a copy of your private key", std::string(identity_key::file_name))) {
+						if (auto path = window.save_file_dialog(filters, augs::localization::tr("settings.save_copy_dialog", "Save a copy of your private key"), std::string(identity_key::file_name))) {
 							return path;
 						}
 
@@ -1383,11 +1379,11 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 				The browser has no folder to show - the key is saved as a file instead.
 			*/
 
-			if (::colored_button("DownloadPrivateKey", { { "Download ", white }, { "private key", orange }, { " as a file", white } })) {
+			if (::colored_button("DownloadPrivateKey", { { augs::localization::tr("account.download_prefix", "Download "), white }, { augs::localization::tr("account.private_key", "private key"), orange }, { augs::localization::tr("account.as_file", " as a file"), white } })) {
 				::web_download_text(backup_file_name.c_str(), identity_key::to_export_string(*seed).c_str());
 			}
 
-			tooltip_on_hover("Keep the file somewhere safe - it lets you restore your account\n(Backup -> Restore from private key file).");
+			tooltip_on_hover(augs::localization::tr("account.backup_tip", "Keep the file somewhere safe - it lets you restore your account\n(Backup -> Restore from private key file)."));
 #endif
 
 			ImGui::Separator();
@@ -1420,10 +1416,10 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 	if (confirm_forget_key) {
 		::center_next_modal();
-		ImGui::OpenPopup("Start a new account?##Modal");
+		ImGui::OpenPopup(augs::localization::tr("account.new_modal", "Start a new account?##Modal"));
 
-		if (ImGui::BeginPopupModal("Start a new account?##Modal", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-			text("Start a new account in place of this one?\n");
+		if (ImGui::BeginPopupModal(augs::localization::tr("account.new_modal", "Start a new account?##Modal"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+			text(augs::localization::tr("settings.new_account_confirm", "Start a new account in place of this one?\n"));
 
 			if (public_key.has_value()) {
 				text("    " + identity_key::short_form(*public_key));
@@ -1435,15 +1431,15 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 
 #if PLATFORM_WEB
 			if (public_key.has_value()) {
-				text(typesafe_sprintf("To keep the progress of %x, download its private key first.", identity_key::short_form(*public_key)));
+				text(typesafe_sprintf(augs::localization::tr("account.keep_progress_download", "To keep the progress of %x, download its private key first."), identity_key::short_form(*public_key)));
 			}
 #else
-			::colored_text({ { "The old ", white }, { "private key", orange }, { " file is kept next to the new one as a backup -", white } });
-			text("delete it yourself to remove it for good.");
+			::colored_text({ { augs::localization::tr("account.old_prefix", "The old "), white }, { augs::localization::tr("account.private_key", "private key"), orange }, { augs::localization::tr("account.backup_suffix", " file is kept next to the new one as a backup -"), white } });
+			text(augs::localization::tr("settings.delete_old_key", "delete it yourself to remove it for good."));
 #endif
 
 #if PLATFORM_WEB
-			if (seed.has_value() && ::colored_button("DownloadBeforeForget", { { "Download current ", white }, { "private key", orange } })) {
+			if (seed.has_value() && ::colored_button("DownloadBeforeForget", { { augs::localization::tr("account.download_current", "Download current "), white }, { augs::localization::tr("account.private_key", "private key"), orange } })) {
 				::web_download_text(backup_file_name.c_str(), identity_key::to_export_string(*seed).c_str());
 			}
 #endif
@@ -1471,20 +1467,20 @@ void settings_gui_state::perform_account_manage_pane(augs::window& window) {
 					if (const auto backup = identity_key::forget(key_path)) {
 #if PLATFORM_WEB
 						(void)backup;
-						account_message = std::string("A new account is made right away.");
+						account_message = std::string(augs::localization::tr("account.new_immediately", "A new account is made right away."));
 #else
 						/*
 							Only the file's name - the whole path does not fit; it is next to account.key (Show key file in folder).
 						*/
 
 						account_message = typesafe_sprintf(
-							"A new account is made right away.\n\nThe old key is kept next to account.key as:\n    %x",
+							augs::localization::tr("account.new_backup_file", "A new account is made right away.\n\nThe old key is kept next to account.key as:\n    %x"),
 							augs::string_windows_friendly(backup->filename())
 						);
 #endif
 					}
 					else {
-						account_message = "Could not start a new account.\n\nSee the logs.";
+						account_message = augs::localization::tr("account.new_failed", "Could not start a new account.\n\nSee the logs.");
 					}
 
 					confirm_forget_key = false;
@@ -1588,7 +1584,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 		if (!signature.has_value()) {
 			unlink_succeeded = false;
-			unlink_result = std::string("Couldn't sign the unlink with your key.\n\nSee the logs.");
+			unlink_result = std::string(augs::localization::tr("account.unlink_sign_failed", "Couldn't sign the unlink with your key.\n\nSee the logs."));
 			return;
 		}
 
@@ -1607,14 +1603,14 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 	*/
 
 	if (linked) {
-		checkmark_line("This key is linked to your Steam account" + (steam_name.empty() ? std::string(".") : ": " + steam_name + "."), green);
+		checkmark_line(augs::localization::tr("account.linked_status", "This key is linked to your Steam account") + (steam_name.empty() ? std::string(".") : ": " + steam_name + "."), green);
 
 		/*
 			Linked, but not signed in right now - progress goes to the local key until it is.
 		*/
 
 		if (identity != nullptr && identity->sign_in_failed(identity_input, now)) {
-			text_color("Couldn't sign in to Steam - until then, progress counts towards your " + identity_key::account_kind_name_lowercase() + ".", orange);
+			text_color(augs::localization::tr("settings.steam_signin_error", "Couldn't sign in to Steam - until then, progress counts towards your ") + identity_key::account_kind_name_lowercase() + ".", orange);
 			ImGui::SameLine();
 
 			if (ImGui::Button("تلاش دوباره##LinkPaneSignIn")) {
@@ -1622,7 +1618,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 			}
 		}
 		else {
-			text_disabled("All progress counts towards this Steam account.");
+			text_disabled(augs::localization::tr("settings.steam_progress", "All progress counts towards this Steam account."));
 		}
 
 		if (!unlinking() && has_key && ImGui::Button("قطع پیوند با استیم...")) {
@@ -1651,11 +1647,11 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				link_flow_message.clear();
 			}
 			else {
-				account_message = "There is no key to link yet.";
+				account_message = augs::localization::tr("account.no_key_to_link", "There is no key to link yet.");
 			}
 		}
 
-		text_disabled("Once linked, progress counts towards the Steam account.\nThis key's progress so far stays with the key.");
+		text_disabled(augs::localization::tr("settings.link_note", "Once linked, progress counts towards the Steam account.\nThis key's progress so far stays with the key."));
 	}
 
 	/*
@@ -1681,7 +1677,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 		;
 
 		if (!signature.has_value()) {
-			finish(false, "Couldn't sign the link with your key.\n\nSee the logs.");
+			finish(false, augs::localization::tr("account.link_sign_failed", "Couldn't sign the link with your key.\n\nSee the logs."));
 			return;
 		}
 
@@ -1726,7 +1722,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				finish(false, refusal);
 			}
 			else {
-				finish(false, typesafe_sprintf("Couldn't reach %x.\n\nTry again later.", identity_input.broker_url));
+				finish(false, typesafe_sprintf(augs::localization::tr("account.broker_unreachable", "Couldn't reach %x.\n\nTry again later."), identity_input.broker_url));
 			}
 		}
 		else if (check == L::NONE) {
@@ -1734,7 +1730,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				The check was dropped on the way (e.g. the key changed) - never a modal waiting forever.
 			*/
 
-			finish(false, "The check was interrupted. Try again.");
+			finish(false, augs::localization::tr("account.check_interrupted", "The check was interrupted. Try again."));
 		}
 	}
 
@@ -1767,7 +1763,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 			identity->clear_link_check();
 			identity->recheck_link_quietly();
 			steam_link_state.clear();
-			finish(false, "The page in the browser is too old now. Try again.");
+			finish(false, augs::localization::tr("account.page_expired", "The page in the browser is too old now. Try again."));
 		}
 		else if (check != L::PENDING && now - link_checked_at >= 3.0) {
 			/*
@@ -1803,12 +1799,12 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				LOG("Unreadable answer for the unlink: %x", response.body);
 			}
 
-			return typesafe_sprintf("Couldn't reach %x.\n\nTry again later.", website_url);
+			return typesafe_sprintf(augs::localization::tr("account.website_unreachable", "Couldn't reach %x.\n\nTry again later."), website_url);
 		}();
 
 		if (error.empty()) {
 			unlink_succeeded = true;
-			unlink_result = std::string("Unlinked");
+			unlink_result = std::string(augs::localization::tr("account.unlinked_done", "Unlinked"));
 
 			if (identity != nullptr) {
 				identity->on_unlinked();
@@ -1816,7 +1812,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 		}
 		else {
 			unlink_succeeded = false;
-			unlink_result = std::string("Unlinking failed:\n") + error;
+			unlink_result = typesafe_sprintf(augs::localization::tr("account.unlink_failed", "Unlinking failed:\n%x"), error);
 		}
 
 		/*
@@ -1825,7 +1821,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 		if (link_flow == F::CONFIRM_UNLINKING) {
 			link_flow = error.empty() ? F::DECLINED : F::CONFIRM;
-			link_confirm_error = error.empty() ? std::string() : "Unlinking failed: " + error.substr(0, error.find('\n'));
+			link_confirm_error = error.empty() ? std::string() : typesafe_sprintf(augs::localization::tr("account.unlinking_failed", "Unlinking failed: %x"), error.substr(0, error.find('\n')));
 			unlink_result.reset();
 		}
 	}
@@ -1836,9 +1832,9 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 	if (link_flow != F::IDLE) {
 		::center_next_modal();
-		ImGui::OpenPopup("Link to your Steam account##Modal");
+		ImGui::OpenPopup(augs::localization::tr("account.link_modal", "Link to your Steam account##Modal"));
 
-		if (ImGui::BeginPopupModal("Link to your Steam account##Modal", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+		if (ImGui::BeginPopupModal(augs::localization::tr("account.link_modal", "Link to your Steam account##Modal"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 			auto close = [&]() {
 				const bool page_was_open = link_flow == F::NEEDS_STEAM_SIGN_IN;
 
@@ -1864,7 +1860,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 			};
 
 			if (link_flow == F::CHECKING_BEFORE) {
-				spinner_line("Checking with hypersomnia.io...", white);
+				spinner_line(augs::localization::tr("account.checking_website", "Checking with hypersomnia.io..."), white);
 				ImGui::Separator();
 
 				if (ImGui::Button("لغو##LinkChecking", ImVec2(120, 0))) {
@@ -1882,17 +1878,17 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				*/
 
 				if (::web_tab_was_blocked() != 0) {
-					text_color("The browser blocked the new tab - click Open it again,\nor copy the page's address and open it yourself:", orange);
+					text_color(augs::localization::tr("settings.browser_blocked", "The browser blocked the new tab - click Open it again,\nor copy the page's address and open it yourself:"), orange);
 					ImGui::SameLine();
 					copy_icon_button("LinkUrl", steam_link_url_cached);
 				}
 				else {
-					spinner_line("Continue in the new tab: sign in with Steam, then click Link.", white);
+					spinner_line(augs::localization::tr("account.continue_new_tab", "Continue in the new tab: sign in with Steam, then click Link."), white);
 				}
 #else
-				spinner_line("Continue in your browser: sign in with Steam, then click Link.", white);
+				spinner_line(augs::localization::tr("account.continue_browser", "Continue in your browser: sign in with Steam, then click Link."), white);
 #endif
-				text_disabled("The game continues by itself.");
+				text_disabled(augs::localization::tr("settings.continues", "The game continues by itself."));
 
 				ImGui::Separator();
 
@@ -1923,14 +1919,14 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 				const auto question = std::string(
 					link_found_elsewhere ?
-					"This key is linked to a Steam account - is it yours?" :
-					"Link to this Steam account?"
+					augs::localization::tr("account.question_existing", "This key is linked to a Steam account - is it yours?") :
+					augs::localization::tr("account.question_link", "Link to this Steam account?")
 				);
 
-				const auto check_profile = std::string("Open this Steam profile to make sure!");
-				const auto if_yours = std::string("If it's yours, it says \"Edit Profile\".");
-				const auto counts_there = std::string("Progress now counts towards your Steam account.");
-				const auto counts_here = "Progress counts towards your " + identity_key::account_kind_name_lowercase() + " again.";
+				const auto check_profile = std::string(augs::localization::tr("account.open_profile", "Open this Steam profile to make sure!"));
+				const auto if_yours = std::string(augs::localization::tr("account.profile_hint", "If it's yours, it says \"Edit Profile\"."));
+				const auto counts_there = std::string(augs::localization::tr("account.progress_steam", "Progress now counts towards your Steam account."));
+				const auto counts_here = typesafe_sprintf(augs::localization::tr("account.progress_local_again", "Progress counts towards your %x again."), identity_key::account_kind_name_lowercase());
 
 				{
 					auto widest = 0.0f;
@@ -1948,13 +1944,13 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 					text(question);
 				}
 				else if (link_flow == F::CONFIRM_UNLINKING) {
-					spinner_line("Unlinking...", white);
+					spinner_line(augs::localization::tr("account.unlinking", "Unlinking..."), white);
 				}
 				else if (link_flow == F::DECLINED) {
-					checkmark_line("Unlinked", green);
+					checkmark_line(augs::localization::tr("account.unlinked_done", "Unlinked"), green);
 				}
 				else {
-					checkmark_line("Successfully linked", green);
+					checkmark_line(augs::localization::tr("account.linked_done", "Successfully linked"), green);
 				}
 
 				/*
@@ -2022,7 +2018,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 								if (!unlinking()) {
 									link_flow = F::CONFIRM;
-									link_confirm_error = "Unlinking failed - try again.";
+									link_confirm_error = augs::localization::tr("account.unlink_retry", "Unlinking failed - try again.");
 									unlink_result.reset();
 								}
 							}
@@ -2067,16 +2063,17 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 
 	if (confirm_unlink) {
 		::center_next_modal();
-		ImGui::OpenPopup("Unlink?##Modal");
+		ImGui::OpenPopup(augs::localization::tr("account.unlink_modal", "Unlink?##Modal"));
 
-		if (ImGui::BeginPopupModal("Unlink?##Modal", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+		if (ImGui::BeginPopupModal(augs::localization::tr("account.unlink_modal", "Unlink?##Modal"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 			/*
-				The question, then "Unlinking..." and the result in its place - the avatar and the rest stay where they are.
+				The question, then augs::localization::tr("account.unlinking", "Unlinking...") and the result in its place - the avatar and the rest stay where they are.
 			*/
 
 			const auto shown_name = unlinked_name.empty() ? (steam_name.empty() ? steam_account : steam_name) : unlinked_name;
 			const auto key_counts_line = typesafe_sprintf(
-				"\nProgress will count towards your " + identity_key::account_kind_name_lowercase() + " (%x) again.",
+				augs::localization::tr("account.progress_key_again", "\nProgress will count towards your %x (%x) again."),
+				identity_key::account_kind_name_lowercase(),
 				has_key ? identity_key::short_form(*public_key) : std::string()
 			);
 
@@ -2097,17 +2094,14 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				}
 			}
 			else if (unlinking()) {
-				spinner_line("Unlinking...", white);
+				spinner_line(augs::localization::tr("account.unlinking", "Unlinking..."), white);
 				::link_avatar_and_name(shown_name, link_has_avatar);
 			}
 			else if (unlink_result.has_value()) {
 				checkmark_line(*unlink_result, green);
 				::link_avatar_and_name(shown_name, link_has_avatar);
 
-				text(typesafe_sprintf(
-					"\nProgress now counts towards your " + identity_key::account_kind_name_lowercase() + " (%x).",
-					has_key ? identity_key::short_form(*public_key) : std::string()
-				));
+				text(typesafe_sprintf(augs::localization::tr("account.progress_key_now", "\nProgress now counts towards your %x (%x)."), identity_key::account_kind_name_lowercase(), has_key ? identity_key::short_form(*public_key) : std::string()));
 
 				ImGui::Separator();
 
@@ -2116,7 +2110,7 @@ void settings_gui_state::perform_account_link_pane(const std::string& website_ur
 				}
 			}
 			else {
-				text("Unlink this game from your Steam account?");
+				text(augs::localization::tr("settings.unlink_confirm", "Unlink this game from your Steam account?"));
 				::link_avatar_and_name(shown_name, link_has_avatar);
 				text(key_counts_line);
 
@@ -2231,9 +2225,9 @@ void settings_gui_state::perform(
 		was_key_damaged = true;
 
 		::center_next_modal();
-		ImGui::OpenPopup("Your account key is damaged##Modal");
+		ImGui::OpenPopup(augs::localization::tr("account.damaged_title", "Your account key is damaged##Modal"));
 
-		if (ImGui::BeginPopupModal("Your account key is damaged##Modal", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+		if (ImGui::BeginPopupModal(augs::localization::tr("account.damaged_title", "Your account key is damaged##Modal"), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
 			perform_account_manage_pane(window);
 
 			/*
@@ -2356,7 +2350,7 @@ void settings_gui_state::perform(
 
 		auto do_lag_simulator = [&](auto& sim) {
 			//#if !IS_PRODUCTION_BUILD
-			revertable_checkbox("Enable lag simulator", sim.is_enabled);
+			revertable_checkbox(augs::localization::tr("settings.lag_simulator", "Enable lag simulator"), sim.is_enabled);
 
 			if (sim.is_enabled) {
 				auto& scope_cfg = sim.value;
@@ -2392,12 +2386,12 @@ void settings_gui_state::perform(
 			}
 
 			if (server_public_key.has_value()) {
-				text("Server public key:");
+				text(augs::localization::tr("settings.server_public_key", "Server public key:"));
 				ImGui::SameLine();
 				text(identity_key::short_form(*server_public_key));
 				ImGui::SameLine();
 				copy_icon_button("ServerKey", identity_key::full_form(*server_public_key));
-				tooltip_on_hover(typesafe_sprintf("An %x key - separate from your player account.", std::string(augs::key_scheme_name)));
+				tooltip_on_hover(typesafe_sprintf(augs::localization::tr("settings.key_scheme_help", "An %x key - separate from your player account."), std::string(augs::key_scheme_name)));
 				ImGui::Separator();
 			}
 
@@ -2409,7 +2403,7 @@ void settings_gui_state::perform(
 
 			switch (active_server_pane) {
 				case server_settings_pane::GAME: {
-					text_disabled("Used when hosting a server.");
+					text_disabled(augs::localization::tr("settings.key_note", "Used when hosting a server."));
 
 					do_section(server_vars_section::ARENA);
 
@@ -2445,11 +2439,11 @@ void settings_gui_state::perform(
 						thread_local bool show = false;
 						const auto flags = show ? 0 : ImGuiInputTextFlags_Password;
 
-						input_text(SCOPE_CFG_NVP(server_password), flags); ImGui::SameLine(); checkbox("Show##server_password", show); revert(scope_cfg.server_password);
-						text_disabled("If set, clients must provide this password to connect to the server.\nLeave empty to allow anyone to join.");
+						input_text(SCOPE_CFG_NVP(server_password), flags); ImGui::SameLine(); checkbox(augs::localization::tr("settings.show_pw", "Show##server_password"), show); revert(scope_cfg.server_password);
+						text_disabled(augs::localization::tr("settings.server_pw_help", "If set, clients must provide this password to connect to the server.\nLeave empty to allow anyone to join."));
 					}
 
-					text_disabled("Hosting from the game, only you have RCON.\nA dedicated server gives it by admin_profiles in its config: account ids (steam_..., key_...)\nwith their level - see README_SERVER.md.");
+					text_disabled(augs::localization::tr("settings.rcon_help", "Hosting from the game, only you have RCON.\nA dedicated server gives it by admin_profiles in its config: account ids (steam_..., key_...)\nwith their level - see README_SERVER.md."));
 
 					break;
 				}
@@ -2640,9 +2634,9 @@ void settings_gui_state::perform(
 				//input_text<100>(CONFIG_NVP(window.name), ImGuiInputTextFlags_EnterReturnsTrue); revert(config.window.name);
 
 #if DEPRECATED
-				revertable_checkbox("Auto-zoom", config.drawing.auto_zoom);
+				revertable_checkbox(augs::localization::tr("settings.auto_zoom", "Auto-zoom"), config.drawing.auto_zoom);
 
-				tooltip_on_hover("The game will automatically zoom in or out\nto match the height of the player's field of vision.\n(1920x1080 on most maps).");
+				tooltip_on_hover(augs::localization::tr("settings.auto_zoom_help", "The game will automatically zoom in or out\nto match the height of the player's field of vision.\n(1920x1080 on most maps)."));
 
 				if (!config.drawing.auto_zoom) {
 					auto indent = scoped_indent();
@@ -2811,7 +2805,7 @@ void settings_gui_state::perform(
 
 							ImGui::Separator();
 
-							revertable_enum_radio(std::string("Quality##") + std::to_string(field_id++), scope_cfg.sun_shadows.quality);
+							revertable_enum_radio(std::string(augs::localization::tr("settings.quality_id", "Quality##")) + std::to_string(field_id++), scope_cfg.sun_shadows.quality);
 
 							{
 								auto scope = scoped_indent();
@@ -2885,7 +2879,7 @@ void settings_gui_state::perform(
 							auto& scope_cfg = config.performance.special_effects;
 							revertable_slider(SCOPE_CFG_NVP(muzzle_flash_intensity), 0.f, 1.f);
 							revertable_slider(SCOPE_CFG_NVP(muzzle_flash_falloff), 0.f, 1.f);
-							tooltip_on_hover("Shape of muzzle flashes - the same for every gun at 0.5.\nLower spreads them further out, higher concentrates them near the muzzle.");
+							tooltip_on_hover(augs::localization::tr("settings.muzzle_shape_help", "Shape of muzzle flashes - the same for every gun at 0.5.\nLower spreads them further out, higher concentrates them near the muzzle."));
 							revertable_slider(SCOPE_CFG_NVP(particle_stream_amount), 0.f, 1.f);
 							revertable_slider(SCOPE_CFG_NVP(particle_burst_amount), 0.f, 1.f);
 #if !IS_PRODUCTION_BUILD
@@ -2894,7 +2888,7 @@ void settings_gui_state::perform(
 								not on the Revert button after it.
 							*/
 
-							text("Portal effects:");
+							text(augs::localization::tr("settings.portal_effects", "Portal effects:"));
 							ImGui::SameLine();
 
 							{
@@ -2902,12 +2896,12 @@ void settings_gui_state::perform(
 								enum_combo("###Portal effects", scope_cfg.portal_effects);
 							}
 
-							tooltip_on_hover("Developer builds only, for making new portal effects.\nPARTICLES: the real pixel particles - the most expensive.\nSHADER: a shader approximating them with formulas.\nSHADER_WITH_DATA: a shader approximating them with the particles' statistics from a texture - the game's.");
+							tooltip_on_hover(augs::localization::tr("settings.portal_mode_tip", "Developer builds only, for making new portal effects.\nPARTICLES: the real pixel particles - the most expensive.\nSHADER: a shader approximating them with formulas.\nSHADER_WITH_DATA: a shader approximating them with the particles' statistics from a texture - the game's."));
 							revert(scope_cfg.portal_effects);
 
 							if (scope_cfg.portal_effects == portal_effects_type::PARTICLES) {
 								revertable_slider(SCOPE_CFG_NVP(portal_particle_amount), 0.f, 2.f);
-								tooltip_on_hover("Scales the pixel particles of every portal.\nAll the portals in view still share at most 20000.");
+								tooltip_on_hover(augs::localization::tr("settings.portal_scale_help", "Scales the pixel particles of every portal.\nAll the portals in view still share at most 20000."));
 							}
 #endif
 						}
@@ -2926,7 +2920,7 @@ void settings_gui_state::perform(
 							revertable_slider(SCOPE_CFG_NVP(smoke_amount), 0.f, 1.f);
 
 							revertable_slider(SCOPE_CFG_NVP(max_particles_per_explosion), 0, 4000);
-							tooltip_on_hover("For an explosion the size of a force grenade's. Smaller explosions spawn proportionally fewer.");
+							tooltip_on_hover(augs::localization::tr("settings.explosion_particles_help", "For an explosion the size of a force grenade's. Smaller explosions spawn proportionally fewer."));
 
 							auto particle_sliders = [&](const auto& label, auto& scope_cfg) {
 								if (auto node = scoped_tree_node(label)) {
@@ -2952,9 +2946,9 @@ void settings_gui_state::perform(
 								}
 							};
 
-							if (auto node = scoped_tree_node("Advanced##ExplosionParticles")) {
-								particle_sliders("Fire particles (force grenades, skull rockets, bombs)", scope_cfg.fire_particles);
-								particle_sliders("Standard particles (other explosions)", scope_cfg.standard_particles);
+							if (auto node = scoped_tree_node(augs::localization::tr("settings.advanced_explosion_id", "Advanced##ExplosionParticles"))) {
+								particle_sliders(augs::localization::tr("settings.fire_particles", "Fire particles (force grenades, skull rockets, bombs)"), scope_cfg.fire_particles);
+								particle_sliders(augs::localization::tr("settings.standard_particles", "Standard particles (other explosions)"), scope_cfg.standard_particles);
 							}
 						}
 
@@ -2987,7 +2981,7 @@ void settings_gui_state::perform(
 						break;
 					}
 					case audio_settings_pane::SPATIALIZATION: {
-						revertable_enum("Output mode", config.audio.output_mode);
+						revertable_enum(augs::localization::tr("settings.output_mode", "Output mode"), config.audio.output_mode);
 
 						text("برای بلندگوها این گزینه را غیرفعال کنید!\nبرای هدفون، HRTF بهترین انتخاب است.");
 
@@ -3008,7 +3002,7 @@ void settings_gui_state::perform(
 						{
 							auto& scope_cfg = config.sound;
 
-							revertable_enum_radio("Keep listener position at:", scope_cfg.listener_reference);
+							revertable_enum_radio(augs::localization::tr("settings.local_listener", "Keep listener position at:"), scope_cfg.listener_reference);
 							revertable_checkbox("هم‌جهت‌کردن شنونده با شخصیت", scope_cfg.set_listener_orientation_to_character_orientation);
 						}
 
@@ -3061,7 +3055,7 @@ void settings_gui_state::perform(
 							/* Presets only matter with HRTF output. */
 							ImGui::BeginDisabled(audio_cfg.output_mode != audio_output_mode::STEREO_HRTF);
 
-							if (auto combo = scoped_combo("HRTF preset", current_preset_label.c_str(), ImGuiComboFlags_HeightLargest)) {
+							if (auto combo = scoped_combo(augs::localization::tr("settings.hrtf_preset", "HRTF preset"), current_preset_label.c_str(), ImGuiComboFlags_HeightLargest)) {
 								if (ImGui::IsWindowAppearing()) {
 									auto presets = augs::find_hrtf_presets(audio.get_device().get_paths());
 
@@ -3138,7 +3132,7 @@ void settings_gui_state::perform(
 
 							/* Elevation and front/back sound the same without HRTF. */
 							ImGui::BeginDisabled(config.audio.output_mode != audio_output_mode::STEREO_HRTF);
-							revertable_enum("Hear screen up/down as", scope_cfg.screen_vertical_as);
+							revertable_enum(augs::localization::tr("settings.vertical_as", "Hear screen up/down as"), scope_cfg.screen_vertical_as);
 							ImGui::EndDisabled();
 						}
 
@@ -3190,7 +3184,7 @@ void settings_gui_state::perform(
 							revertable_slider(SCOPE_CFG_NVP(max_simultaneous_bullet_trace_sounds), 0, 20);
 							revertable_slider(SCOPE_CFG_NVP(max_short_sounds), 0, static_cast<int>(SOUNDS_SOURCES_IN_POOL));
 
-							if (auto shell_sounds_node = scoped_tree_node("Shell sounds")) {
+							if (auto shell_sounds_node = scoped_tree_node(augs::localization::tr("settings.shell_sounds", "Shell sounds"))) {
 								revertable_slider("بهره", scope_cfg.shell_sounds_gain, 0.f, 1.f);
 								revertable_slider("بیشینهٔ برخورد پوکه با زمین برای هر سلاح", scope_cfg.max_shell_sounds_per_gun, 0, 7);
 								revertable_slider("بیشینهٔ غلتیدن پوکه برای هر سلاح", scope_cfg.max_shell_roll_sounds_per_gun, 0, 7);
@@ -3700,7 +3694,7 @@ void settings_gui_state::perform(
 
 						if (config.drawing.draw_teammate_indicators.is_enabled) {
 							auto indent = scoped_indent();
-							revertable_slider("Alpha##colors", config.drawing.draw_teammate_indicators.value, 0.f, 1.f);
+							revertable_slider(augs::localization::tr("settings.alpha_id_colors", "Alpha##colors"), config.drawing.draw_teammate_indicators.value, 0.f, 1.f);
 						}
 
 						revertable_checkbox("نمایش نشانگرهای تاکتیکی", config.drawing.draw_tactical_indicators.is_enabled);
@@ -3708,14 +3702,14 @@ void settings_gui_state::perform(
 
 						if (config.drawing.draw_tactical_indicators.is_enabled) {
 							auto indent = scoped_indent();
-							revertable_slider("Alpha##colors2", config.drawing.draw_tactical_indicators.value, 0.f, 1.f);
+							revertable_slider(augs::localization::tr("settings.alpha_id_colors2", "Alpha##colors2"), config.drawing.draw_tactical_indicators.value, 0.f, 1.f);
 						}
 
 						revertable_checkbox("نمایش نشانگرهای خطر", config.drawing.draw_danger_indicators.is_enabled);
 
 						if (config.drawing.draw_danger_indicators.is_enabled) {
 							auto indent = scoped_indent();
-							revertable_color_edit("Color", config.drawing.draw_danger_indicators.value);
+							revertable_color_edit(augs::localization::tr("settings.color", "Color"), config.drawing.draw_danger_indicators.value);
 						}
 
 						revertable_checkbox(SCOPE_CFG_NVP(draw_offscreen_indicators));
@@ -3740,14 +3734,14 @@ void settings_gui_state::perform(
 
 						if (config.drawing.draw_callout_indicators.is_enabled) {
 							auto indent = scoped_indent();
-							revertable_slider("Alpha##callouts", config.drawing.draw_callout_indicators.value, 0.f, 1.f);
+							revertable_slider(augs::localization::tr("settings.alpha_id_callouts", "Alpha##callouts"), config.drawing.draw_callout_indicators.value, 0.f, 1.f);
 						}
 
 						revertable_checkbox("نمایش نشانگرهای ناحیه", config.drawing.draw_area_markers.is_enabled);
 
 						if (config.drawing.draw_area_markers.is_enabled) {
 							auto indent = scoped_indent();
-							revertable_slider("Alpha##markers", config.drawing.draw_area_markers.value, 0.f, 1.f);
+							revertable_slider(augs::localization::tr("settings.alpha_id_markers", "Alpha##markers"), config.drawing.draw_area_markers.value, 0.f, 1.f);
 						}
 
 						if (auto tutorial_bar_node = scoped_tree_node("نوار پیشرفت آموزش")) {
@@ -3834,7 +3828,7 @@ void settings_gui_state::perform(
 								revertable_slider(SCOPE_CFG_NVP(master_alpha), 0.f, 1.f);
 								revertable_slider(SCOPE_CFG_NVP(background_alpha), 0.f, 1.f);
 								revertable_slider(SCOPE_CFG_NVP(size), 100, 600);
-								tooltip_on_hover("In pixels at 1080p - the minimap scales with the screen height.");
+								tooltip_on_hover(augs::localization::tr("settings.minimap_pixels", "In pixels at 1080p - the minimap scales with the screen height."));
 							};
 
 							/*
@@ -3845,7 +3839,7 @@ void settings_gui_state::perform(
 
 							do_appearance(minimap_state_type::NORMAL);
 
-							if (auto under_tab_node = scoped_tree_node("Under TAB")) {
+							if (auto under_tab_node = scoped_tree_node(augs::localization::tr("settings.under_tab", "Under TAB"))) {
 								do_appearance(minimap_state_type::UNDER_TAB);
 
 								revertable_enum_radio(SCOPE_CFG_NVP(tab_behavior));
@@ -3860,9 +3854,9 @@ void settings_gui_state::perform(
 							revertable_slider(SCOPE_CFG_NVP(dot_size_mult), 0.5f, 3.f);
 							revertable_slider(SCOPE_CFG_NVP(range_mult), 0.5f, 4.f);
 							revertable_slider(SCOPE_CFG_NVP(show_entire_map_if_fits_mult), 0.f, 4.f);
-							tooltip_on_hover("Shows the whole map if it fits within this many fields of view.\n0 disables it.");
+							tooltip_on_hover(augs::localization::tr("settings.minimap_fov", "Shows the whole map if it fits within this many fields of view.\n0 disables it."));
 
-							if (auto colors_node = scoped_tree_node("Colors")) {
+							if (auto colors_node = scoped_tree_node(augs::localization::tr("settings.colors", "Colors"))) {
 								revertable_color_edit(SCOPE_CFG_NVP(background_color));
 								revertable_color_edit(SCOPE_CFG_NVP(border_color));
 								revertable_color_edit(SCOPE_CFG_NVP(obstacle_color));
@@ -3870,7 +3864,7 @@ void settings_gui_state::perform(
 								revertable_color_edit(SCOPE_CFG_NVP(hazard_color));
 								revertable_color_edit(SCOPE_CFG_NVP(marker_color));
 								revertable_color_edit(SCOPE_CFG_NVP(fog_of_war_color));
-								tooltip_on_hover("Zero alpha disables the fog of war overlay.");
+								tooltip_on_hover(augs::localization::tr("settings.fog_alpha", "Zero alpha disables the fog of war overlay."));
 								revertable_color_edit(SCOPE_CFG_NVP(player_color));
 								revertable_color_edit(SCOPE_CFG_NVP(teammate_color));
 								revertable_color_edit(SCOPE_CFG_NVP(enemy_color));
@@ -3899,11 +3893,11 @@ void settings_gui_state::perform(
 
 						auto trajectory_options = [&](const auto label, bool& drawn, throw_trajectory_mode& mode) {
 							revertable_checkbox(label, drawn);
-							tooltip_on_hover("Shows where it would fly if thrown right now, bouncing off the walls.\nOtherwise it gets a straight laser like guns.");
+							tooltip_on_hover(augs::localization::tr("settings.throw_trajectory", "Shows where it would fly if thrown right now, bouncing off the walls.\nOtherwise it gets a straight laser like guns."));
 
 							if (drawn) {
 								auto indent = scoped_indent();
-								revertable_enum(std::string("Style##") + label, mode);
+								revertable_enum(std::string(augs::localization::tr("settings.style_label", "Style##")) + label, mode);
 							}
 						};
 
@@ -3932,11 +3926,11 @@ void settings_gui_state::perform(
 
 							if (any_silhouettes) {
 								revertable_checkbox("هنگام پرتاب با سلاح در دست دیگر، سایه‌ها حفظ شوند", scope_cfg.draw_throw_trajectories_during_side_throws);
-								tooltip_on_hover("Otherwise the trajectory is drawn as a laser for that short moment,\nin place of the laser of the gun.");
+								tooltip_on_hover(augs::localization::tr("settings.trajectory_laser_tip", "Otherwise the trajectory is drawn as a laser for that short moment,\nin place of the laser of the gun."));
 
 								revertable_slider("شفافیت سایه", scope_cfg.throw_trajectory_alpha, 0.f, 1.f);
 								revertable_slider("فاصلهٔ سایه‌ها", scope_cfg.throw_trajectory_gap, 0.f, 5.f);
-								tooltip_on_hover("Between the silhouettes, in their radii.");
+								tooltip_on_hover(augs::localization::tr("settings.between_silhouettes", "Between the silhouettes, in their radii."));
 							}
 
 							revertable_slider("شفافیت سایهٔ محل فرود", scope_cfg.throw_trajectory_end_alpha, 0.f, 1.f);
@@ -4035,7 +4029,7 @@ void settings_gui_state::perform(
 
 							revertable_color_edit(SCOPE_CFG_NVP(make_room_bg));
 							revertable_color_edit(SCOPE_CFG_NVP(make_room_active_bg));
-							tooltip_on_hover("A purchase that is made anyway - the oldest items fall out to make room.");
+							tooltip_on_hover(augs::localization::tr("settings.purchase_overflow", "A purchase that is made anyway - the oldest items fall out to make room."));
 						}
 
 						auto& scope_cfg = config.arena_mode_gui;
@@ -4048,18 +4042,18 @@ void settings_gui_state::perform(
 							revertable_slider(SCOPE_CFG_NVP(weapon_icon_horizontal_pad), 0u, 20u);
 							revertable_slider(SCOPE_CFG_NVP(show_recent_knockouts_num), 0u, 20u);
 							revertable_slider(SCOPE_CFG_NVP(keep_recent_knockouts_for_seconds), 0.f, 20.f);
-							revertable_slider("Max weapon icon height (0 for no limit)", scope_cfg.max_weapon_icon_height, 0u, 100u);
+							revertable_slider(augs::localization::tr("settings.weapon_icon_height", "Max weapon icon height (0 for no limit)"), scope_cfg.max_weapon_icon_height, 0u, 100u);
 						}
 
 						if (auto node = scoped_tree_node("نشانگر پول")) {
 							auto scope = scoped_indent();
 
-							drag("Money indicator position X", scope_cfg.money_indicator_pos.x, 0.3f, -vec2i(screen_size).x, vec2i(screen_size).x);
-							drag("Money indicator position Y", scope_cfg.money_indicator_pos.y, 0.3f, -vec2i(screen_size).y, vec2i(screen_size).y);
+							drag(augs::localization::tr("settings.money_x", "Money indicator position X"), scope_cfg.money_indicator_pos.x, 0.3f, -vec2i(screen_size).x, vec2i(screen_size).x);
+							drag(augs::localization::tr("settings.money_y", "Money indicator position Y"), scope_cfg.money_indicator_pos.y, 0.3f, -vec2i(screen_size).y, vec2i(screen_size).y);
 
-							revertable_color_edit("Money indicator color", scope_cfg.money_indicator_color);
-							revertable_color_edit("Money bar color", scope_cfg.money_bar_color);
-							revertable_color_edit("Award indicator color", scope_cfg.award_indicator_color);
+							revertable_color_edit(augs::localization::tr("settings.money_color", "Money indicator color"), scope_cfg.money_indicator_color);
+							revertable_color_edit(augs::localization::tr("settings.money_bar", "Money bar color"), scope_cfg.money_bar_color);
+							revertable_color_edit(augs::localization::tr("settings.award_color", "Award indicator color"), scope_cfg.award_indicator_color);
 							revertable_slider(SCOPE_CFG_NVP(show_recent_awards_num), 0u, 20u);
 							revertable_slider(SCOPE_CFG_NVP(keep_recent_awards_for_seconds), 0.f, 20.f);
 						}
@@ -4170,7 +4164,7 @@ void settings_gui_state::perform(
 
 #if !PLATFORM_WEB
 							if (signed_in.avatar_image_path.empty()) {
-								const auto tooltip = typesafe_sprintf("Change avatar\n\nAny image - scaled down to %xx%x.", max_avatar_side_v, max_avatar_side_v);
+								const auto tooltip = typesafe_sprintf(augs::localization::tr("settings.change_avatar", "Change avatar\n\nAny image - scaled down to %xx%x."), max_avatar_side_v, max_avatar_side_v);
 
 								const bool avatar_clicked = editable_image_overlay("Avatar", pos, ImVec2(avatar_size.x, avatar_size.y), tooltip);
 
@@ -4181,11 +4175,11 @@ void settings_gui_state::perform(
 									chosen_avatar = launch_async(
 										[&window]() -> std::optional<augs::path_type> {
 											const std::vector<augs::window::file_dialog_filter> filters = {
-												{ "Image file", "*.png;*.jpg;*.jpeg;*.bmp;*.tga" },
+												{ augs::localization::tr("settings.avatar_file", "Image file"), "*.png;*.jpg;*.jpeg;*.bmp;*.tga" },
 												{ "All files", "*" }
 											};
 		
-											const auto path = window.open_file_dialog(filters, "Choose avatar image");
+											const auto path = window.open_file_dialog(filters, augs::localization::tr("settings.choose_avatar", "Choose avatar image"));
 		
 											if (!path.has_value()) {
 												return std::nullopt;
@@ -4228,16 +4222,16 @@ void settings_gui_state::perform(
 
 						{
 #if WEB_CRAZYGAMES
-							const auto label = std::string("Nickname (guest)");
+							const auto label = std::string(augs::localization::tr("settings.guest_nickname", "Nickname (guest)"));
 #else
-							const auto label = typesafe_sprintf("Nickname (%x-%x characters)", min_nickname_length_v, max_nickname_length_v);
+							const auto label = typesafe_sprintf(augs::localization::tr("settings.nickname_length", "Nickname (%x-%x characters)"), min_nickname_length_v, max_nickname_length_v);
 #endif
 
 							if (account_profile_in_effect) {
 								auto shown = std::string(signed_in.nickname);
 								auto scope = maybe_disabled_cols({}, true);
 								input_text(label, shown, ImGuiInputTextFlags_ReadOnly);
-								tooltip_on_hover(typesafe_sprintf("Uncheck \"Use my %x name and avatar\" to use your own.", signed_in.provider_label));
+								tooltip_on_hover(typesafe_sprintf(augs::localization::tr("settings.use_profile_tip", "Uncheck \"Use my %x name and avatar\" to use your own."), signed_in.provider_label));
 							}
 							else {
 								revertable_input_text(label, scope_cfg.nickname);
@@ -4245,15 +4239,15 @@ void settings_gui_state::perform(
 						}
 
 						/*
-							Not while it is being typed - deleting the last letter must not put "Player" under the cursor.
+							Not while it is being typed - deleting the last letter must not put augs::localization::tr("settings.player", "Player") under the cursor.
 						*/
 
 						if (scope_cfg.nickname.length() < min_nickname_length_v && !ImGui::IsAnyItemActive()) {
-							scope_cfg.nickname = "Player";
+							scope_cfg.nickname = augs::localization::tr("settings.player", "Player");
 						}
 
-						revertable_input_text("Clan", scope_cfg.clan);
-						tooltip_on_hover("Displayed e.g. in scoreboard.\n\nUp to 20 characters.");
+						revertable_input_text(augs::localization::tr("settings.clan", "Clan"), scope_cfg.clan);
+						tooltip_on_hover(augs::localization::tr("settings.nickname_scoreboard_tip", "Displayed e.g. in scoreboard.\n\nUp to 20 characters."));
 
 #if !PLATFORM_WEB
 						if (signed_in.avatar_image_path.empty()) {
@@ -4267,7 +4261,7 @@ void settings_gui_state::perform(
 #endif
 
 						if (const auto& provider = signed_in.provider_label; !provider.empty()) {
-							checkbox(typesafe_sprintf("Use my %x name and avatar", provider), scope_cfg.use_account_profile);
+							checkbox(typesafe_sprintf(augs::localization::tr("settings.use_profile", "Use my %x name and avatar"), provider), scope_cfg.use_account_profile);
 						}
 
 						ImGui::EndGroup();
@@ -4411,7 +4405,7 @@ void settings_gui_state::perform(
 
 				switch (active_client_pane) {
 					case client_settings_pane::GENERAL: {
-						revertable_checkbox("Record demo", scope_cfg.record_demo);
+						revertable_checkbox(augs::localization::tr("settings.record_demo", "Record demo"), scope_cfg.record_demo);
 
 #if 0
 						if (scope_cfg.demo_recording_path.is_enabled) {
@@ -4430,15 +4424,15 @@ void settings_gui_state::perform(
 
 #if 0
 						if (auto node = scoped_tree_node("پیشرفته")) {
-							revertable_enum_radio("Spectate:", scope_cfg.spectated_arena_type, true);
+							revertable_enum_radio(augs::localization::tr("settings.spectate", "Spectate:"), scope_cfg.spectated_arena_type, true);
 							revertable_slider(SCOPE_CFG_NVP(max_buffered_server_commands), 0u, 10000u);
 							revertable_slider(SCOPE_CFG_NVP(max_predicted_client_commands), 0u, 3000u);
 						}
 #endif
 
-						revertable_slider("Max direct file bandwidth (per second)", scope_cfg.max_direct_file_bandwidth, 0.0f, 2.f, "%.2f MB");
+						revertable_slider(augs::localization::tr("settings.max_bandwidth", "Max direct file bandwidth (per second)"), scope_cfg.max_direct_file_bandwidth, 0.0f, 2.f, "%.2f MB");
 
-						tooltip_on_hover("If the external provider does not have the hosted map,\nthe client will download it directly through UDP as a fallback mechanism.\nNote this will always be the case with Editor playtesting.");
+						tooltip_on_hover(augs::localization::tr("settings.external_fallback_tip", "If the external provider does not have the hosted map,\nthe client will download it directly through UDP as a fallback mechanism.\nNote this will always be the case with Editor playtesting."));
 
 						break;
 					}
@@ -4457,7 +4451,7 @@ void settings_gui_state::perform(
 
 						ImGui::Separator();
 
-						text_color("Prediction settings", yellow);
+						text_color(augs::localization::tr("settings.prediction", "Prediction settings"), yellow);
 
 						ImGui::Separator();
 
@@ -4465,16 +4459,16 @@ void settings_gui_state::perform(
 							auto& lag = config.lag_compensation;
 							auto& effects = lag.effect_prediction;
 
-							revertable_enum("Local player death", lag.local_player_death);
-							revertable_enum("Death particles of killed players", effects.death_particles);
-							revertable_enum("Death sounds of killed players", effects.death_sounds);
-							revertable_enum("Item drop sounds of killed players", effects.item_drop_sounds);
-							revertable_enum("Body drop sounds of killed players", effects.body_drop_sounds);
+							revertable_enum(augs::localization::tr("settings.death_local", "Local player death"), lag.local_player_death);
+							revertable_enum(augs::localization::tr("settings.death_particles", "Death particles of killed players"), effects.death_particles);
+							revertable_enum(augs::localization::tr("settings.death_sounds", "Death sounds of killed players"), effects.death_sounds);
+							revertable_enum(augs::localization::tr("settings.item_drop_sounds", "Item drop sounds of killed players"), effects.item_drop_sounds);
+							revertable_enum(augs::localization::tr("settings.body_drop_sounds", "Body drop sounds of killed players"), effects.body_drop_sounds);
 						}
 
 						ImGui::Separator();
 
-						text_color("Jitter compensation", yellow);
+						text_color(augs::localization::tr("settings.jitter", "Jitter compensation"), yellow);
 
 						ImGui::Separator();
 
@@ -4505,12 +4499,12 @@ void settings_gui_state::perform(
 
 				switch (active_editor_pane) {
 					case editor_settings_pane::AUTOSAVE: {
-						revertable_checkbox("Autosave when window loses focus", config.editor.autosave.on_lost_focus);
-						revertable_checkbox("Autosave periodically", config.editor.autosave.periodically);
+						revertable_checkbox(augs::localization::tr("settings.autosave_focus", "Autosave when window loses focus"), config.editor.autosave.on_lost_focus);
+						revertable_checkbox(augs::localization::tr("settings.autosave_periodic", "Autosave periodically"), config.editor.autosave.periodically);
 
 						if (config.editor.autosave.periodically) {
 							auto scope = scoped_indent();
-							text("Autosave once per");
+							text(augs::localization::tr("settings.autosave_period", "Autosave once per"));
 							ImGui::SameLine();
 							revertable_drag("minutes", config.editor.autosave.once_every_min, 0.002, 0.05, 2000.0);
 						}
@@ -4518,7 +4512,7 @@ void settings_gui_state::perform(
 						text_disabled("(Note that when you exit the editor with unsaved changes,\nyour work will ALWAYS be autosaved)");
 
 #if TODO
-						text("Remember last");
+						text(augs::localization::tr("settings.remember_last", "Remember last"));
 						ImGui::SameLine();
 
 						revertable_drag("commands for undoing", config.editor.remember_last_n_commands, 1, 10, 2000);
@@ -4526,22 +4520,22 @@ void settings_gui_state::perform(
 
 						ImGui::Separator();
 
-						text("If loaded autosave, show: ");
+						text(augs::localization::tr("settings.autosave_loaded", "If loaded autosave, show: "));
 						ImGui::SameLine();
 						revertable_enum("##WhenAutosave", config.editor.autosave.if_loaded_autosave_show);
-						revertable_checkbox("Alert when loaded autosave", config.editor.autosave.alert_when_loaded_autosave);
+						revertable_checkbox(augs::localization::tr("settings.autosave_alert", "Alert when loaded autosave"), config.editor.autosave.alert_when_loaded_autosave);
 
 						if (config.editor.autosave.if_loaded_autosave_show == editor_autosave_load_option::AUTOSAVED_VERSION) {
-							tooltip_on_hover("Whenever you open a project that has autosaved changes,\nthis will show a popup that forces you to click OK so that\nyou never miss the fact you've opened an autosave.\n\nYou can safely untick it if the popup annoys you.");
+							tooltip_on_hover(augs::localization::tr("settings.autosave_popup_tip", "Whenever you open a project that has autosaved changes,\nthis will show a popup that forces you to click OK so that\nyou never miss the fact you've opened an autosave.\n\nYou can safely untick it if the popup annoys you."));
 						}
 						else {
-							tooltip_on_hover("Whenever you open a project that has autosaved changes,\nthis will show a popup that forces you to click OK so that\nyou never miss the fact autosave is available.\n\nYou can safely untick it if the popup annoys you.");
+							tooltip_on_hover(augs::localization::tr("settings.autosave_available_tip", "Whenever you open a project that has autosaved changes,\nthis will show a popup that forces you to click OK so that\nyou never miss the fact autosave is available.\n\nYou can safely untick it if the popup annoys you."));
 						}
 
 						break;
 					}
 					case editor_settings_pane::NODES: {
-						revertable_checkbox("Warp cursor when moving nodes with T", config.editor.warp_cursor_when_moving_nodes);
+						revertable_checkbox(augs::localization::tr("settings.warp_cursor", "Warp cursor when moving nodes with T"), config.editor.warp_cursor_when_moving_nodes);
 
 						{
 							auto& scope_cfg = config.editor;
@@ -4549,7 +4543,7 @@ void settings_gui_state::perform(
 						}
 
 						ImGui::Separator();
-						text_color("Highlights", yellow);
+						text_color(augs::localization::tr("settings.highlights", "Highlights"), yellow);
 						ImGui::Separator();
 
 						{
@@ -4576,7 +4570,7 @@ void settings_gui_state::perform(
 					case editor_settings_pane::GRID: {
 						auto& scope_cfg = config.editor.grid.render;
 
-						if (auto lines = scoped_tree_node("Line colors")) {
+						if (auto lines = scoped_tree_node(augs::localization::tr("settings.line_colors", "Line colors"))) {
 							for (std::size_t i = 0; i < scope_cfg.line_colors.size(); ++i) {
 								revertable_color_edit(std::to_string(i), scope_cfg.line_colors[i]);
 							}
@@ -4585,12 +4579,12 @@ void settings_gui_state::perform(
 						{
 							auto& po2 = scope_cfg.maximum_power_of_two;
 
-							revertable_slider("Maximum power of 2", po2, 3u, 20u);
+							revertable_slider(augs::localization::tr("settings.max_power_two", "Maximum power of 2"), po2, 3u, 20u);
 							ImGui::SameLine();
 							text(typesafe_sprintf("(Max grid size: %x)", 1 << po2));
 						}
 
-						revertable_slider("Alpha", scope_cfg.alpha_multiplier, 0.f, 1.f);
+						revertable_slider(augs::localization::tr("settings.alpha", "Alpha"), scope_cfg.alpha_multiplier, 0.f, 1.f);
 						revertable_slider(SCOPE_CFG_NVP(hide_grids_smaller_than), 0u, 128u);
 
 						break;
@@ -4599,9 +4593,9 @@ void settings_gui_state::perform(
 						revertable_drag("Panning speed", config.editor.camera.panning_speed, 0.001f, -10.f, 10.f);
 
 #if 0
-						if (auto node = scoped_tree_node("\"Go to\" dialogs")) {
-							revertable_slider("Width", config.editor.go_to.dialog_width, 30u, static_cast<unsigned>(screen_size.x));
-							revertable_slider("Number of lines to show", config.editor.go_to.num_lines, 1u, 300u);
+						if (auto node = scoped_tree_node(augs::localization::tr("settings.goto_dialogs", "\"Go to\" dialogs"))) {
+							revertable_slider(augs::localization::tr("settings.width", "Width"), config.editor.go_to.dialog_width, 30u, static_cast<unsigned>(screen_size.x));
+							revertable_slider(augs::localization::tr("settings.lines_to_show", "Number of lines to show"), config.editor.go_to.num_lines, 1u, 300u);
 						}
 #endif
 
@@ -4631,9 +4625,9 @@ void settings_gui_state::perform(
 						thread_local bool show = false;
 						const auto flags = show ? 0 : ImGuiInputTextFlags_Password;
 
-						input_text("Upload API key", scope_cfg.upload_api_key, flags); ImGui::SameLine(); checkbox("Show", show); revert(scope_cfg.upload_api_key);
+						input_text(augs::localization::tr("settings.upload_api_key", "Upload API key"), scope_cfg.upload_api_key, flags); ImGui::SameLine(); checkbox(augs::localization::tr("settings.show", "Show"), show); revert(scope_cfg.upload_api_key);
 
-						revertable_input_text("Upload URL", scope_cfg.upload_url);
+						revertable_input_text(augs::localization::tr("settings.upload_url", "Upload URL"), scope_cfg.upload_url);
 
 						break;
 					}
@@ -4643,8 +4637,8 @@ void settings_gui_state::perform(
 				}
 
 #if 0
-				if (auto node = scoped_tree_node("Appearance")) {
-					if (auto node = scoped_tree_node("Property editor")) {
+				if (auto node = scoped_tree_node(augs::localization::tr("settings.appearance", "Appearance"))) {
+					if (auto node = scoped_tree_node(augs::localization::tr("settings.property_editor", "Property editor"))) {
 						auto& scope_cfg = config.editor.property_editor;
 
 						revertable_color_edit(SCOPE_CFG_NVP(different_values_frame_bg));
@@ -4659,13 +4653,13 @@ void settings_gui_state::perform(
 					revertable_color_edit(SCOPE_CFG_NVP(rectangular_selection_border_color));
 				}
 
-				if (auto node = scoped_tree_node("Player")) {
+				if (auto node = scoped_tree_node(augs::localization::tr("settings.player", "Player"))) {
 					auto& scope_cfg = config.editor.player;
 
 					revertable_slider(SCOPE_CFG_NVP(snapshot_interval_in_steps), 400u, 5000u);
 				}
 
-				if (auto node = scoped_tree_node("Debug")) {
+				if (auto node = scoped_tree_node(augs::localization::tr("settings.debug", "Debug"))) {
 					auto& scope_cfg = config.editor;
 
 					revertable_checkbox(SCOPE_CFG_NVP(save_entropies_to_live_file));
@@ -4682,30 +4676,30 @@ void settings_gui_state::perform(
 				switch (active_advanced_pane) {
 					case advanced_settings_pane::SYSTEM: {
 #if !PLATFORM_WEB
-						revertable_checkbox("Draw own cursor in fullscreen", config.window.draw_own_cursor_in_fullscreen);
+						revertable_checkbox(augs::localization::tr("settings.draw_cursor_fullscreen", "Draw own cursor in fullscreen"), config.window.draw_own_cursor_in_fullscreen);
 
 #if 0
-						tooltip_on_hover("Try this if the cursor malfunctions for any reason.\nE.g. sometimes the system cursor disappears in fullscreen on Windows,\nor it breaks with fractional scaling on Wayland.");
+						tooltip_on_hover(augs::localization::tr("settings.cursor_help", "Try this if the cursor malfunctions for any reason.\nE.g. sometimes the system cursor disappears in fullscreen on Windows,\nor it breaks with fractional scaling on Wayland."));
 #else
-						tooltip_on_hover("Experiment if the cursor malfunctions for any reason.");
+						tooltip_on_hover(augs::localization::tr("settings.cursor_experimental", "Experiment if the cursor malfunctions for any reason."));
 #endif
 #endif
 
 #if PLATFORM_UNIX
-						revertable_checkbox("Map CAPS LOCK to ESC", config.window.map_caps_lock_to_esc);
+						revertable_checkbox(augs::localization::tr("settings.map_caps", "Map CAPS LOCK to ESC"), config.window.map_caps_lock_to_esc);
 #endif
 
 #if !PLATFORM_WEB
 						ImGui::Separator();
 
-						text_color("Automatic updates", yellow);
+						text_color(augs::localization::tr("settings.auto_updates", "Automatic updates"), yellow);
 
 						ImGui::Separator();
 
 						{
 							auto& scope_cfg = config.self_update;
 
-							revertable_checkbox("Automatically update when the game starts", scope_cfg.update_on_launch);
+							revertable_checkbox(augs::localization::tr("settings.update_on_launch", "Automatically update when the game starts"), scope_cfg.update_on_launch);
 							revertable_slider(SCOPE_CFG_NVP(update_connection_timeout_secs), 1, 3600);
 
 							input_text<100>(SCOPE_CFG_NVP(update_host), ImGuiInputTextFlags_EnterReturnsTrue); revert(config.self_update.update_host);
@@ -4714,14 +4708,14 @@ void settings_gui_state::perform(
 
 						ImGui::Separator();
 
-						text_color("Info", yellow);
+						text_color(augs::localization::tr("settings.info", "Info"), yellow);
 
 						ImGui::Separator();
 
 						const auto cwd = augs::get_current_working_directory();
-						text("Working directory: %x", cwd, std::filesystem::absolute(cwd));
-						text("Cache folder location: %x (%x)", CACHE_DIR, std::filesystem::absolute(CACHE_DIR));
-						text("User folder location: %x (%x)", USER_DIR, std::filesystem::absolute(USER_DIR));
+						text(augs::localization::tr("settings.workdir", "Working directory: %x"), cwd, std::filesystem::absolute(cwd));
+						text(augs::localization::tr("settings.cache_location", "Cache folder location: %x (%x)"), CACHE_DIR, std::filesystem::absolute(CACHE_DIR));
+						text(augs::localization::tr("settings.user_location", "User folder location: %x (%x)"), USER_DIR, std::filesystem::absolute(USER_DIR));
 
 						if (ImGui::Button("ذخیرهٔ گزارش خطایابی")) {
 							const auto logs = program_log::get_current().get_complete();
@@ -4737,17 +4731,17 @@ void settings_gui_state::perform(
 						break;
 					}
 					case advanced_settings_pane::NETWORK: {
-						input_text("Server list provider", config.server_list_provider, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.server_list_provider);
-						input_text("WebRTC signalling server", config.webrtc_signalling_server_url, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.webrtc_signalling_server_url);
-						input_text("Identity broker", config.identity_broker_url, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.identity_broker_url);
-						input_text("Website", config.website_url, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.website_url);
+						input_text(augs::localization::tr("settings.server_list_provider", "Server list provider"), config.server_list_provider, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.server_list_provider);
+						input_text(augs::localization::tr("settings.signalling_server", "WebRTC signalling server"), config.webrtc_signalling_server_url, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.webrtc_signalling_server_url);
+						input_text(augs::localization::tr("settings.identity_broker", "Identity broker"), config.identity_broker_url, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.identity_broker_url);
+						input_text(augs::localization::tr("settings.website", "Website"), config.website_url, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.website_url);
 
 						if (!identity_error.empty()) {
-							text_color("Signing in: " + identity_error, orange);
+							text_color(augs::localization::tr("settings.signing_in", "Signing in: ") + identity_error, orange);
 						}
 
 #if 0
-						input_text("Port probing host", config.nat_detection.port_probing.host.address, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.nat_detection.port_probing.host.address);
+						input_text(augs::localization::tr("settings.port_probe_host", "Port probing host"), config.nat_detection.port_probing.host.address, ImGuiInputTextFlags_EnterReturnsTrue); revert(config.nat_detection.port_probing.host.address);
 #endif
 
 #if BUILD_NATIVE_SOCKETS
@@ -4759,8 +4753,8 @@ void settings_gui_state::perform(
 						break;
 					}
 					case advanced_settings_pane::RENDERING: {
-						revertable_checkbox("Stencil before light pass", config.drawing.stencil_before_light_pass);
-						tooltip_on_hover("If your field of view is glitched (disappearing enemies),\ntry toggling on and off.");
+						revertable_checkbox(augs::localization::tr("settings.stencil_light", "Stencil before light pass"), config.drawing.stencil_before_light_pass);
+						tooltip_on_hover(augs::localization::tr("settings.fov_tip", "If your field of view is glitched (disappearing enemies),\ntry toggling on and off."));
 
 						{
 							auto& scope_cfg = config.drawing;
@@ -4777,7 +4771,7 @@ void settings_gui_state::perform(
 
 						const auto concurrency = static_cast<int>(std::thread::hardware_concurrency());
 
-						text("Concurrent hardware threads:");
+						text(augs::localization::tr("settings.concurrent_threads", "Concurrent hardware threads:"));
 						ImGui::SameLine();
 						text_color(typesafe_sprintf("%x\n", concurrency), green);
 
@@ -4804,7 +4798,7 @@ void settings_gui_state::perform(
 								text_disabled(note);
 							}
 
-							revertable_checkbox("Override", custom.is_enabled);
+							revertable_checkbox(augs::localization::tr("settings.override", "Override"), custom.is_enabled);
 
 							if (custom.is_enabled) {
 								auto indent = scoped_indent();
@@ -4832,16 +4826,16 @@ void settings_gui_state::perform(
 						revertable_slider(SCOPE_CFG_NVP(max_particles_in_single_job), 1000, 20000);
 #else
 						(void)scope_cfg;
-						text_disabled("Not configurable in the browser.");
+						text_disabled(augs::localization::tr("settings.browser_config", "Not configurable in the browser."));
 #endif
 
 						break;
 					}
 					case advanced_settings_pane::DEBUG: {
-						revertable_checkbox("Show FPS", config.session.show_fps);
-						revertable_checkbox("Show performance", config.session.show_performance);
-						revertable_checkbox("Show logs", config.session.show_logs);
-						revertable_checkbox("Log keystrokes", config.window.log_keystrokes);
+						revertable_checkbox(augs::localization::tr("settings.show_fps", "Show FPS"), config.session.show_fps);
+						revertable_checkbox(augs::localization::tr("settings.show_performance", "Show performance"), config.session.show_performance);
+						revertable_checkbox(augs::localization::tr("settings.show_logs", "Show logs"), config.session.show_logs);
+						revertable_checkbox(augs::localization::tr("settings.log_keys", "Log keystrokes"), config.window.log_keystrokes);
 
 						{
 							auto& scope_cfg = config.debug;
@@ -4850,11 +4844,11 @@ void settings_gui_state::perform(
 						}
 
 #if PLATFORM_WEB || !IS_PRODUCTION_BUILD
-						revertable_checkbox("Suppress client webhooks", config.client.suppress_webhooks);
+						revertable_checkbox(augs::localization::tr("settings.suppress_webhooks", "Suppress client webhooks"), config.client.suppress_webhooks);
 #endif
-						revertable_slider("Camera query aabb add", config.session.camera_query_aabb_add, 0.f, 500.f);
+						revertable_slider(augs::localization::tr("settings.camera_query", "Camera query aabb add"), config.session.camera_query_aabb_add, 0.f, 500.f);
 						
-						revertable_checkbox("Draw debug lines", config.debug_drawing.enabled);
+						revertable_checkbox(augs::localization::tr("settings.debug_lines", "Draw debug lines"), config.debug_drawing.enabled);
 
 						if (config.debug_drawing.enabled) {
 							auto indent = scoped_indent();
@@ -4870,20 +4864,20 @@ void settings_gui_state::perform(
 						}
 
 #if BUILD_TEST_SCENES
-						text("Test scenes (%x)", "built-in");
+						text("Test scenes (%x)", augs::localization::tr("settings.builtin_scenes", "built-in"));
 #else
-						text("Test scenes (%x)", "not built-in");
+						text("Test scenes (%x)", augs::localization::tr("settings.external_scenes", "not built-in"));
 #endif
 
 						{
 							auto indent = scoped_indent();
 
-							revertable_checkbox("Create minimal", config.test_scene.create_minimal);
-							revertable_slider("Tickrate", config.test_scene.scene_tickrate, 10u, 300u);
+							revertable_checkbox(augs::localization::tr("settings.create_minimal", "Create minimal"), config.test_scene.create_minimal);
+							revertable_slider(augs::localization::tr("settings.tickrate", "Tickrate"), config.test_scene.scene_tickrate, 10u, 300u);
 						}
 
 #if !PLATFORM_WEB
-						text("Content regeneration");
+						text(augs::localization::tr("settings.content_regen", "Content regeneration"));
 
 						{
 							auto indent = scoped_indent();
@@ -5039,24 +5033,18 @@ bool do_zoom_slider(const char* const label, augs::maybe<real32>& zoom) {
 	*/
 
 	auto shown_zoom = zoom.is_enabled ? zoom.value : min_zoom_override_v;
-	const bool moved = slider(label, shown_zoom, min_zoom_override_v, max_zoom_override_v, zoom.is_enabled ? "%.2fx" : "Map default");
+	const bool moved = slider(label, shown_zoom, min_zoom_override_v, max_zoom_override_v, zoom.is_enabled ? "%.2fx" : augs::localization::tr("settings.map_default", "Map default"));
 
 	if (moved) {
 		zoom = augs::maybe<real32>::enabled(::sanitize_zoom_override(shown_zoom));
 	}
 
-	tooltip_on_hover(
-		"Overrides the map's default zoom - the camera zoom areas still apply.\n"
-		"Less shows more of the map.\n"
-		"Changed here, applies right away - a live ranked match keeps its zoom until it ends.\n\n"
-		"Type \"/zoom 0.9\" to adjust in-game -\n"
-		"applies right away in warmup and freeze time, otherwise from the next round."
-	);
+	tooltip_on_hover(augs::localization::tr("settings.zoom_help", "Overrides the map's default zoom - the camera zoom areas still apply.\nLess shows more of the map.\nChanged here, applies right away - a live ranked match keeps its zoom until it ends.\n\nType \"/zoom 0.9\" to adjust in-game -\napplies right away in warmup and freeze time, otherwise from the next round."));
 
 	if (zoom.is_enabled) {
 		ImGui::SameLine();
 
-		if (ImGui::SmallButton((std::string("Map default##") + label).c_str())) {
+		if (ImGui::SmallButton((std::string(augs::localization::tr("settings.map_default_button", "Map default##")) + label).c_str())) {
 			zoom.is_enabled = false;
 			return true;
 		}
@@ -5067,11 +5055,7 @@ bool do_zoom_slider(const char* const label, augs::maybe<real32>& zoom) {
 
 void do_game_speed_tooltip() {
 	augs::imgui::tooltip_on_hover(
-		"Slows down the entire game:\n"
-		"movement, physics, bullets, reloads, bots.\n"
-		"Fire rates and recoil stay the same.\n\n"
-		"Ctrl+click to type up to 1.5x.\n"
-		"Type \"/speed 0.7\" to adjust in-game."
+		augs::localization::tr("settings.game_speed_help", "Slows down the entire game:\nmovement, physics, bullets, reloads, bots.\nFire rates and recoil stay the same.\n\nCtrl+click to type up to 1.5x.\nType \"/speed 0.7\" to adjust in-game.")
 	);
 }
 
@@ -5088,9 +5072,7 @@ void do_original_speed_badge(const real32 game_speed, const augs::maybe<real32>&
 
 void do_bullet_speed_tooltip() {
 	augs::imgui::tooltip_on_hover(
-		"Separate setting for bullet speeds.\n\n"
-		"Ctrl+click to type up to 1.5x.\n"
-		"Type \"/bspeed 0.8\" to adjust in-game."
+		augs::localization::tr("settings.bullet_speed_help", "Separate setting for bullet speeds.\n\nCtrl+click to type up to 1.5x.\nType \"/bspeed 0.8\" to adjust in-game.")
 	);
 }
 
@@ -5146,19 +5128,19 @@ void do_server_vars_section(
 				The arenas that follow each other - one alone, or none, and the arena stays; "*" - all on disk.
 			*/
 
-			text("Force a specific game mode when cycling");
+			text(augs::localization::tr("settings.force_mode", "Force a specific game mode when cycling"));
 			ImGui::SameLine();
 			perform_game_mode_chooser(vars.map_cycle_game_mode_always, "##ForceChooser");
 
 			revert(vars.map_cycle_game_mode_always);
 
-			revertable_checkbox("Randomize order", vars.map_cycle_random);
-			revertable_slider("When idle, change map once every minutes", vars.when_idle_change_maps_once_every_mins, float(0.0f), float(120.0f));
+			revertable_checkbox(augs::localization::tr("settings.randomize_order", "Randomize order"), vars.map_cycle_random);
+			revertable_slider(augs::localization::tr("settings.idle_map_change", "When idle, change map once every minutes"), vars.when_idle_change_maps_once_every_mins, float(0.0f), float(120.0f));
 			tooltip_on_hover("0 disables changing on idle.");
 
 			ImGui::Separator();
-			text_color("Cycle arena list", yellow);
-			text_disabled("Empty or one arena: the arena stays - unless the custom maps are added to it.");
+			text_color(augs::localization::tr("settings.arena_list", "Cycle arena list"), yellow);
+			text_disabled(augs::localization::tr("settings.arena_cycle_hint", "Empty or one arena: the arena stays - unless the custom maps are added to it."));
 			ImGui::Separator();
 
 			std::optional<std::size_t> to_remove;
@@ -5235,58 +5217,58 @@ void do_server_vars_section(
 			break;
 		}
 		case server_vars_section::GAMEPLAY: {
-			revertable_checkbox("Enable bots", vars.bots);
+			revertable_checkbox(augs::localization::tr("settings.enable_bots", "Enable bots"), vars.bots);
 
 			if (vars.bots) {
 				auto bind = scoped_indent();
 
-				revertable_enum("Difficulty", vars.bot_difficulty);
+				revertable_enum(augs::localization::tr("settings.difficulty", "Difficulty"), vars.bot_difficulty);
 
 				if (vars.bot_difficulty != difficulty_type::PROGRESSIVE) {
-					text("Bot quota:");
+					text(augs::localization::tr("settings.bot_quota", "Bot quota:"));
 					edit_bot_quota_widget(vars.bot_quota);
 					revert(vars.bot_quota);
 				}
 				else {
-					text_disabled("\"Progressive\" uses the map's default bot quota.");
+					text_disabled(augs::localization::tr("server.progressive_help", "\"Progressive\" uses the map's default bot quota."));
 				}
 			}
 
-			const bool game_speed_changed = revertable_slider("Game speed", vars.game_speed, min_logic_speed_v, max_logic_speed_slider_v, "%.2fx");
+			const bool game_speed_changed = revertable_slider(augs::localization::tr("settings.game_speed", "Game speed"), vars.game_speed, min_logic_speed_v, max_logic_speed_slider_v, "%.2fx");
 			vars.game_speed = ::sanitize_logic_speed(vars.game_speed);
 			::do_game_speed_tooltip();
 			::do_original_speed_badge(vars.game_speed, vars.bullet_speed);
 
-			::do_bullet_speed_slider("Bullet speed", vars.game_speed, vars.bullet_speed, game_speed_changed);
+			::do_bullet_speed_slider(augs::localization::tr("settings.bullet_speed", "Bullet speed"), vars.game_speed, vars.bullet_speed, game_speed_changed);
 			::do_bullet_speed_tooltip();
 			revert(vars.bullet_speed);
 
-			::do_zoom_slider("Zoom", vars.zoom_override);
+			::do_zoom_slider(augs::localization::tr("settings.zoom", "Zoom"), vars.zoom_override);
 			revert(vars.zoom_override);
 
-			revertable_checkbox("Allow /speed command", vars.allow_setting_speed);
-			revertable_checkbox("Allow /zoom command", vars.allow_setting_zoom);
-			revertable_checkbox("Friendly fire", vars.friendly_fire);
-			revertable_checkbox("Freeze time", vars.freeze_time);
-			tooltip_on_hover("Disabled, rounds start right away, without the freeze time.\nApplies from the next round - a live ranked match keeps its freeze time until it ends.");
+			revertable_checkbox(augs::localization::tr("settings.allow_speed", "Allow /speed command"), vars.allow_setting_speed);
+			revertable_checkbox(augs::localization::tr("settings.allow_zoom", "Allow /zoom command"), vars.allow_setting_zoom);
+			revertable_checkbox(augs::localization::tr("settings.friendly_fire", "Friendly fire"), vars.friendly_fire);
+			revertable_checkbox(augs::localization::tr("settings.freeze_time", "Freeze time"), vars.freeze_time);
+			tooltip_on_hover(augs::localization::tr("server.freeze_help", "Disabled, rounds start right away, without the freeze time.\nApplies from the next round - a live ranked match keeps its freeze time until it ends."));
 
-			revertable_checkbox("Allow overtime", vars.allow_overtime);
-			tooltip_on_hover("A tie at (max team score - 1) each plays out into overtime\nuntil one team leads by two rounds (e.g. 17:15, then 18:16...).");
+			revertable_checkbox(augs::localization::tr("settings.overtime", "Allow overtime"), vars.allow_overtime);
+			tooltip_on_hover(augs::localization::tr("server.overtime_help", "A tie at (max team score - 1) each plays out into overtime\nuntil one team leads by two rounds (e.g. 17:15, then 18:16...)."));
 
 			{
 				bool override_max_team_score = vars.max_team_score.is_enabled;
 
-				if (checkbox("Override max team score", override_max_team_score)) {
+				if (checkbox(augs::localization::tr("settings.override_score", "Override max team score"), override_max_team_score)) {
 					vars.max_team_score.is_enabled = override_max_team_score;
 				}
 
 				revert(vars.max_team_score.is_enabled);
-				tooltip_on_hover("Overrides the map's max team score (number of rounds)\nand the short-match for browser players.");
+				tooltip_on_hover(augs::localization::tr("server.score_override_help", "Overrides the map's max team score (number of rounds)\nand the short-match for browser players."));
 
 				if (vars.max_team_score.is_enabled) {
 					auto scope = scoped_indent();
 
-					revertable_slider("Max team score", vars.max_team_score.value, 2u, 100u);
+					revertable_slider(augs::localization::tr("settings.max_team_score", "Max team score"), vars.max_team_score.value, 2u, 100u);
 				}
 			}
 
@@ -5294,24 +5276,24 @@ void do_server_vars_section(
 		}
 		case server_vars_section::SERVER_LIST: {
 			revertable_input_text(SCOPE_CFG_NVP(server_name));
-			revertable_checkbox("Show on server list", vars.show_on_server_list);
+			revertable_checkbox(augs::localization::tr("settings.serverlist_visible", "Show on server list"), vars.show_on_server_list);
 			revertable_input_text(SCOPE_CFG_NVP(notified_server_list));
 
 #if !IS_PRODUCTION_BUILD
-			revertable_slider("Heartbeat interval (secs)", vars.send_heartbeat_to_server_list_once_every_secs, 1u, 50u);
+			revertable_slider(augs::localization::tr("settings.heartbeat_interval", "Heartbeat interval (secs)"), vars.send_heartbeat_to_server_list_once_every_secs, 1u, 50u);
 #endif
 
 
 			break;
 		}
 		case server_vars_section::NETWORK: {
-			revertable_checkbox("I'm behind router", scope_cfg.is_behind_nat);
+			revertable_checkbox(augs::localization::tr("settings.behind_router", "I'm behind router"), scope_cfg.is_behind_nat);
 
 			revertable_input_text(SCOPE_CFG_NVP(external_arena_files_provider));
-			tooltip_on_hover("Clients will first try to download missing files from this URL.\nIf for any reason the download fails or the files are out of date,\nthe clients will request a direct UDP transfer.");
+			tooltip_on_hover(augs::localization::tr("server.direct_download_tip", "Clients will first try to download missing files from this URL.\nIf for any reason the download fails or the files are out of date,\nthe clients will request a direct UDP transfer."));
 
-			revertable_slider("Max direct file bandwidth (per second)", scope_cfg.max_direct_file_bandwidth, 0.0f, 2.f, "%.2f MB");
-			tooltip_on_hover("If the external provider does not have the hosted map,\nclients will download it directly through UDP as a fallback mechanism.\nNote this will always be the case with Editor playtesting.");
+			revertable_slider(augs::localization::tr("settings.max_bandwidth", "Max direct file bandwidth (per second)"), scope_cfg.max_direct_file_bandwidth, 0.0f, 2.f, "%.2f MB");
+			tooltip_on_hover(augs::localization::tr("server.direct_fallback_tip", "If the external provider does not have the hosted map,\nclients will download it directly through UDP as a fallback mechanism.\nNote this will always be the case with Editor playtesting."));
 
 
 			break;
@@ -5320,21 +5302,21 @@ void do_server_vars_section(
 			revertable_slider(SCOPE_CFG_NVP(move_to_spectators_if_afk_for_secs), 10u, 6000u);
 			revertable_slider(SCOPE_CFG_NVP(kick_if_afk_for_secs), 10u, 2 * 3600u);
 			revertable_slider(SCOPE_CFG_NVP(client_network_timeout_secs), 0.2f, 10.0f);
-			revertable_slider("Client network timeout secs (WEB clients)", scope_cfg.web_client_network_timeout_secs, 0.2f, 10.0f);
+			revertable_slider(augs::localization::tr("settings.timeout_web", "Client network timeout secs (WEB clients)"), scope_cfg.web_client_network_timeout_secs, 0.2f, 10.0f);
 			revertable_slider(SCOPE_CFG_NVP(time_limit_to_enter_game_since_connection), 5u, 300u);
 
 
 			break;
 		}
 		case server_vars_section::RANKED: {
-			revertable_slider("Countdown time", vars.ranked.countdown_time, uint16_t(3u), uint16_t(300u));
-			revertable_slider("Rejoin time limit", vars.ranked.rejoin_time_limit, uint16_t(0u), uint16_t(600u));
-			revertable_slider("Max rejoins", vars.ranked.max_rejoins, uint8_t(0u), uint8_t(20u));
+			revertable_slider(augs::localization::tr("settings.countdown", "Countdown time"), vars.ranked.countdown_time, uint16_t(3u), uint16_t(300u));
+			revertable_slider(augs::localization::tr("settings.rejoin_limit", "Rejoin time limit"), vars.ranked.rejoin_time_limit, uint16_t(0u), uint16_t(600u));
+			revertable_slider(augs::localization::tr("settings.max_rejoins", "Max rejoins"), vars.ranked.max_rejoins, uint8_t(0u), uint8_t(20u));
 
-			revertable_checkbox("Freeze match on disconnect", vars.ranked.freeze_match_on_disconnect);
+			revertable_checkbox(augs::localization::tr("settings.freeze_on_disconnect", "Freeze match on disconnect"), vars.ranked.freeze_match_on_disconnect);
 
-			revertable_checkbox("Authenticate with nicknames", vars.authenticate_with_nicknames);
-			tooltip_on_hover("Players are told apart by their nicknames instead of Steam accounts,\nso anyone can play without Steam - but anyone with the same nickname\ncan take the place of a disconnected player.\nOtherwise, authenticating Steam players needs a Steam Web API key in the server config.");
+			revertable_checkbox(augs::localization::tr("settings.auth_nicknames", "Authenticate with nicknames"), vars.authenticate_with_nicknames);
+			tooltip_on_hover(augs::localization::tr("server.nickname_auth_help", "Players are told apart by their nicknames instead of Steam accounts,\nso anyone can play without Steam - but anyone with the same nickname\ncan take the place of a disconnected player.\nOtherwise, authenticating Steam players needs a Steam Web API key in the server config."));
 
 
 			break;
@@ -5383,7 +5365,7 @@ void do_server_vars(
 
 	if (pane == rcon_pane::ARENAS) {
 		do_section(server_vars_section::ARENA);
-		folded_section("Map cycle", server_vars_section::MAP_CYCLE);
+		folded_section(augs::localization::tr("settings.map_cycle_section", "Map cycle"), server_vars_section::MAP_CYCLE);
 
 		text_disabled("\n");
 	}
@@ -5392,12 +5374,12 @@ void do_server_vars(
 
 		text_disabled("\n");
 
-		folded_section("Server list", server_vars_section::SERVER_LIST);
-		folded_section("Network", server_vars_section::NETWORK);
-		folded_section("Time limits", server_vars_section::TIME_LIMITS);
-		folded_section("Ranked", server_vars_section::RANKED);
+		folded_section(augs::localization::tr("settings.server_list_section", "Server list"), server_vars_section::SERVER_LIST);
+		folded_section(augs::localization::tr("settings.network_section", "Network"), server_vars_section::NETWORK);
+		folded_section(augs::localization::tr("settings.time_limits_section", "Time limits"), server_vars_section::TIME_LIMITS);
+		folded_section(augs::localization::tr("settings.ranked_section", "Ranked"), server_vars_section::RANKED);
 
-		folded_section("Dedicated server", server_vars_section::DEDICATED_SERVER);
+		folded_section(augs::localization::tr("settings.dedicated_section", "Dedicated server"), server_vars_section::DEDICATED_SERVER);
 	}
 }
 
