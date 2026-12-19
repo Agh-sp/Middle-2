@@ -2149,7 +2149,7 @@ work_result work(
 		}
 #else
 		if (params.is_tournament()) {
-			LOG("ERROR: A tournament runs on the Linux server (Hypersomnia-Headless.AppImage or Docker) - see hypersomnia.io/generator.");
+			LOG("ERROR: A tournament runs on the Linux server (Middle-2-Headless.AppImage or Docker) - see hypersomnia.io/generator.");
 			return work_result::FAILURE;
 		}
 #endif
