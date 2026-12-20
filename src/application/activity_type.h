@@ -5,6 +5,7 @@ enum class activity_type {
 	MAIN_MENU,
 
 	SHOOTING_RANGE,
+	SURVIVAL_MODE,
 	TUTORIAL,
 
 	EDITOR,

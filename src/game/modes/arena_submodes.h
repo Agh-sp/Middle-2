@@ -16,6 +16,20 @@ struct bomb_defusal_rules {
 	}
 };
 
+struct survival_mode_rules {
+	// GEN INTROSPECTOR struct survival_mode_rules
+	bool dummy = false;
+	// END GEN INTROSPECTOR
+
+	static constexpr bool has_economy() {
+		return false;
+	}
+
+	static auto get_name() {
+		return "Survival Mode";
+	}
+};
+
 struct gun_game_rules {
 	// GEN INTROSPECTOR struct gun_game_rules
 	bool dummy = true;
@@ -42,5 +56,6 @@ struct gun_game_rules {
 
 using all_subrules_variant = std::variant<
 	bomb_defusal_rules,
-	gun_game_rules
+	gun_game_rules,
+	survival_mode_rules
 >;

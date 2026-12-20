@@ -627,6 +627,26 @@ namespace test_flavours {
 		}
 
 		{
+			auto& meta = get_test_flavour(flavours, test_touch_collectibles::RESOURCE_WOOD);
+			test_flavours::add_sprite(meta, in.caches, test_scene_image_id::CRATE, white);
+			auto& fixtures = test_flavours::add_lying_item_dynamic_body(meta);
+			fixtures.material = to_physical_material_id(test_scene_physical_material_id::WOOD);
+			meta.get<invariants::touch_collectible>().type = touch_collectible_type::WOOD;
+			meta.get<invariants::touch_collectible>().money_value = 0;
+			meta.get<invariants::touch_collectible>().resource_amount = 1;
+		}
+
+		{
+			auto& meta = get_test_flavour(flavours, test_touch_collectibles::RESOURCE_STONE);
+			test_flavours::add_sprite(meta, in.caches, test_scene_image_id::DUNE_SMALL, white);
+			auto& fixtures = test_flavours::add_lying_item_dynamic_body(meta);
+			fixtures.material = to_physical_material_id(test_scene_physical_material_id::METAL);
+			meta.get<invariants::touch_collectible>().type = touch_collectible_type::STONE;
+			meta.get<invariants::touch_collectible>().money_value = 0;
+			meta.get<invariants::touch_collectible>().resource_amount = 1;
+		}
+
+		{
 			auto& meta = get_test_flavour(flavours, test_touch_collectibles::GREEN_COIN);
 
 			test_flavours::add_sprite(meta, in.caches, test_scene_image_id::GREEN_COIN_1, white);

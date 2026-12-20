@@ -51,5 +51,6 @@
 #include "game/components/decal_component.h"
 #include "game/components/star_field_component.h"
 #include "game/components/owner_component.h"
+#include "game/components/resource_node_component.h"
 
 #include "game/inferred_caches/physics_cache_data.h"
