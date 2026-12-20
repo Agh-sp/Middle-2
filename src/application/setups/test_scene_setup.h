@@ -40,7 +40,19 @@ struct packaged_official_content;
 
 enum class test_scene_type {
 	TUTORIAL,
-	SHOOTING_RANGE
+	SHOOTING_RANGE,
+	SURVIVAL_MODE
+};
+
+enum class survival_resource_type {
+	WOOD,
+	STONE
+};
+
+enum class survival_build_mode {
+	WOODEN_WALL,
+	STONE_UPGRADE,
+	DOOR
 };
 
 struct tutorial_state {
@@ -109,6 +121,15 @@ class test_scene_setup : public default_setup_settings, public arena_gui_mixin<t
 	test_scene_type type;
 
 	tutorial_state tutorial;
+	std::optional<camera_cone> survival_build_camera;
+	std::optional<vec2> pending_wall_build;
+	std::vector<entity_id> pending_tree_chops;
+	std::vector<entity_id> survival_spawn_points;
+	survival_build_mode survival_build_selection = survival_build_mode::WOODEN_WALL;
+	bool survival_inventory_open = false;
+	std::vector<entity_id> survival_door_ids;
+	std::vector<entity_id> survival_wood_wall_ids;
+	bool survival_doors_open = false;
 	uint32_t max_tutorial_level = 0;
 
 	uint32_t arena_rebuilds = 0;
@@ -143,6 +164,8 @@ class test_scene_setup : public default_setup_settings, public arena_gui_mixin<t
 	float range_test_bar_ratio = 0.0f;
 
 	void refresh_tip_portals();
+	void process_pending_wall_build();
+	void generate_survival_island();
 	void draw_tutorial_hud(const draw_setup_gui_input&);
 	void draw_range_test_bar(const draw_setup_gui_input&);
 	std::optional<std::pair<uint32_t, uint32_t>> get_tutorial_stage_num_and_count() const;
@@ -252,6 +275,8 @@ public:
 		const setup_advance_input& in,
 		const C& callbacks
 	) {
+		process_pending_wall_build();
+
 		auto dt = in.frame_delta;
 		dt *= speed;
 		timer.advance(dt);
@@ -350,7 +375,7 @@ public:
 	void draw_custom_gui(const draw_setup_gui_input&);
 
 	void ensure_handler() {}
-	bool requires_cursor() const { return false; }
+	bool requires_cursor() const { return survival_inventory_open; }
 
 	const entropy_accumulator& get_entropy_accumulator() const {
 		return total_collected;
@@ -405,6 +430,8 @@ public:
 	bool is_tutorial() const {
 		return type == test_scene_type::TUTORIAL;
 	}
+
+	void add_survival_resource(survival_resource_type, uint32_t amount = 1);
 
 	/*
 		The level with the two ticking bombs to defuse.

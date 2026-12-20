@@ -1,7 +1,21 @@
 #include <cstdint>
+#include <cmath>
+#include <algorithm>
+#include <array>
 #include <sstream>
 #include <iomanip>
+#include <type_traits>
+#include <limits>
+#include <utility>
+#include <chrono>
+#include <random>
+#include <imgui.h>
 #include "game/cosmos/logic_step.h"
+#include "game/cosmos/create_entity.hpp"
+#include "game/cosmos/delete_entity.h"
+#include "game/cosmos/cosmic_functions.h"
+#include "game/cosmos/for_each_entity.h"
+#include "game/organization/all_entity_types.h"
 #include "game/modes/logic_speed.h"
 #include "game/organization/all_messages_includes.h"
 
@@ -20,6 +34,7 @@
 #include "game/components/portal_component.h"
 #include "game/detail/physics/shape_overlapping.hpp"
 #include "3rdparty/Box2D/Collision/Shapes/b2PolygonShape.h"
+#include "3rdparty/Box2D/Collision/Shapes/b2CircleShape.h"
 #include "application/setups/editor/project/editor_project.hpp"
 #include "augs/string/typesafe_sscanf.h"
 #include "augs/gui/text/printer.h"
@@ -32,6 +47,7 @@
 
 #include "game/modes/detail/delete_with_held_items.hpp"
 #include "game/detail/hand_fuse_logic.h"
+#include "game/detail/entity_scripts.h"
 #include "game/detail/calc_ammo_info.hpp"
 
 #include "augs/misc/web_sdk_events.h"
@@ -128,6 +144,7 @@ void test_scene_setup::init(const test_scene_type new_type) {
 		current_arena_folder = "content/menu/tutorial";
 	}
 	else {
+		// Survival mode starts on the existing shooting range map for now.
 		current_arena_folder = "content/menu/shooting_range";
 	}
 
@@ -277,6 +294,10 @@ void test_scene_setup::init(const test_scene_type new_type) {
 #endif
 
 	restart_arena();
+
+	if (type == test_scene_type::SURVIVAL_MODE) {
+		generate_survival_island();
+	}
 
 	if (!is_tutorial()) {
 		if (const auto portal = find<portal_marker>("portal")) {
@@ -746,6 +767,9 @@ void test_scene_setup::restart_mode() {
 
 		if (auto* rs = std::get_if<test_mode_ruleset>(&ruleset)) {
 			rs->round_secs = 0;
+			if (type == test_scene_type::SURVIVAL_MODE) {
+				rs->respawn_after_ms = 3500.f;
+			}
 		}
 	}
 
@@ -817,6 +841,9 @@ void test_scene_setup::restart_mode() {
 				auto player = mode.find(new_id);
 
 				ensure(player != nullptr)
+				if (type == test_scene_type::SURVIVAL_MODE) {
+					player->allow_respawn = true;
+				}
 
 				if (is_tutorial()) {
 					if (const auto tp = find<portal_marker>(current_teleport)) {
@@ -1598,8 +1625,434 @@ bool test_scene_setup::handle_input_before_imgui(
 	return false;
 }
 
+void test_scene_setup::generate_survival_island() {
+	constexpr float tile_size = 768.f;
+	constexpr float island_radius_x = 16000.f;
+	constexpr float island_radius_y = 12000.f;
+	constexpr float ocean_half_extent = 26000.f;
+
+	const auto seed = static_cast<uint64_t>(std::chrono::high_resolution_clock::now().time_since_epoch().count());
+	std::mt19937_64 rng(seed);
+	std::uniform_real_distribution<float> coastline_noise(-0.025f, 0.025f);
+	std::uniform_real_distribution<float> phase_distribution(0.f, 6.283185307f);
+	const auto coast_phase_a = phase_distribution(rng);
+	const auto coast_phase_b = phase_distribution(rng);
+	const auto coast_phase_c = phase_distribution(rng);
+	const std::array<float, 3> biome_base_angles = { 0.f, 2.0943951f, 4.1887902f };
+	std::array<vec2, 3> biome_seed_points;
+	std::uniform_real_distribution<float> biome_radius(0.28f, 0.62f);
+	std::uniform_real_distribution<float> biome_angle_jitter(-0.32f, 0.32f);
+	for (std::size_t i = 0; i < biome_seed_points.size(); ++i) {
+		const auto angle = biome_base_angles[i] + biome_angle_jitter(rng);
+		const auto radius = biome_radius(rng);
+		biome_seed_points[i] = vec2(std::cos(angle) * radius, std::sin(angle) * radius);
+	}
+
+	vec2 island_center(0.f, 0.f);
+	if (const auto character = scene.world[viewed_character_id]) {
+		island_center = character.get_logic_transform().pos;
+	}
+
+	const auto water_flavour = to_entity_flavour_id(test_static_decorations::WATER_ROOM_FLOOR);
+	{
+		auto access = allocate_new_entity_access();
+		cosmic::specific_create_entity(access, scene.world, water_flavour, [&](const auto water, auto&) {
+			water.set_logic_transform(transformr(island_center, 0.f));
+			water.set_logical_size(vec2(ocean_half_extent * 2.f, ocean_half_extent * 2.f));
+			water.get<components::sprite>().color = rgba(70, 128, 160, 255);
+			water.get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::SOIL);
+		});
+	}
+
+	const std::array<vec2, 6> safe_spawn_offsets = {
+		vec2(-6200.f, -6500.f), vec2(0.f, -7200.f), vec2(6200.f, -6500.f),
+		vec2(-6200.f, 6500.f), vec2(0.f, 7200.f), vec2(6200.f, 6500.f)
+	};
+	survival_spawn_points.clear();
+	const auto spawn_flavour = to_entity_flavour_id(test_point_markers::TEST_TEAM_SPAWN);
+	for (const auto offset : safe_spawn_offsets) {
+		for (const auto faction : { faction_type::METROPOLIS, faction_type::RESISTANCE }) {
+			entity_id spawn_id;
+			auto access = allocate_new_entity_access();
+			cosmic::specific_create_entity(access, scene.world, spawn_flavour, [&](const auto spawn, auto&) {
+				spawn.set_logic_transform(transformr(island_center + offset, 0.f));
+				spawn.get<components::marker>().faction = faction;
+				spawn_id = spawn.get_id();
+			});
+			if (faction == faction_type::METROPOLIS) {
+				survival_spawn_points.push_back(spawn_id);
+			}
+		}
+	}
+
+	if (const auto old_spawn_node = find<editor_point_marker_node>("range_spawn")) {
+		if (const auto old_spawn = scene.world[old_spawn_node->scene_entity_id]) {
+			old_spawn.get<components::marker>().faction = faction_type::SPECTATOR;
+		}
+	}
+
+	if (!survival_spawn_points.empty()) {
+		get_arena_handle().on_mode_with_input([&](auto& mode, const auto& input) {
+			using M = remove_cref<decltype(mode)>;
+			if constexpr(std::is_same_v<M, test_mode>) {
+				if (auto* player = mode.find(local_player_id)) {
+					player->dedicated_spawn = survival_spawn_points.front();
+					mode.teleport_to_next_spawn(input, local_player_id, player->controlled_character_id);
+				}
+			}
+		});
+	}
+
+	const auto biome_at = [&](const vec2 relative) {
+		const auto nx = relative.x / island_radius_x;
+		const auto ny = relative.y / island_radius_y;
+		const auto warped_x = nx + 0.11f * std::sin(3.5f * ny + coast_phase_a) + 0.045f * std::sin(6.f * nx + coast_phase_c);
+		const auto warped_y = ny + 0.10f * std::sin(3.f * nx + coast_phase_b) + 0.05f * std::sin(5.f * ny + coast_phase_c);
+		std::size_t result = 0;
+		auto best_distance = std::numeric_limits<float>::max();
+		for (std::size_t i = 0; i < biome_seed_points.size(); ++i) {
+			const auto delta = vec2(warped_x, warped_y) - biome_seed_points[i];
+			const auto distance = delta.length_sq();
+			if (distance < best_distance) {
+				best_distance = distance;
+				result = i;
+			}
+		}
+		return result;
+	};
+	const std::array<rgba, 3> biome_colors = {
+		rgba(132, 171, 102, 255), /* Grassland */
+		rgba(220, 231, 240, 255), /* Snow */
+		rgba(132, 128, 120, 255)  /* Rocky / Mountain */
+	};
+
+	const auto soil_flavour = to_entity_flavour_id(test_static_decorations::SOIL);
+	const int tile_radius_x = static_cast<int>(std::ceil(island_radius_x / tile_size));
+	const int tile_radius_y = static_cast<int>(std::ceil(island_radius_y / tile_size));
+
+	for (int y = -tile_radius_y; y <= tile_radius_y; ++y) {
+		for (int x = -tile_radius_x; x <= tile_radius_x; ++x) {
+			const auto relative = vec2(x * tile_size, y * tile_size);
+			const auto center = island_center + relative;
+			const auto nx = relative.x / island_radius_x;
+			const auto ny = relative.y / island_radius_y;
+			const auto normalized_radius = nx * nx + ny * ny;
+			const auto angle = std::atan2(ny, nx);
+			const auto coast_limit = 1.f
+				+ 0.055f * std::sin(5.f * angle + coast_phase_a)
+				+ 0.035f * std::sin(9.f * angle + coast_phase_b)
+				+ coastline_noise(rng);
+
+			if (normalized_radius > coast_limit * coast_limit) {
+				continue;
+			}
+
+			const auto biome_index = biome_at(relative);
+			auto access = allocate_new_entity_access();
+			cosmic::specific_create_entity(access, scene.world, soil_flavour, [&](const auto land, auto&) {
+				land.set_logic_transform(transformr(center, 0.f));
+				land.set_logical_size(vec2(tile_size, tile_size));
+				land.get<components::sprite>().color = biome_colors[biome_index];
+				land.get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::FLOOR_AND_ROAD);
+			});
+		}
+	}
+
+	/* Carve a broad, meandering river across the island from shoreline to shoreline. */
+	for (float x = -island_radius_x; x <= island_radius_x; x += tile_size * 0.8f) {
+		const auto river_y = 1700.f * std::sin(x / 4200.f + coast_phase_a)
+			+ 720.f * std::sin(x / 1900.f + coast_phase_b)
+			+ 260.f * std::sin(x / 870.f + coast_phase_c);
+		for (const auto across : { -0.5f, 0.5f }) {
+			const auto center = island_center + vec2(x, river_y + across * tile_size);
+			auto access = allocate_new_entity_access();
+			cosmic::specific_create_entity(access, scene.world, water_flavour, [&](const auto water, auto&) {
+				water.set_logic_transform(transformr(center, 0.f));
+				water.set_logical_size(vec2(tile_size * 1.05f, tile_size));
+				water.get<components::sprite>().color = rgba(48, 107, 144, 255);
+				water.get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::ON_FLOOR);
+			});
+		}
+	}
+
+	/* Resource sites are sampled over a fine grid, then filtered for spacing, water and obstacles. */
+	std::vector<vec2> placed_resource_positions;
+	std::vector<entity_id> existing_rigid_bodies;
+	scene.world.for_each_having<components::rigid_body>([&](const auto body) {
+		existing_rigid_bodies.push_back(body.get_id());
+	});
+
+	std::uniform_real_distribution<float> placement_jitter(-120.f, 120.f);
+	std::uniform_real_distribution<float> chance(0.f, 1.f);
+	constexpr float resource_grid_step = 330.f;
+	constexpr float minimum_resource_spacing = 310.f;
+	const auto minimum_spacing_squared = minimum_resource_spacing * minimum_resource_spacing;
+	b2CircleShape clearance_shape;
+	clearance_shape.m_radius = scene.world.get_si().get_meters(130.f);
+
+	const auto tree_flavour = to_entity_flavour_id(test_trees::FERN_TREE);
+	const auto rock_flavour = to_entity_flavour_id(test_rocks::DUNE_ROCK);
+
+	for (float y = -island_radius_y; y <= island_radius_y; y += resource_grid_step) {
+		for (float x = -island_radius_x; x <= island_radius_x; x += resource_grid_step) {
+			const auto relative = vec2(x + placement_jitter(rng), y + placement_jitter(rng));
+			const auto nx = relative.x / island_radius_x;
+			const auto ny = relative.y / island_radius_y;
+			const auto normalized_radius = nx * nx + ny * ny;
+			const auto angle = std::atan2(ny, nx);
+			const auto coast_limit = 1.f
+				+ 0.055f * std::sin(5.f * angle + coast_phase_a)
+				+ 0.035f * std::sin(9.f * angle + coast_phase_b);
+			if (normalized_radius > (coast_limit - 0.075f) * (coast_limit - 0.075f)) {
+				continue;
+			}
+
+			const auto river_y = 1700.f * std::sin(relative.x / 4200.f + coast_phase_a)
+				+ 720.f * std::sin(relative.x / 1900.f + coast_phase_b)
+				+ 260.f * std::sin(relative.x / 870.f + coast_phase_c);
+			if (std::abs(relative.y - river_y) < 1500.f) {
+				continue;
+			}
+			bool near_spawn = false;
+			for (const auto spawn_offset : safe_spawn_offsets) {
+				if ((relative - spawn_offset).length_sq() < 1200.f * 1200.f) {
+					near_spawn = true;
+					break;
+				}
+			}
+			if (near_spawn) {
+				continue;
+			}
+
+			const auto biome = biome_at(relative);
+			const auto roll = chance(rng);
+			const auto tree_chance = biome == 0 ? 0.62f : 0.055f;
+			const auto rock_chance = biome == 2 ? 0.62f : biome == 1 ? 0.12f : 0.07f;
+			if (roll >= tree_chance + rock_chance) {
+				continue;
+			}
+
+			bool too_close = false;
+			for (const auto previous : placed_resource_positions) {
+				if ((relative - previous).length_sq() < minimum_spacing_squared) {
+					too_close = true;
+					break;
+				}
+			}
+			if (too_close) {
+				continue;
+			}
+
+			const auto world_position = island_center + relative;
+			for (const auto obstacle_id : existing_rigid_bodies) {
+				if (const auto obstacle = scene.world[obstacle_id]) {
+					if (shape_overlaps_entity(&clearance_shape, transformr(world_position, 0.f), obstacle)) {
+						too_close = true;
+						break;
+					}
+				}
+			}
+			if (too_close) {
+				continue;
+			}
+
+			placed_resource_positions.push_back(relative);
+			auto access = allocate_new_entity_access();
+			if (roll < tree_chance) {
+				cosmic::specific_create_entity(access, scene.world, tree_flavour, [&](const auto tree, auto&) {
+					tree.set_logic_transform(transformr(world_position, 0.f));
+				});
+			}
+			else {
+				cosmic::specific_create_entity(access, scene.world, rock_flavour, [&](const auto rock, auto&) {
+					rock.set_logic_transform(transformr(world_position, 0.f));
+				});
+			}
+		}
+	}
+}
+
+void test_scene_setup::add_survival_resource(const survival_resource_type resource, const uint32_t amount) {
+	if (type != test_scene_type::SURVIVAL_MODE) {
+		return;
+	}
+	if (const auto player = scene.world[viewed_character_id]) {
+		auto& inventory = player.get<components::sentience>();
+		if (resource == survival_resource_type::WOOD) {
+			inventory.survival_wood += amount;
+		}
+		else {
+			inventory.survival_stone += amount;
+		}
+	}
+}
+
+void test_scene_setup::process_pending_wall_build() {
+	if (type != test_scene_type::SURVIVAL_MODE) {
+		return;
+	}
+
+	if (!pending_tree_chops.empty()) {
+		const auto tree_chops = std::move(pending_tree_chops);
+		pending_tree_chops.clear();
+		for (const auto tree_id : tree_chops) {
+			if (const auto target = scene.world[tree_id]) {
+				auto& resource = target.get<components::resource_node>();
+				if (resource.hit_points <= 0.f) {
+					continue;
+				}
+
+				resource.hit_points = std::max(0.f, resource.hit_points - 1.f);
+				if (resource.hit_points == 0.f) {
+					const auto origin = target.get_logic_transform().pos;
+					const auto wood_drop = to_entity_flavour_id(test_touch_collectibles::RESOURCE_WOOD);
+					for (int i = 0; i < 3; ++i) {
+						const auto drop_position = origin + vec2((i - 1) * 18.f, -8.f);
+						auto drop_access = allocate_new_entity_access();
+						cosmic::specific_create_entity(drop_access, scene.world, wood_drop, [&](const auto drop, auto&) {
+							drop.set_logic_transform(transformr(drop_position, 0.f));
+						});
+					}
+					cosmic::delete_entity(target);
+				}
+			}
+		}
+	}
+
+	if (!pending_wall_build) {
+		return;
+	}
+
+	const auto position = *pending_wall_build;
+	pending_wall_build.reset();
+
+	const auto player = scene.world[viewed_character_id];
+	if (!player) {
+		return;
+	}
+	auto& inventory = player.get<components::sentience>();
+
+	if (inventory.equipped_survival_tool != survival_tool_type::HAMMER) {
+		return;
+	}
+
+	const auto selected_flavour = [&]() {
+		switch (survival_build_selection) {
+			case survival_build_mode::WOODEN_WALL: return to_entity_flavour_id(test_plain_sprited_bodies::HARD_WOODEN_WALL);
+			case survival_build_mode::STONE_UPGRADE: return to_entity_flavour_id(test_plain_sprited_bodies::HARD_STONE_WALL);
+			case survival_build_mode::DOOR: return to_entity_flavour_id(test_plain_sprited_bodies::SURVIVAL_DOOR);
+		}
+		return entity_flavour_id();
+	}();
+
+	const uint32_t wood_cost = survival_build_selection == survival_build_mode::WOODEN_WALL ? 3 : survival_build_selection == survival_build_mode::DOOR ? 2 : 0;
+	const uint32_t stone_cost = survival_build_selection == survival_build_mode::STONE_UPGRADE ? 2 : survival_build_selection == survival_build_mode::DOOR ? 1 : 0;
+	if (inventory.survival_wood < wood_cost || inventory.survival_stone < stone_cost) {
+		return;
+	}
+	if (scene.world.find_flavour(selected_flavour) == nullptr) {
+		return;
+	}
+
+	entity_id wall_to_upgrade;
+	if (survival_build_selection == survival_build_mode::STONE_UPGRADE) {
+		float closest_distance_squared = 64.f * 64.f;
+		for (const auto id : survival_wood_wall_ids) {
+			if (const auto existing = scene.world[id]) {
+				const auto delta = existing.get_logic_transform().pos - position;
+				const auto distance_squared = delta.length_sq();
+				if (distance_squared < closest_distance_squared) {
+					closest_distance_squared = distance_squared;
+					wall_to_upgrade = id;
+				}
+			}
+		}
+		if (!wall_to_upgrade.is_set()) {
+			return;
+		}
+	}
+
+	entity_id created_id;
+	auto access = allocate_new_entity_access();
+	cosmic::specific_create_entity(access, scene.world, selected_flavour, [&](const auto entity, auto&) {
+		entity.set_logic_transform(transformr(position, 0));
+		created_id = entity.get_id();
+	});
+
+	if (survival_build_selection == survival_build_mode::STONE_UPGRADE) {
+		if (const auto old_wall = scene.world[wall_to_upgrade]) {
+			cosmic::delete_entity(old_wall);
+		}
+		survival_wood_wall_ids.erase(std::remove(survival_wood_wall_ids.begin(), survival_wood_wall_ids.end(), wall_to_upgrade), survival_wood_wall_ids.end());
+	}
+	else if (survival_build_selection == survival_build_mode::WOODEN_WALL) {
+		survival_wood_wall_ids.push_back(created_id);
+	}
+	else if (survival_build_selection == survival_build_mode::DOOR) {
+		survival_door_ids.push_back(created_id);
+	}
+
+	inventory.survival_wood -= wood_cost;
+	inventory.survival_stone -= stone_cost;
+}
+
 void test_scene_setup::draw_custom_gui(const draw_setup_gui_input& in) {
+	if (type == test_scene_type::SURVIVAL_MODE) {
+		survival_build_camera = in.cone;
+	}
+
 	arena_gui_base::draw_custom_gui(in);
+
+	if (type == test_scene_type::SURVIVAL_MODE) {
+		uint32_t wood = 0;
+		uint32_t stone = 0;
+		uint32_t axes = 0;
+		uint32_t hammers = 0;
+		const char* equipped_tool_name = "None";
+		if (const auto player = scene.world[viewed_character_id]) {
+			const auto& inventory = player.get<components::sentience>();
+			wood = inventory.survival_wood;
+			stone = inventory.survival_stone;
+			axes = inventory.survival_axes;
+			hammers = inventory.survival_hammers;
+			equipped_tool_name = inventory.equipped_survival_tool == survival_tool_type::AXE ? "Axe" : inventory.equipped_survival_tool == survival_tool_type::HAMMER ? "Hammer" : "None";
+		}
+
+		const char* build_mode_name = survival_build_selection == survival_build_mode::WOODEN_WALL ? "Wood wall" : survival_build_selection == survival_build_mode::STONE_UPGRADE ? "Stone upgrade" : "Door";
+		const auto label = typesafe_sprintf("Wood: %x   Stone: %x   Axe: %x   Hammer: %x   Equipped: %x\nCraft: X Axe / H Hammer (2W + 1S); Tab: inventory\nBuild: %x [Right click to cycle; costs: 3W / 2S / 2W+1S]\nEquip Hammer, then left click to build; E toggles doors", wood, stone, axes, hammers, equipped_tool_name, build_mode_name);
+		auto* const draw_list = ImGui::GetForegroundDrawList();
+		const auto pos = ImVec2(18.0f, 18.0f);
+		const auto text_size = ImGui::CalcTextSize(label.c_str());
+		const auto padding = ImVec2(10.0f, 7.0f);
+		const auto bg_min = ImVec2(pos.x - padding.x, pos.y - padding.y);
+		const auto bg_max = ImVec2(pos.x + text_size.x + padding.x, pos.y + text_size.y + padding.y);
+
+		draw_list->AddRectFilled(bg_min, bg_max, IM_COL32(0, 0, 0, 170), 4.0f);
+		draw_list->AddText(pos, IM_COL32(255, 255, 255, 255), label.c_str());
+
+		if (survival_inventory_open) {
+			const auto screen = ImGui::GetIO().DisplaySize;
+			const auto panel_size = ImVec2(390.0f, 250.0f);
+			const auto panel_min = ImVec2((screen.x - panel_size.x) * 0.5f, (screen.y - panel_size.y) * 0.5f);
+			const auto panel_max = ImVec2(panel_min.x + panel_size.x, panel_min.y + panel_size.y);
+			draw_list->AddRectFilled(panel_min, panel_max, IM_COL32(20, 25, 32, 238), 8.0f);
+			draw_list->AddRect(panel_min, panel_max, IM_COL32(170, 190, 210, 255), 8.0f, 0, 2.0f);
+			draw_list->AddText(ImVec2(panel_min.x + 22.0f, panel_min.y + 18.0f), IM_COL32(255, 220, 130, 255), "INVENTORY");
+			const auto rows = typesafe_sprintf("Wood     %x\nStone    %x\n\nTools\nAxe      %x\nHammer   %x\nEquipped %x", wood, stone, axes, hammers, equipped_tool_name);
+			draw_list->AddText(ImVec2(panel_min.x + 24.0f, panel_min.y + 58.0f), IM_COL32(235, 240, 245, 255), rows.c_str());
+
+			auto draw_tool_button = [&](const ImVec2 top_left, const char* caption, const bool active) {
+				const auto bottom_right = ImVec2(top_left.x + 130.f, top_left.y + 30.f);
+				draw_list->AddRectFilled(top_left, bottom_right, active ? IM_COL32(74, 115, 80, 255) : IM_COL32(58, 68, 80, 255), 4.f);
+				draw_list->AddRect(top_left, bottom_right, IM_COL32(145, 160, 175, 255), 4.f);
+				draw_list->AddText(ImVec2(top_left.x + 12.f, top_left.y + 7.f), IM_COL32(245, 245, 245, 255), caption);
+			};
+			draw_tool_button(ImVec2(panel_min.x + 220.f, panel_min.y + 76.f), equipped_tool_name == std::string("Axe") ? "Axe equipped" : "Equip Axe", equipped_tool_name == std::string("Axe"));
+			draw_tool_button(ImVec2(panel_min.x + 220.f, panel_min.y + 116.f), equipped_tool_name == std::string("Hammer") ? "Hammer equipped" : "Equip Hammer", equipped_tool_name == std::string("Hammer"));
+			draw_tool_button(ImVec2(panel_min.x + 220.f, panel_min.y + 156.f), "Unequip tool", equipped_tool_name == std::string("None"));
+			draw_list->AddText(ImVec2(panel_min.x + 22.0f, panel_max.y - 28.0f), IM_COL32(170, 185, 200, 255), "Click a tool button; press Tab to close");
+		}
+	}
 
 	draw_tutorial_hud(in);
 	draw_range_test_bar(in);
@@ -1898,8 +2351,153 @@ bool test_scene_setup::handle_input_before_game(
 	using namespace augs::event;
 	using namespace augs::event::keys;
 
+	if (type == test_scene_type::SURVIVAL_MODE && in.e.was_pressed(key::TAB)) {
+		survival_inventory_open = !survival_inventory_open;
+		if (survival_inventory_open) {
+			pending_wall_build.reset();
+			pending_tree_chops.clear();
+			if (const auto character = scene.world[viewed_character_id]) {
+				unset_input_flags_of_orphaned_entity(character);
+			}
+		}
+		return true;
+	}
+	if (type == test_scene_type::SURVIVAL_MODE && survival_inventory_open) {
+		if (in.e.was_pressed(key::LMOUSE)) {
+			const auto screen = in.window.get_screen_size();
+			const auto panel_min = vec2((screen.x - 390) / 2, (screen.y - 250) / 2);
+			const auto mouse = vec2(in.common_input_state.mouse.pos);
+			const auto button_left = panel_min.x + 220.f;
+			const auto button_right = button_left + 130.f;
+			if (mouse.x >= button_left && mouse.x <= button_right) {
+				if (mouse.y >= panel_min.y + 76.f && mouse.y <= panel_min.y + 106.f) {
+					if (const auto player = scene.world[viewed_character_id]) {
+						auto& inventory = player.get<components::sentience>();
+						if (inventory.survival_axes > 0) {
+							inventory.equipped_survival_tool = survival_tool_type::AXE;
+						}
+					}
+				}
+				else if (mouse.y >= panel_min.y + 116.f && mouse.y <= panel_min.y + 146.f) {
+					if (const auto player = scene.world[viewed_character_id]) {
+						auto& inventory = player.get<components::sentience>();
+						if (inventory.survival_hammers > 0) {
+							inventory.equipped_survival_tool = survival_tool_type::HAMMER;
+						}
+					}
+				}
+				else if (mouse.y >= panel_min.y + 156.f && mouse.y <= panel_min.y + 186.f) {
+					if (const auto player = scene.world[viewed_character_id]) {
+						player.get<components::sentience>().equipped_survival_tool = survival_tool_type::NONE;
+					}
+				}
+			}
+		}
+		return true;
+	}
+
 	if (arena_gui_base::handle_input_before_game(in)) {
 		return true;
+	}
+
+	if (type == test_scene_type::SURVIVAL_MODE && in.e.was_pressed(key::RMOUSE)) {
+		survival_build_selection = survival_build_selection == survival_build_mode::WOODEN_WALL
+			? survival_build_mode::STONE_UPGRADE
+			: survival_build_selection == survival_build_mode::STONE_UPGRADE
+				? survival_build_mode::DOOR
+				: survival_build_mode::WOODEN_WALL;
+		return true;
+	}
+
+	if (type == test_scene_type::SURVIVAL_MODE && in.e.was_pressed(key::LMOUSE)) {
+		const auto click_world_pos = survival_build_camera
+			? survival_build_camera->to_world_space(vec2(in.common_input_state.mouse.pos))
+			: vec2(0.f, 0.f);
+		std::optional<entity_id> clicked_tree;
+		float closest_tree_distance_squared = std::numeric_limits<float>::max();
+		if (survival_build_camera) {
+			b2CircleShape click_shape;
+			click_shape.m_radius = scene.world.get_si().get_meters(1.f);
+			scene.world.for_each_having<components::resource_node>([&](const auto candidate) {
+				using E = entity_type_of<decltype(candidate)>;
+				if constexpr(std::is_same_v<E, tree>) {
+					if (shape_overlaps_entity(&click_shape, transformr(click_world_pos, 0.f), candidate)) {
+						const auto delta = candidate.get_logic_transform().pos - click_world_pos;
+						const auto distance_squared = delta.length_sq();
+						if (distance_squared < closest_tree_distance_squared) {
+							closest_tree_distance_squared = distance_squared;
+							clicked_tree = candidate.get_id();
+						}
+					}
+				}
+			});
+		}
+
+		if (clicked_tree) {
+			if (const auto player = scene.world[viewed_character_id]) {
+				if (player.get<components::sentience>().equipped_survival_tool == survival_tool_type::AXE) {
+					pending_tree_chops.push_back(*clicked_tree);
+				}
+			}
+			return true;
+		}
+
+		const auto player = scene.world[viewed_character_id];
+		if (player) {
+			const auto& inventory = player.get<components::sentience>();
+			const auto wood_cost = survival_build_selection == survival_build_mode::WOODEN_WALL ? 3u : survival_build_selection == survival_build_mode::DOOR ? 2u : 0u;
+			const auto stone_cost = survival_build_selection == survival_build_mode::STONE_UPGRADE ? 2u : survival_build_selection == survival_build_mode::DOOR ? 1u : 0u;
+			if (inventory.equipped_survival_tool == survival_tool_type::HAMMER && inventory.survival_wood >= wood_cost && inventory.survival_stone >= stone_cost && survival_build_camera) {
+				pending_wall_build = survival_build_camera->to_world_space(vec2(in.common_input_state.mouse.pos));
+			}
+		}
+		return true;
+	}
+
+	if (type == test_scene_type::SURVIVAL_MODE && (in.e.was_pressed(key::H) || in.e.was_pressed(key::X))) {
+		if (const auto player = scene.world[viewed_character_id]) {
+			auto& inventory = player.get<components::sentience>();
+			if (inventory.survival_wood >= 2 && inventory.survival_stone >= 1) {
+				inventory.survival_wood -= 2;
+				inventory.survival_stone -= 1;
+				if (in.e.was_pressed(key::H)) {
+					++inventory.survival_hammers;
+				}
+				else {
+					++inventory.survival_axes;
+				}
+			}
+		}
+		return true;
+	}
+
+	if (type == test_scene_type::SURVIVAL_MODE && in.e.get_key_change() == key_change::PRESSED) {
+		const auto pressed_key = in.e.get_key();
+		if (pressed_key == key::J || pressed_key == key::K || pressed_key == key::G) {
+			if (const auto player = scene.world[viewed_character_id]) {
+				auto& inventory = player.get<components::sentience>();
+				if (pressed_key == key::J && inventory.survival_axes > 0) {
+					inventory.equipped_survival_tool = survival_tool_type::AXE;
+				}
+				else if (pressed_key == key::K && inventory.survival_hammers > 0) {
+					inventory.equipped_survival_tool = survival_tool_type::HAMMER;
+				}
+				else if (pressed_key == key::G) {
+					inventory.equipped_survival_tool = survival_tool_type::NONE;
+				}
+			}
+			return true;
+		}
+		if (pressed_key == key::E) {
+			survival_doors_open = !survival_doors_open;
+			for (const auto id : survival_door_ids) {
+				if (const auto door = scene.world[id]) {
+					const auto position = door.get_logic_transform().pos;
+					door.set_logic_transform(transformr(position, survival_doors_open ? 90.f : 0.f));
+				}
+			}
+			return true;
+		}
 	}
 
 	const auto ch = in.e.get_key_change();

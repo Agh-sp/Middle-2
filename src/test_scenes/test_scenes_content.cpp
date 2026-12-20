@@ -127,6 +127,9 @@ void populate_test_scene_common(const loaded_image_caches_map& caches, cosmos_co
 	common_assets.blood_burst_particles.modifier.color = white;
 
 	/* Default coin flavours for money spawning from destructibles */
+	common_assets.resource_wood_drop = to_entity_flavour_id(test_touch_collectibles::RESOURCE_WOOD);
+	common_assets.resource_stone_drop = to_entity_flavour_id(test_touch_collectibles::RESOURCE_STONE);
+
 	common_assets.default_coin_flavours = {
 		to_entity_flavour_id(test_touch_collectibles::GREEN_COIN),
 		to_entity_flavour_id(test_touch_collectibles::CRYSTAL_COIN),

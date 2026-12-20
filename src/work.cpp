@@ -4372,6 +4372,18 @@ work_result work(
 
 				break;
 
+			case activity_type::SURVIVAL_MODE:
+				setup_launcher([&]() {
+					emplace_current_setup(std::in_place_type_t<test_scene_setup>(),
+						config.client.get_nickname(),
+						get_my_avatar_bytes(),
+						*official,
+						test_scene_type::SURVIVAL_MODE
+					);
+				});
+
+				break;
+
 			case activity_type::TUTORIAL:
 				setup_launcher([&]() {
 					emplace_current_setup(std::in_place_type_t<test_scene_setup>(),
@@ -5956,11 +5968,17 @@ work_result work(
 	WEBSTATIC std::function<void()> request_quit;
 
 	WEBSTATIC auto do_main_menu_option = [&](const main_menu_button_type t) {
-		LOG("Menu option: %x", augs::enum_to_string(t));
-		
 		using T = decltype(t);
 
+		if (t != T::SURVIVAL_MODE) {
+			LOG("Menu option: %x", augs::enum_to_string(t));
+		}
+
 		switch (t) {
+			case T::SURVIVAL_MODE:
+				LOG("Survival Mode selected");
+				launch_setup(activity_type::SURVIVAL_MODE);
+				break;
 			case T::DISCORD:
 				augs::open_url("https://discord.com/invite/YC49E4G");
 				break;

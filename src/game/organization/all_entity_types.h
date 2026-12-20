@@ -212,6 +212,29 @@ struct static_decoration {
 	>;
 };
 
+/* Static resource entities with simple collision and synchronized hit points. */
+struct resource_sprited_body : plain_sprited_body {
+	using component_list = type_list<
+		components::sprite,
+		components::sorting_order,
+		components::overridden_geo,
+		components::rigid_body,
+		components::animation,
+		components::owner,
+		components::resource_node
+	>;
+
+	using synchronized_arrays = type_list<
+		components::interpolation,
+		rigid_body_cache,
+		colliders_cache,
+		components::resource_node
+	>;
+};
+
+struct tree : resource_sprited_body {};
+struct rock : resource_sprited_body {};
+
 struct dynamic_decoration {
 	static constexpr std::size_t statically_allocated_entities = 2000;
 	static constexpr std::size_t statically_allocated_flavours = 1000;

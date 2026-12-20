@@ -937,7 +937,7 @@ void item_system::handle_touch_collectibles(const logic_step step) {
 				const auto collector_transform = surface_handle.get_logic_transform();
 
 				if (sentience->is_conscious()) {
-					if (collectible->money_value != 0) {
+					if (collectible->type == touch_collectible_type::COIN && collectible->money_value != 0) {
 						sentience->coins_on_body += collectible->money_value;
 
 						messages::collected_message collected;
@@ -945,30 +945,29 @@ void item_system::handle_touch_collectibles(const logic_step step) {
 						collected.subject = it.subject;
 						collected.value = collectible->money_value;
 						collected.associated_col = collectible->associated_col;
-
 						step.post_message(collected);
-
-						packaged_particle_effect particles;
-						particles.input = common_assets.item_pickup_particles;
-
-						if (collectible->collect_particles.id.is_set()) {
-							particles.input = collectible->collect_particles;
-						}
-
-						//particles.input.modifier.color = collectible->associated_col;
-						//particles.input.modifier.scale_amounts = collectible->money_value / 100.0f;
-
-						auto effect_transform = collectible_transform;
-						effect_transform.rotation = (effect_transform.pos - collector_transform.pos).degrees();
-
-						particles.start = particle_effect_start_input::fire_and_forget(effect_transform);
-						particles.post(step, predictability);
-
-						packaged_sound_effect sound;
-						sound.input = collectible->collect_sound;
-						sound.start = sound_effect_start_input::at_listener(surface_handle);
-						sound.post(step, predictability);
 					}
+					else if (collectible->type == touch_collectible_type::WOOD) {
+						sentience->survival_wood += collectible->resource_amount;
+					}
+					else if (collectible->type == touch_collectible_type::STONE) {
+						sentience->survival_stone += collectible->resource_amount;
+					}
+
+					packaged_particle_effect particles;
+					particles.input = common_assets.item_pickup_particles;
+					if (collectible->collect_particles.id.is_set()) {
+						particles.input = collectible->collect_particles;
+					}
+					auto effect_transform = collectible_transform;
+					effect_transform.rotation = (effect_transform.pos - collector_transform.pos).degrees();
+					particles.start = particle_effect_start_input::fire_and_forget(effect_transform);
+					particles.post(step, predictability);
+
+					packaged_sound_effect sound;
+					sound.input = collectible->collect_sound;
+					sound.start = sound_effect_start_input::at_listener(surface_handle);
+					sound.post(step, predictability);
 
 					cosmic::delete_entity(collectible_handle);
 				}

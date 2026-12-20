@@ -25,6 +25,7 @@ enum class main_menu_button_type {
 #if !PLATFORM_WEB
 	QUIT,
 #endif
+	SURVIVAL_MODE,
 
 	COUNT
 	// END GEN INTROSPECTOR

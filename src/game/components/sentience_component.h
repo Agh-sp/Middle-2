@@ -39,6 +39,15 @@
 #include "game/components/explosive_component.h"
 #include "augs/pad_bytes.h"
 
+enum class survival_tool_type {
+	// GEN INTROSPECTOR enum class survival_tool_type
+	NONE,
+	AXE,
+	HAMMER,
+	COUNT
+	// END GEN INTROSPECTOR
+};
+
 struct damage_owner {
 	// GEN INTROSPECTOR struct damage_owner
 	signi_entity_id who;
@@ -67,6 +76,13 @@ namespace components {
 		augs::stepped_cooldown spawn_protection_cooldown;
 
 		meter_instance_tuple meters;
+
+		/* Per-character resource inventory, serialized with the synchronized sentience component. */
+		uint32_t survival_wood = 0;
+		uint32_t survival_stone = 0;
+		uint32_t survival_axes = 0;
+		uint32_t survival_hammers = 0;
+		survival_tool_type equipped_survival_tool = survival_tool_type::NONE;
 
 		learnt_spells_array_type learnt_spells = {};
 		pad_bytes<aligned_num_of_bytes_v<sizeof(learnt_spells_array_type), 4> - sizeof(learnt_spells_array_type)> pad2;

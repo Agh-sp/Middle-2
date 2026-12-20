@@ -67,10 +67,28 @@ enum class test_controlled_characters {
 	// END GEN INTROSPECTOR
 };
 
+enum class test_trees {
+	// GEN INTROSPECTOR enum class test_trees
+	FERN_TREE,
+
+	COUNT
+	// END GEN INTROSPECTOR
+};
+
+enum class test_rocks {
+	// GEN INTROSPECTOR enum class test_rocks
+	DUNE_ROCK,
+
+	COUNT
+	// END GEN INTROSPECTOR
+};
+
 enum class test_plain_sprited_bodies {
 	// GEN INTROSPECTOR enum class test_plain_sprited_bodies
 	CRATE,
 	HARD_WOODEN_WALL,
+	HARD_STONE_WALL,
+	SURVIVAL_DOOR,
 	AQUARIUM_GLASS,
 
 	AQUARIUM_GLASS_START,
@@ -489,6 +507,8 @@ enum class test_touch_collectibles {
 	PLATINUM_COIN,
 	CRYSTAL_COIN,
 	GREEN_COIN,
+	RESOURCE_WOOD,
+	RESOURCE_STONE,
 
 	COUNT
 	// END GEN INTROSPECTOR

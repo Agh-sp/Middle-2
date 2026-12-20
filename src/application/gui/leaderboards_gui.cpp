@@ -505,26 +505,27 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 
 #define MMR_label "امتیاز"
 
-		const auto col0_w = ImGui::CalcTextSize("رتبه 99").x;
-		const auto col2_w = ImGui::CalcTextSize(MMR_label " 99999").x;
-		const auto col1_w = avail_x - col0_w - col2_w;
+		const auto rank_col_w = ImGui::CalcTextSize("رتبه 99").x;
+		const auto score_col_w = ImGui::CalcTextSize(MMR_label " 99999").x;
+		const auto name_col_w = avail_x - rank_col_w - score_col_w;
 
-		const auto approx_contwidth = col0_w + col1_w + col2_w;
+		const auto approx_contwidth = rank_col_w + name_col_w + score_col_w;
 
 		ImGui::SetNextWindowContentSize(ImVec2(approx_contwidth, 0));
 
 		auto child = scoped_child("players view", ImVec2(0,0), false);
 
 		ImGui::Columns(3);
-		ImGui::SetColumnWidth(0, col0_w);
-		ImGui::SetColumnWidth(1, col1_w);
-		ImGui::SetColumnWidth(2, col2_w);
+		// The Persian table reads from right to left: rank, name, then score.
+		ImGui::SetColumnWidth(0, score_col_w);
+		ImGui::SetColumnWidth(1, name_col_w);
+		ImGui::SetColumnWidth(2, rank_col_w);
 
-		text_disabled("رتبه");
+		text_disabled(MMR_label);
 		ImGui::NextColumn();
 		text_disabled("نام");
 		ImGui::NextColumn();
-		text_disabled(MMR_label);
+		text_disabled("رتبه");
 		ImGui::NextColumn();
 
 		ImGui::Separator();
@@ -555,12 +556,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 
 			auto sc = scoped_text_color(col);
 
-			if (place <= 1) {
-				text(place_str);
-			}
-			else {
-				text_disabled(place_str);
-			}
+			text(typesafe_sprintf("%2f", s.mmr));
 
 			ImGui::NextColumn();
 
@@ -648,7 +644,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 					The id apart from the name: a name may be empty (an asserting ImGui id) or the same as another player's.
 				*/
 
-				const auto selectable_label = s.nickname + "##" + s.account_id;
+				const auto selectable_label = augs::imgui::shape_rtl_label(s.nickname) + "##" + s.account_id;
 
 				if (ImGui::Selectable(selectable_label.c_str(), every_two || is_us || viewing, ImGuiSelectableFlags_SpanAllColumns)) {
 					open_url();
@@ -662,7 +658,12 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 
 			ImGui::NextColumn();
 
-			text(typesafe_sprintf("%2f", s.mmr));
+			if (place <= 1) {
+				text(place_str);
+			}
+			else {
+				text_disabled(place_str);
+			}
 
 			ImGui::NextColumn();
 		}

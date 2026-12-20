@@ -85,6 +85,25 @@ namespace test_flavours {
 			return meta;
 		};
 
+		static_obstacle(
+			flavour_with_sprite(test_trees::FERN_TREE, test_scene_image_id::FERN, test_obstacle_order::OPAQUE),
+			test_scene_physical_material_id::WOOD
+		);
+
+		auto& tree_flavour = static_obstacle(
+			flavour_with_sprite(test_trees::FERN_TREE, test_scene_image_id::FERN, test_obstacle_order::OPAQUE),
+			test_scene_physical_material_id::WOOD
+		);
+		tree_flavour.get<components::resource_node>().hit_points = 10.f;
+		tree_flavour.get<invariants::fixtures>().destructible = true;
+
+		auto& rock_flavour = static_obstacle(
+			flavour_with_sprite(test_rocks::DUNE_ROCK, test_scene_image_id::DUNE_BIG, test_obstacle_order::OPAQUE),
+			test_scene_physical_material_id::METAL
+		);
+		rock_flavour.get<components::resource_node>().hit_points = 160.f;
+		rock_flavour.get<invariants::fixtures>().destructible = true;
+
 		auto dynamic_obstacle = [&](
 			auto& meta,
 			const auto material
@@ -117,6 +136,24 @@ namespace test_flavours {
 		static_obstacle(
 			flavour_with_sprite(
 				test_plain_sprited_bodies::HARD_WOODEN_WALL,
+				test_scene_image_id::BRICK_WALL,
+				test_obstacle_order::OPAQUE
+			),
+			test_scene_physical_material_id::WOOD
+		).template get<invariants::sprite>().tile_excess_size = true;
+
+		static_obstacle(
+			flavour_with_sprite(
+				test_plain_sprited_bodies::HARD_STONE_WALL,
+				test_scene_image_id::BRICK_WALL,
+				test_obstacle_order::OPAQUE
+			),
+			test_scene_physical_material_id::METAL
+		).template get<invariants::sprite>().tile_excess_size = true;
+
+		static_obstacle(
+			flavour_with_sprite(
+				test_plain_sprited_bodies::SURVIVAL_DOOR,
 				test_scene_image_id::BRICK_WALL,
 				test_obstacle_order::OPAQUE
 			),
