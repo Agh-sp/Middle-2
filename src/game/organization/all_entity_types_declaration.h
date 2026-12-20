@@ -10,6 +10,8 @@ struct shootable_weapon;
 struct shootable_charge;
 struct melee_weapon;
 struct static_decoration;
+struct tree;
+struct rock;
 struct dynamic_decoration;
 struct wandering_pixels_decoration;
 struct static_light;
@@ -34,6 +36,8 @@ using all_entity_types = type_list<
 	shootable_charge,
 	melee_weapon,
 	static_decoration,
+	tree,
+	rock,
 	dynamic_decoration,
 	wandering_pixels_decoration,
 	static_light,
@@ -59,6 +63,8 @@ using all_entity_types = type_list<
 	MACRO(shootable_charge) \
 	MACRO(melee_weapon) \
 	MACRO(static_decoration) \
+	MACRO(tree) \
+	MACRO(rock) \
 	MACRO(dynamic_decoration) \
 	MACRO(wandering_pixels_decoration) \
 	MACRO(static_light) \

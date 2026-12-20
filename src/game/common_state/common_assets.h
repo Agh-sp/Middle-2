@@ -75,6 +75,9 @@ struct common_assets {
 	typed_entity_flavour_id<decal_decoration> explosion_decal_small;
 	typed_entity_flavour_id<decal_decoration> explosion_decal_big;
 
+	constrained_entity_flavour_id<invariants::touch_collectible> resource_wood_drop;
+	constrained_entity_flavour_id<invariants::touch_collectible> resource_stone_drop;
+
 	std::unordered_map<assets::physical_material_id, material_decals_def> material_decals;
 
 	particle_effect_input blood_burst_particles;

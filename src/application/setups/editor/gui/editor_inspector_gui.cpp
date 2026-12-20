@@ -3379,6 +3379,9 @@ EDIT_FUNCTION(
 
 			ImGui::Separator();
 		}
+		else if constexpr(std::is_same_v<I, editor_survival_mode>) {
+			text_disabled("Survival Mode arena rules are active.");
+		}
 		else {
 			static_assert(always_false_v<I>, "Non-exhaustive if constexpr");
 		}

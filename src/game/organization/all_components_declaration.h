@@ -88,6 +88,7 @@ namespace components {
 	struct portal;
 	struct decal;
 	struct owner;
+	struct resource_node;
 }
 
 using assert_always_together = type_list<
@@ -169,7 +170,8 @@ using component_list_t = List<
 	components::sorting_order,
 	components::portal,
 	components::decal,
-	components::owner
+	components::owner,
+	components::resource_node
 >;
 
 template <template <class...> class List>

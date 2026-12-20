@@ -101,6 +101,14 @@ void build_arena_from_editor_project(A arena_handle, const build_arena_input in)
 
 			arena_handle.choose_mode(result_ruleset);
 		}
+		else if (in.override_game_mode == "survival_mode") {
+			arena_mode_ruleset survival_rules;
+			survival_rules.subrules = survival_mode_rules {};
+			survival_rules.bomb_flavour = {};
+			survival_rules.enable_item_shop = false;
+			survival_rules.allow_game_commencing = false;
+			arena_handle.choose_mode(survival_rules);
+		}
 		else {
 			arena_handle.choose_mode(test_mode_ruleset());
 		}
