@@ -7,7 +7,6 @@
 #include <type_traits>
 #include <limits>
 #include <utility>
-#include <chrono>
 #include <random>
 #include <imgui.h>
 #include "game/cosmos/logic_step.h"
@@ -23,6 +22,7 @@
 
 #include "application/config_json_table.h"
 #include "application/setups/test_scene_setup.h"
+#include "game/survival_balance.h"
 #include "application/setups/test_mode_sound_clock.h"
 
 #include "application/setups/editor/packaged_official_content.h"
@@ -144,7 +144,6 @@ void test_scene_setup::init(const test_scene_type new_type) {
 		current_arena_folder = "content/menu/tutorial";
 	}
 	else {
-		// Survival mode starts on the existing shooting range map for now.
 		current_arena_folder = "content/menu/shooting_range";
 	}
 
@@ -768,7 +767,7 @@ void test_scene_setup::restart_mode() {
 		if (auto* rs = std::get_if<test_mode_ruleset>(&ruleset)) {
 			rs->round_secs = 0;
 			if (type == test_scene_type::SURVIVAL_MODE) {
-				rs->respawn_after_ms = 3500.f;
+				rs->respawn_after_ms = survival_balance::respawn_delay_ms;
 			}
 		}
 	}
@@ -1626,12 +1625,8 @@ bool test_scene_setup::handle_input_before_imgui(
 }
 
 void test_scene_setup::generate_survival_island() {
-	constexpr float tile_size = 768.f;
-	constexpr float island_radius_x = 16000.f;
-	constexpr float island_radius_y = 12000.f;
-	constexpr float ocean_half_extent = 26000.f;
 
-	const auto seed = static_cast<uint64_t>(std::chrono::high_resolution_clock::now().time_since_epoch().count());
+	constexpr uint64_t seed = 0x535552564956414cULL;
 	std::mt19937_64 rng(seed);
 	std::uniform_real_distribution<float> coastline_noise(-0.025f, 0.025f);
 	std::uniform_real_distribution<float> phase_distribution(0.f, 6.283185307f);
@@ -1658,7 +1653,7 @@ void test_scene_setup::generate_survival_island() {
 		auto access = allocate_new_entity_access();
 		cosmic::specific_create_entity(access, scene.world, water_flavour, [&](const auto water, auto&) {
 			water.set_logic_transform(transformr(island_center, 0.f));
-			water.set_logical_size(vec2(ocean_half_extent * 2.f, ocean_half_extent * 2.f));
+			water.set_logical_size(vec2(survival_balance::ocean_half_extent * 2.f, survival_balance::ocean_half_extent * 2.f));
 			water.get<components::sprite>().color = rgba(70, 128, 160, 255);
 			water.get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::SOIL);
 		});
@@ -1704,8 +1699,8 @@ void test_scene_setup::generate_survival_island() {
 	}
 
 	const auto biome_at = [&](const vec2 relative) {
-		const auto nx = relative.x / island_radius_x;
-		const auto ny = relative.y / island_radius_y;
+		const auto nx = relative.x / survival_balance::island_radius_x;
+		const auto ny = relative.y / survival_balance::island_radius_y;
 		const auto warped_x = nx + 0.11f * std::sin(3.5f * ny + coast_phase_a) + 0.045f * std::sin(6.f * nx + coast_phase_c);
 		const auto warped_y = ny + 0.10f * std::sin(3.f * nx + coast_phase_b) + 0.05f * std::sin(5.f * ny + coast_phase_c);
 		std::size_t result = 0;
@@ -1727,15 +1722,15 @@ void test_scene_setup::generate_survival_island() {
 	};
 
 	const auto soil_flavour = to_entity_flavour_id(test_static_decorations::SOIL);
-	const int tile_radius_x = static_cast<int>(std::ceil(island_radius_x / tile_size));
-	const int tile_radius_y = static_cast<int>(std::ceil(island_radius_y / tile_size));
+	const int tile_radius_x = static_cast<int>(std::ceil(survival_balance::island_radius_x / survival_balance::tile_size));
+	const int tile_radius_y = static_cast<int>(std::ceil(survival_balance::island_radius_y / survival_balance::tile_size));
 
 	for (int y = -tile_radius_y; y <= tile_radius_y; ++y) {
 		for (int x = -tile_radius_x; x <= tile_radius_x; ++x) {
-			const auto relative = vec2(x * tile_size, y * tile_size);
+			const auto relative = vec2(x * survival_balance::tile_size, y * survival_balance::tile_size);
 			const auto center = island_center + relative;
-			const auto nx = relative.x / island_radius_x;
-			const auto ny = relative.y / island_radius_y;
+			const auto nx = relative.x / survival_balance::island_radius_x;
+			const auto ny = relative.y / survival_balance::island_radius_y;
 			const auto normalized_radius = nx * nx + ny * ny;
 			const auto angle = std::atan2(ny, nx);
 			const auto coast_limit = 1.f
@@ -1751,7 +1746,7 @@ void test_scene_setup::generate_survival_island() {
 			auto access = allocate_new_entity_access();
 			cosmic::specific_create_entity(access, scene.world, soil_flavour, [&](const auto land, auto&) {
 				land.set_logic_transform(transformr(center, 0.f));
-				land.set_logical_size(vec2(tile_size, tile_size));
+				land.set_logical_size(vec2(survival_balance::tile_size, survival_balance::tile_size));
 				land.get<components::sprite>().color = biome_colors[biome_index];
 				land.get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::FLOOR_AND_ROAD);
 			});
@@ -1759,16 +1754,16 @@ void test_scene_setup::generate_survival_island() {
 	}
 
 	/* Carve a broad, meandering river across the island from shoreline to shoreline. */
-	for (float x = -island_radius_x; x <= island_radius_x; x += tile_size * 0.8f) {
+	for (float x = -survival_balance::island_radius_x; x <= survival_balance::island_radius_x; x += survival_balance::tile_size * 0.8f) {
 		const auto river_y = 1700.f * std::sin(x / 4200.f + coast_phase_a)
 			+ 720.f * std::sin(x / 1900.f + coast_phase_b)
 			+ 260.f * std::sin(x / 870.f + coast_phase_c);
 		for (const auto across : { -0.5f, 0.5f }) {
-			const auto center = island_center + vec2(x, river_y + across * tile_size);
+			const auto center = island_center + vec2(x, river_y + across * survival_balance::tile_size);
 			auto access = allocate_new_entity_access();
 			cosmic::specific_create_entity(access, scene.world, water_flavour, [&](const auto water, auto&) {
 				water.set_logic_transform(transformr(center, 0.f));
-				water.set_logical_size(vec2(tile_size * 1.05f, tile_size));
+				water.set_logical_size(vec2(survival_balance::tile_size * 1.05f, survival_balance::tile_size));
 				water.get<components::sprite>().color = rgba(48, 107, 144, 255);
 				water.get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::ON_FLOOR);
 			});
@@ -1793,11 +1788,11 @@ void test_scene_setup::generate_survival_island() {
 	const auto tree_flavour = to_entity_flavour_id(test_trees::FERN_TREE);
 	const auto rock_flavour = to_entity_flavour_id(test_rocks::DUNE_ROCK);
 
-	for (float y = -island_radius_y; y <= island_radius_y; y += resource_grid_step) {
-		for (float x = -island_radius_x; x <= island_radius_x; x += resource_grid_step) {
+	for (float y = -survival_balance::island_radius_y; y <= survival_balance::island_radius_y; y += resource_grid_step) {
+		for (float x = -survival_balance::island_radius_x; x <= survival_balance::island_radius_x; x += resource_grid_step) {
 			const auto relative = vec2(x + placement_jitter(rng), y + placement_jitter(rng));
-			const auto nx = relative.x / island_radius_x;
-			const auto ny = relative.y / island_radius_y;
+			const auto nx = relative.x / survival_balance::island_radius_x;
+			const auto ny = relative.y / survival_balance::island_radius_y;
 			const auto normalized_radius = nx * nx + ny * ny;
 			const auto angle = std::atan2(ny, nx);
 			const auto coast_limit = 1.f
@@ -1902,11 +1897,11 @@ void test_scene_setup::process_pending_wall_build() {
 					continue;
 				}
 
-				resource.hit_points = std::max(0.f, resource.hit_points - 1.f);
+				resource.hit_points = std::max(0.f, resource.hit_points - survival_balance::tree_damage_per_hit);
 				if (resource.hit_points == 0.f) {
 					const auto origin = target.get_logic_transform().pos;
 					const auto wood_drop = to_entity_flavour_id(test_touch_collectibles::RESOURCE_WOOD);
-					for (int i = 0; i < 3; ++i) {
+					for (uint32_t i = 0; i < survival_balance::wood_drop_count; ++i) {
 						const auto drop_position = origin + vec2((i - 1) * 18.f, -8.f);
 						auto drop_access = allocate_new_entity_access();
 						cosmic::specific_create_entity(drop_access, scene.world, wood_drop, [&](const auto drop, auto&) {
@@ -1945,8 +1940,8 @@ void test_scene_setup::process_pending_wall_build() {
 		return entity_flavour_id();
 	}();
 
-	const uint32_t wood_cost = survival_build_selection == survival_build_mode::WOODEN_WALL ? 3 : survival_build_selection == survival_build_mode::DOOR ? 2 : 0;
-	const uint32_t stone_cost = survival_build_selection == survival_build_mode::STONE_UPGRADE ? 2 : survival_build_selection == survival_build_mode::DOOR ? 1 : 0;
+	const uint32_t wood_cost = survival_build_selection == survival_build_mode::WOODEN_WALL ? survival_balance::wood_wall_cost : survival_build_selection == survival_build_mode::DOOR ? survival_balance::door_wood_cost : 0;
+	const uint32_t stone_cost = survival_build_selection == survival_build_mode::STONE_UPGRADE ? survival_balance::stone_upgrade_cost : survival_build_selection == survival_build_mode::DOOR ? survival_balance::door_stone_cost : 0;
 	if (inventory.survival_wood < wood_cost || inventory.survival_stone < stone_cost) {
 		return;
 	}
@@ -1956,7 +1951,7 @@ void test_scene_setup::process_pending_wall_build() {
 
 	entity_id wall_to_upgrade;
 	if (survival_build_selection == survival_build_mode::STONE_UPGRADE) {
-		float closest_distance_squared = 64.f * 64.f;
+		float closest_distance_squared = survival_balance::wall_upgrade_range * survival_balance::wall_upgrade_range;
 		for (const auto id : survival_wood_wall_ids) {
 			if (const auto existing = scene.world[id]) {
 				const auto delta = existing.get_logic_transform().pos - position;
@@ -2445,8 +2440,8 @@ bool test_scene_setup::handle_input_before_game(
 		const auto player = scene.world[viewed_character_id];
 		if (player) {
 			const auto& inventory = player.get<components::sentience>();
-			const auto wood_cost = survival_build_selection == survival_build_mode::WOODEN_WALL ? 3u : survival_build_selection == survival_build_mode::DOOR ? 2u : 0u;
-			const auto stone_cost = survival_build_selection == survival_build_mode::STONE_UPGRADE ? 2u : survival_build_selection == survival_build_mode::DOOR ? 1u : 0u;
+			const auto wood_cost = survival_build_selection == survival_build_mode::WOODEN_WALL ? survival_balance::wood_wall_cost : survival_build_selection == survival_build_mode::DOOR ? survival_balance::door_wood_cost : 0u;
+			const auto stone_cost = survival_build_selection == survival_build_mode::STONE_UPGRADE ? survival_balance::stone_upgrade_cost : survival_build_selection == survival_build_mode::DOOR ? survival_balance::door_stone_cost : 0u;
 			if (inventory.equipped_survival_tool == survival_tool_type::HAMMER && inventory.survival_wood >= wood_cost && inventory.survival_stone >= stone_cost && survival_build_camera) {
 				pending_wall_build = survival_build_camera->to_world_space(vec2(in.common_input_state.mouse.pos));
 			}
@@ -2457,9 +2452,9 @@ bool test_scene_setup::handle_input_before_game(
 	if (type == test_scene_type::SURVIVAL_MODE && (in.e.was_pressed(key::H) || in.e.was_pressed(key::X))) {
 		if (const auto player = scene.world[viewed_character_id]) {
 			auto& inventory = player.get<components::sentience>();
-			if (inventory.survival_wood >= 2 && inventory.survival_stone >= 1) {
-				inventory.survival_wood -= 2;
-				inventory.survival_stone -= 1;
+			if (inventory.survival_wood >= survival_balance::tool_wood_cost && inventory.survival_stone >= survival_balance::tool_stone_cost) {
+				inventory.survival_wood -= survival_balance::tool_wood_cost;
+				inventory.survival_stone -= survival_balance::tool_stone_cost;
 				if (in.e.was_pressed(key::H)) {
 					++inventory.survival_hammers;
 				}
