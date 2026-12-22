@@ -2,6 +2,7 @@
 #include "game/assets/all_logical_assets.h"
 #include "game/cosmos/cosmos.h"
 #include "game/components/fixtures_component.h"
+#include "game/survival_balance.h"
 
 real32 get_material_penetrability(const test_scene_physical_material_id id) {
 	using T = test_scene_physical_material_id;
@@ -94,7 +95,7 @@ namespace test_flavours {
 			flavour_with_sprite(test_trees::FERN_TREE, test_scene_image_id::FERN, test_obstacle_order::OPAQUE),
 			test_scene_physical_material_id::WOOD
 		);
-		tree_flavour.get<components::resource_node>().hit_points = 10.f;
+		tree_flavour.get<components::resource_node>().hit_points = static_cast<float>(survival_balance::tree_hits);
 		tree_flavour.get<invariants::fixtures>().destructible = true;
 
 		auto& rock_flavour = static_obstacle(
