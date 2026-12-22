@@ -253,6 +253,7 @@ option(BUILD_WINDOW_FRAMEWORK "Build code specific to a given platfom, e.g. wind
 option(BUILD_UNIT_TESTS "Build unit tests that are run on game startup." ${DEFAULT_NET_OPT})
 option(BUILD_SOUND_FORMAT_DECODERS "Build stb_vorbis. If this is off, ogg files won't be loaded." ${DEFAULT_OPT})
 option(BLAKE_PORTABLE "Build BLAKE3 in portable mode (no SIMD)." OFF)
+option(BUILD_SURVIVAL_BOOTSTRAP "Build the independent Survival bootstrap process." OFF)
 
 ## Switches for functionality originating from the Hypersomnia codebase.
 
@@ -1431,7 +1432,7 @@ if(GCC)
 endif()
 
 if(MSVC_SPECIFIC)
-	set(HYPERSOMNIA_CXX_FLAGS "${HYPERSOMNIA_CXX_FLAGS} /MP /GL")
+	set(HYPERSOMNIA_CXX_FLAGS "${HYPERSOMNIA_CXX_FLAGS} /MP /GL /arch:AVX2 /D__PRETTY_FUNCTION__=__FUNCSIG__")
 endif()
 
 # Latest features of C++17 will be enabled.
@@ -2614,3 +2615,7 @@ message("ALl linker flags: ${CMAKE_EXE_LINKER_FLAGS}")
 message("Linker Debug flags: ${CMAKE_EXE_LINKER_FLAGS_DEBUG}")
 message("Linker RelWithDebInfo flags: ${CMAKE_EXE_LINKER_FLAGS_RELWITHDEBINFO}")
 message("Linker Release flags: ${CMAKE_EXE_LINKER_FLAGS_RELEASE}")
+
+if(BUILD_SURVIVAL_BOOTSTRAP)
+	add_subdirectory(survival)
+endif()

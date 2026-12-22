@@ -1,5 +1,21 @@
 # Building Hypersomnia
 
+## Prompt 002 verification note
+
+This checkout was also tested through a clean Windows Ninja configuration using Visual Studio 2022/18 environment,
+LLVM/Clang 22.1.8 `clang-cl`, `lld-link`, and `C:\Program Files\OpenSSL-Win64`.
+
+The clean root configure reached dependency discovery and target/library setup, but did not complete under CMake 4.4
+with the checked-out CMake logic. The observed blockers were:
+
+- `CMakeLists.txt:1442`, `CMakeLists.txt:1481`, and `CMakeLists.txt:1482` call `string(REPLACE ...)` with
+  release flag variables that can be empty in this configuration.
+- The clean configure was therefore incomplete and no Hypersomnia regression build/test could be claimed.
+- Existing stale build caches should not be reused across different checkout paths.
+
+This note is an environment/build audit, not a modification of project build behavior. The existing build instructions
+and project code remain unchanged by this audit.
+
 - [Windows instructions](#windows-instructions)
 	- [Method 1: Visual Studio project files](#visual-studio-project-files)
 	- [Method 2: CMake with ninja](#cmake-with-ninja)

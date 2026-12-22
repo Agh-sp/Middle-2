@@ -79,3 +79,14 @@ No database dependency exists in the C++ engine. Recommend not introducing one b
 4. Region/chunk load activation/unload and persistence.
 5. 2D world streaming/render workload.
 6. Large-world coordinate and floating-point behavior.
+
+## PROMPT 001 current-checkout correction
+
+The current checkout contains an in-process Survival-oriented test scene rather than a persistent Survival product implementation. This changes the maturity assessment:
+
+- Do not count `test_scene_setup.cpp` Survival code as persistent multiplayer implementation.
+- Do not count synchronized sentience counters or resource-node components as database-backed inventory/persistence.
+- Do not count the existing dedicated `Hypersomnia` headless build as an independent Survival process.
+- Do not count arena/intercosm serialization as a region-partitioned persistent world.
+
+Consequently, Option B remains the recommended direction only as an architectural recommendation for later prototypes. No final server process, database technology, protocol or world partition is implemented or selected by the audit.

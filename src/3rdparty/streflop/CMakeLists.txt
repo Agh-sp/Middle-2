@@ -75,10 +75,10 @@ SET(libm_flt32_source
 	"streflopC.cpp"
 	)
 
-SET(cxxflags "-DLIBM_COMPILING_FLT32 -Wno-unused-parameter -I\"${CMAKE_CURRENT_SOURCE_DIR}/libm/headers\"")
+SET(cxxflags "-DLIBM_COMPILING_FLT32 -I\"${CMAKE_CURRENT_SOURCE_DIR}/libm/headers\"")
 
 if (CLANG OR GCC)
-	SET(cxxflags "${cxxflags} -fno-strict-aliasing")
+	SET(cxxflags "${cxxflags} -Wno-unused-parameter -fno-strict-aliasing")
 
 	check_cxx_compiler_flag("-msse;-msse2" SSE2_SUPPORTED)
 	if (SSE2_SUPPORTED)

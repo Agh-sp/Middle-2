@@ -135,3 +135,41 @@ Exact portable test command and CI coverage should be verified before roadmap ex
 | Shooter isolation/regression | Medium/high | clear process boundary should reduce coupling |
 | Deployment/operations | Medium/high | Docker/headless exists; Survival persistence operations do not |
 
+## PROMPT 001 re-audit against the current checkout
+
+The current `main` checkout is `780af23`; local `origin/main` is the same commit. The repository's tracked/untracked dirty state was preserved and was not cleaned.
+
+### Survival implementation actually present
+
+The repository contains a Survival-oriented test scene, not a verified persistent multiplayer Survival server or world:
+
+- `src/application/setups/test_scene_setup.h` defines `test_scene_type::SURVIVAL_MODE`, `survival_resource_type`, `survival_build_mode`, local build/inventory UI state and Survival entity ID lists.
+- `src/application/setups/test_scene_setup.cpp` generates a Survival island and implements test-scene gathering/build/craft behavior.
+- `src/game/components/sentience_component.h` contains synchronized test Scene Survival counters and an equipped-tool field.
+- `src/game/components/resource_node_component.h` contains a minimal resource-node component with hit points.
+- `src/game/stateless_systems/item_system.cpp` contains resource collectible handling used by the experiment.
+- `src/game/organization/all_entity_types.h`, `all_components_declaration.h` and `all_component_includes.h` register pieces of this experiment.
+
+This is not evidence of persistent player profiles, persistent world regions, a database, independent dedicated process, server-authoritative multiplayer mutation, reconnect/resume, group permissions or backup/recovery.
+
+### Responsibilities and boundaries for the current code
+
+- `test_scene_setup` owns local test-scene state and advancement.
+- `sentience_component` is synchronized scene state, not a persistent profile or database-backed inventory.
+- `resource_node_component` is a lightweight in-world component, not a persistent depletion/regeneration service.
+- `server_setup` and `client_setup` remain match/arena-oriented according to their setup and payload responsibilities.
+- `intercosm` remains the repository's arena/world serialization container and is not evidence of a region-partitioned persistent database world.
+
+### Actual limitations found again
+
+- No independent Survival executable target/process is verified.
+- No C++ database dependency or Survival schema is verified.
+- No persistent player/world/profile/container/building ownership transaction boundary is verified.
+- No region/chunk format and activation policy is verified.
+- No persistent reconnect/resume protocol is verified.
+- No production Survival asset pipeline or measured lower-end renderer budget is verified.
+
+### Current non-source changes
+
+The audit did not modify source or repository configuration. The existing dirty CMake/streflop changes and existing untracked dependency/build artifacts remain untouched.
+
