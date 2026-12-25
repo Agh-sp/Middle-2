@@ -1294,5 +1294,22 @@
   "Tip: the address can be either IPv4 or IPv6.\nFor example, you can put the IPv6 loopback address, which is \"::1\".": "راهنما: نشانی می‌تواند IPv4 یا IPv6 باشد.\nبرای نمونه، می‌توانید نشانی بازگشت IPv6 یعنی «::1» را وارد کنید.",
   "Tip: to quickly host a server, you can press Shift+H here or in the main menu,\ninstead of clicking \"Launch!\" with your mouse.": "راهنما: برای میزبانی سریع سرور، به‌جای کلیک روی «راه‌اندازی!»،\nاینجا یا در منوی اصلی Shift+H را بزنید.",
   "Floating-point consistency tests have failed.\n": "آزمون‌های سازگاری ممیز شناور ناموفق بودند.\n",
-  "Every playtest (Space) is recorded here -\nreplay it to watch or render it again.": "همهٔ آزمایش‌های بازی (Space) اینجا ضبط می‌شوند؛\nبرای تماشا یا رندر دوباره، آن‌ها را بازپخش کنید."
+  "Every playtest (Space) is recorded here -\nreplay it to watch or render it again.": "همهٔ آزمایش‌های بازی (Space) اینجا ضبط می‌شوند؛\nبرای تماشا یا رندر دوباره، آن‌ها را بازپخش کنید.",
+  "Last activity": "آخرین حالت اجرا",
+  "Main menu": "منوی اصلی",
+  "Off": "خاموش",
+  "On": "روشن",
+  "Yield": "واگذاری زمان پردازنده",
+  "Auto": "خودکار",
+  "Enabled": "فعال",
+  "Disabled": "غیرفعال",
+  "Default": "پیش‌فرض",
+  "Never": "هرگز",
+  "Always": "همیشه",
+  "Yes": "بله",
+  "No": "خیر",
+  "Quit to menu": "بازگشت به منو",
+  "Quit game": "خروج از بازی",
+  "Browse servers": "مرور سرورها",
+  "Settings": "تنظیمات"
 }

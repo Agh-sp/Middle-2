@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <string>
 #include "augs/misc/machine_entropy.h"
 #include "augs/gui/formatted_string.h"
 #include "augs/templates/enum_introspect.h"
@@ -117,7 +118,23 @@ struct ingame_menu_gui {
 
 		for (std::size_t i = 0; i < root.buttons.size(); ++i) {
 			const auto e = static_cast<ingame_menu_button_type>(i);
-			root.buttons[i].set_complete_caption(format_enum(e));
+			const char* caption = nullptr;
+			switch (e) {
+				case ingame_menu_button_type::STEAM: caption = "استیم"; break;
+				case ingame_menu_button_type::DISCORD: caption = "دیسکورد"; break;
+				case ingame_menu_button_type::TELEGRAM: caption = "تلگرام"; break;
+				case ingame_menu_button_type::GITHUB: caption = "گیت‌هاب"; break;
+				case ingame_menu_button_type::RESUME: caption = "ادامه"; break;
+				case ingame_menu_button_type::INVITE_TO_JOIN: caption = "دعوت به پیوستن"; break;
+				case ingame_menu_button_type::BROWSE_SERVERS: caption = "مرور سرورها"; break;
+				case ingame_menu_button_type::SETTINGS: caption = "تنظیمات"; break;
+				case ingame_menu_button_type::QUIT_TO_MENU: caption = "بازگشت به منو"; break;
+#if !PLATFORM_WEB
+				case ingame_menu_button_type::QUIT_GAME: caption = "خروج از بازی"; break;
+#endif
+				default: break;
+			}
+			root.buttons[i].set_complete_caption(caption ? std::string(caption) : format_enum(e));
 
 			if (e == ingame_menu_button_type::QUIT_TO_MENU) {
 				if (context.deps.will_abandon_match) {

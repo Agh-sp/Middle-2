@@ -530,7 +530,7 @@ namespace augs {
 					auto id = scoped_id(reinterpret_cast<void*>(&field)); 
 					ImGui::SameLine(); 
 
-					if (ImGui::Button("Revert")) { 
+					if (button("Revert")) {
 						field = corresponding_last_saved_field;
 						changed = true;
 					} 
