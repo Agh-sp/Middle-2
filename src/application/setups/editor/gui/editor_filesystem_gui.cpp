@@ -217,7 +217,7 @@ void editor_filesystem_gui::perform(const editor_project_files_input in) {
 			const bool selected = current_tab == type;
 			auto cols = scoped_button_colors(selected ? selected_cols : bg_cols);
 
-			if (ImGui::Button(label.c_str(), ImVec2(avail.x, 0))) {
+			if (augs::imgui::button(label.c_str(), ImVec2(avail.x, 0))) {
 				current_tab = type;
 			}
 		};

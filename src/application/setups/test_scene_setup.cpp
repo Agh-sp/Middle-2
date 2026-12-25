@@ -38,6 +38,7 @@
 #include "3rdparty/Box2D/Collision/Shapes/b2CircleShape.h"
 #include "application/setups/editor/project/editor_project.hpp"
 #include "augs/string/typesafe_sscanf.h"
+#include "augs/string/arabic_text.h"
 #include "augs/gui/text/printer.h"
 #include "application/setups/draw_setup_gui_input.h"
 #include "application/tutorial_steam_achievements.h"
@@ -2004,27 +2005,28 @@ void test_scene_setup::draw_custom_gui(const draw_setup_gui_input& in) {
 		uint32_t stone = 0;
 		uint32_t axes = 0;
 		uint32_t hammers = 0;
-		const char* equipped_tool_name = "None";
+		const char* equipped_tool_name = "هیچ‌کدام";
 		if (const auto player = scene.world[viewed_character_id]) {
 			const auto& inventory = player.get<components::sentience>();
 			wood = inventory.survival_wood;
 			stone = inventory.survival_stone;
 			axes = inventory.survival_axes;
 			hammers = inventory.survival_hammers;
-			equipped_tool_name = inventory.equipped_survival_tool == survival_tool_type::AXE ? "Axe" : inventory.equipped_survival_tool == survival_tool_type::HAMMER ? "Hammer" : "None";
+			equipped_tool_name = inventory.equipped_survival_tool == survival_tool_type::AXE ? "تبر" : inventory.equipped_survival_tool == survival_tool_type::HAMMER ? "چکش" : "هیچ‌کدام";
 		}
 
-		const char* build_mode_name = survival_build_selection == survival_build_mode::WOODEN_WALL ? "Wood wall" : survival_build_selection == survival_build_mode::STONE_UPGRADE ? "Stone upgrade" : "Door";
-		const auto label = typesafe_sprintf("Wood: %x   Stone: %x   Axe: %x   Hammer: %x   Equipped: %x\nCraft: X Axe / H Hammer (2W + 1S); Tab: inventory\nBuild: %x [Right click to cycle; costs: 3W / 2S / 2W+1S]\nEquip Hammer, then left click to build; E toggles doors", wood, stone, axes, hammers, equipped_tool_name, build_mode_name);
+		const char* build_mode_name = survival_build_selection == survival_build_mode::WOODEN_WALL ? "دیوار چوبی" : survival_build_selection == survival_build_mode::STONE_UPGRADE ? "ارتقای سنگی" : "در";
+		const auto label = typesafe_sprintf("چوب: %x   سنگ: %x   تبر: %x   چکش: %x   ابزار: %x\nساخت ابزار: X برای تبر، H برای چکش (۲ چوب + ۱ سنگ)؛ Tab: کوله‌پشتی\nساخت‌وساز: %x [کلیک راست برای تغییر؛ هزینه: ۳ چوب / ۲ سنگ / ۲ چوب + ۱ سنگ]\nچکش را بردارید و برای ساخت کلیک چپ کنید؛ E درها را باز و بسته می‌کند", wood, stone, axes, hammers, equipped_tool_name, build_mode_name);
+		const auto visual_label = augs::arabic_text::shape_utf8(label);
 		auto* const draw_list = ImGui::GetForegroundDrawList();
 		const auto pos = ImVec2(18.0f, 18.0f);
-		const auto text_size = ImGui::CalcTextSize(label.c_str());
+		const auto text_size = ImGui::CalcTextSize(visual_label.c_str());
 		const auto padding = ImVec2(10.0f, 7.0f);
 		const auto bg_min = ImVec2(pos.x - padding.x, pos.y - padding.y);
 		const auto bg_max = ImVec2(pos.x + text_size.x + padding.x, pos.y + text_size.y + padding.y);
 
 		draw_list->AddRectFilled(bg_min, bg_max, IM_COL32(0, 0, 0, 170), 4.0f);
-		draw_list->AddText(pos, IM_COL32(255, 255, 255, 255), label.c_str());
+		draw_list->AddText(pos, IM_COL32(255, 255, 255, 255), visual_label.c_str());
 
 		if (survival_inventory_open) {
 			const auto screen = ImGui::GetIO().DisplaySize;
@@ -2033,20 +2035,24 @@ void test_scene_setup::draw_custom_gui(const draw_setup_gui_input& in) {
 			const auto panel_max = ImVec2(panel_min.x + panel_size.x, panel_min.y + panel_size.y);
 			draw_list->AddRectFilled(panel_min, panel_max, IM_COL32(20, 25, 32, 238), 8.0f);
 			draw_list->AddRect(panel_min, panel_max, IM_COL32(170, 190, 210, 255), 8.0f, 0, 2.0f);
-			draw_list->AddText(ImVec2(panel_min.x + 22.0f, panel_min.y + 18.0f), IM_COL32(255, 220, 130, 255), "INVENTORY");
-			const auto rows = typesafe_sprintf("Wood     %x\nStone    %x\n\nTools\nAxe      %x\nHammer   %x\nEquipped %x", wood, stone, axes, hammers, equipped_tool_name);
-			draw_list->AddText(ImVec2(panel_min.x + 24.0f, panel_min.y + 58.0f), IM_COL32(235, 240, 245, 255), rows.c_str());
+			const auto inventory_title = augs::arabic_text::shape_utf8("کوله‌پشتی");
+			draw_list->AddText(ImVec2(panel_min.x + 22.0f, panel_min.y + 18.0f), IM_COL32(255, 220, 130, 255), inventory_title.c_str());
+			const auto rows = typesafe_sprintf("چوب     %x\nسنگ     %x\n\nابزارها\nتبر      %x\nچکش    %x\nابزار فعال: %x", wood, stone, axes, hammers, equipped_tool_name);
+			const auto visual_rows = augs::arabic_text::shape_utf8(rows);
+			draw_list->AddText(ImVec2(panel_min.x + 24.0f, panel_min.y + 58.0f), IM_COL32(235, 240, 245, 255), visual_rows.c_str());
 
 			auto draw_tool_button = [&](const ImVec2 top_left, const char* caption, const bool active) {
 				const auto bottom_right = ImVec2(top_left.x + 130.f, top_left.y + 30.f);
 				draw_list->AddRectFilled(top_left, bottom_right, active ? IM_COL32(74, 115, 80, 255) : IM_COL32(58, 68, 80, 255), 4.f);
 				draw_list->AddRect(top_left, bottom_right, IM_COL32(145, 160, 175, 255), 4.f);
-				draw_list->AddText(ImVec2(top_left.x + 12.f, top_left.y + 7.f), IM_COL32(245, 245, 245, 255), caption);
+				const auto visual_caption = augs::arabic_text::shape_utf8(caption);
+				draw_list->AddText(ImVec2(top_left.x + 12.f, top_left.y + 7.f), IM_COL32(245, 245, 245, 255), visual_caption.c_str());
 			};
-			draw_tool_button(ImVec2(panel_min.x + 220.f, panel_min.y + 76.f), equipped_tool_name == std::string("Axe") ? "Axe equipped" : "Equip Axe", equipped_tool_name == std::string("Axe"));
-			draw_tool_button(ImVec2(panel_min.x + 220.f, panel_min.y + 116.f), equipped_tool_name == std::string("Hammer") ? "Hammer equipped" : "Equip Hammer", equipped_tool_name == std::string("Hammer"));
-			draw_tool_button(ImVec2(panel_min.x + 220.f, panel_min.y + 156.f), "Unequip tool", equipped_tool_name == std::string("None"));
-			draw_list->AddText(ImVec2(panel_min.x + 22.0f, panel_max.y - 28.0f), IM_COL32(170, 185, 200, 255), "Click a tool button; press Tab to close");
+			draw_tool_button(ImVec2(panel_min.x + 220.f, panel_min.y + 76.f), equipped_tool_name == std::string("تبر") ? "تبر در دست است" : "برداشتن تبر", equipped_tool_name == std::string("تبر"));
+			draw_tool_button(ImVec2(panel_min.x + 220.f, panel_min.y + 116.f), equipped_tool_name == std::string("چکش") ? "چکش در دست است" : "برداشتن چکش", equipped_tool_name == std::string("چکش"));
+			draw_tool_button(ImVec2(panel_min.x + 220.f, panel_min.y + 156.f), "گذاشتن ابزار", equipped_tool_name == std::string("هیچ‌کدام"));
+			const auto inventory_hint = augs::arabic_text::shape_utf8("برای بستن کلید Tab را بزنید");
+			draw_list->AddText(ImVec2(panel_min.x + 22.0f, panel_max.y - 28.0f), IM_COL32(170, 185, 200, 255), inventory_hint.c_str());
 		}
 	}
 

@@ -617,7 +617,7 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 
 		auto scope = maybe_disabled_cols({}, refresh_in_progress() || is_downloading());
 
-		if (ImGui::Button("تازه‌سازی")) {
+		if (augs::imgui::button("تازه‌سازی")) {
 			refresh(in.external_arena_files_provider);
 		}
 
@@ -641,7 +641,7 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 				ImGui::SetKeyboardFocusHere(0);
 			}
 
-			if (ImGui::Button("انتخاب همه")) {
+			if (augs::imgui::button("انتخاب همه")) {
 				bool all_selected_already = true;
 
 				for (auto& entry : headless.get_map_list()) {

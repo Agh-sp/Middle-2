@@ -1,5 +1,7 @@
 #pragma once
 
+#include "augs/misc/imgui/imgui_control_wrappers.h"
+
 namespace augs {
 	namespace imgui {
 		template <class E, class F>
@@ -29,7 +31,7 @@ namespace augs {
 				const bool selected = current_tab == type;
 				auto cols = scoped_button_colors(selected ? selected_cols : bg_cols);
 
-				if (ImGui::Button(label.c_str(), ImVec2(avail.x / 2, 0))) {
+				if (augs::imgui::button(label.c_str(), ImVec2(avail.x / 2, 0))) {
 					current_tab = type;
 				}
 			};
@@ -64,7 +66,7 @@ namespace augs {
 				const bool selected = current_tab == type;
 				auto cols = scoped_button_colors(selected ? selected_cols : bg_cols);
 
-				if (ImGui::Button(label.c_str(), ImVec2(avail.x / sizeof...(args), 0))) {
+				if (augs::imgui::button(label.c_str(), ImVec2(avail.x / sizeof...(args), 0))) {
 					current_tab = type;
 				}
 			};

@@ -169,7 +169,7 @@ struct main_menu_gui {
 			case main_menu_button_type::EDITOR: caption = "ویرایشگر"; break;
 #endif
 			case main_menu_button_type::SETTINGS: caption = "تنظیمات"; break;
-			case main_menu_button_type::SURVIVAL_MODE: caption = "Survival Mode"; break;
+			case main_menu_button_type::SURVIVAL_MODE: caption = "حالت بقا"; break;
 #if !WEB_LOWEND
 			case main_menu_button_type::CREDITS: caption = "دست‌اندرکاران"; break;
 #endif

@@ -681,7 +681,7 @@ self_update_result check_and_apply_updates(
 
 		ImGui::Separator();
 
-		return ImGui::Button("لغو");
+		return augs::imgui::button("لغو");
 	};
 #endif
 

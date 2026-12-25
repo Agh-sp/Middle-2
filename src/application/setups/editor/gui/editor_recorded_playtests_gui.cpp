@@ -25,14 +25,14 @@ void editor_recorded_playtests_gui::perform(const editor_recorded_playtests_inpu
 
 	const auto max_icon_size = ImGui::GetTextLineHeight();
 
-	if (ImGui::Button("تازه‌سازی")) {
+	if (augs::imgui::button("تازه‌سازی")) {
 		rescan_requested = true;
 	}
 
 	if constexpr(augs::reveal_in_explorer_available_v) {
 		ImGui::SameLine();
 
-		if (ImGui::Button("بازکردن پوشه")) {
+		if (augs::imgui::button("بازکردن پوشه")) {
 			const auto folder = in.setup.get_playtest_recordings_folder();
 			augs::create_directories(folder);
 			in.window.reveal_in_explorer(folder);

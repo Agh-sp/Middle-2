@@ -4,6 +4,7 @@
 #include "3rdparty/imgui/imgui.h"
 #include "augs/string/typesafe_sprintf.h"
 #include "augs/string/arabic_text.h"
+#include "augs/string/localization.h"
 
 #include "augs/templates/folded_finders.h"
 #include "augs/templates/identity_templates.h"
@@ -33,7 +34,7 @@ namespace augs {
 		*/
 
 		inline std::string shape_rtl_label(const std::string& text) {
-			return augs::arabic_text::shape_utf8(text);
+			return augs::arabic_text::shape_utf8(augs::localization::visible_text(text.c_str()));
 		}
 
 		inline void stop_editing_text() {
@@ -419,6 +420,15 @@ namespace augs {
 		inline void text(const char* const t) {
 			const auto shaped = shape_rtl_label(t ? t : "");
 			ImGui::TextUnformatted(shaped.c_str());
+		}
+
+		inline bool button(const char* const label, const ImVec2& size = ImVec2(0, 0)) {
+			const auto shaped = shape_rtl_label(label ? label : "");
+			return ImGui::Button(shaped.c_str(), size);
+		}
+
+		inline bool button(const std::string& label, const ImVec2& size = ImVec2(0, 0)) {
+			return button(label.c_str(), size);
 		}
 
 		inline void text_color(const std::string& t, const rgba& r) {

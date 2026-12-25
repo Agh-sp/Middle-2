@@ -221,7 +221,7 @@ void leaderboards_gui_state::perform(const leaderboards_input in) {
 	if (!error_message.empty()) {
 		text_color(typesafe_sprintf("دریافت جدول امتیازها از نشانی زیر ناموفق بود:\n%x\n%x", in.provider_url, error_message), red);
 
-		if (ImGui::Button("تلاش دوباره برای تازه‌سازی")) {
+		if (augs::imgui::button("تلاش دوباره برای تازه‌سازی")) {
 			request_refresh();
 		}
 

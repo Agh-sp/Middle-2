@@ -345,7 +345,7 @@ std::optional<std::pair<std::string, server_list_entry>> browse_servers_gui_stat
 
 		const bool connect_clicked = [&]() {
 			auto scope = maybe_disabled_cols(!can_connect);
-			return ImGui::Button("اتصال!");
+			return augs::imgui::button("اتصال!");
 		}();
 
 		if (can_connect && (connect_clicked || enter_pressed)) {
@@ -358,7 +358,7 @@ std::optional<std::pair<std::string, server_list_entry>> browse_servers_gui_stat
 
 		const bool escape_pressed = ImGui::IsKeyPressed(ImGuiKey_Escape);
 
-		if (ImGui::Button("لغو") || escape_pressed) {
+		if (augs::imgui::button("لغو") || escape_pressed) {
 			pending_password_entry.reset();
 			password_prompt_input.clear();
 			ImGui::CloseCurrentPopup();
@@ -2671,7 +2671,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			auto scope = maybe_disabled_cols({}, !selected_server.is_set() || ranked_unavailable || finished);
 
-			if (ImGui::Button("اتصال") && !ranked_unavailable && !finished) {
+			if (augs::imgui::button("اتصال") && !ranked_unavailable && !finished) {
 				auto& s = selected_server;
 
 				LOG("Chosen server list entry: %x (%x). Connecting.", ToString(s.address), s.heartbeat.server_name);
@@ -2682,7 +2682,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("جزئیات سرور")) {
+			if (augs::imgui::button("جزئیات سرور")) {
 				server_details.open();
 			}
 
@@ -2695,13 +2695,13 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		{
 			auto scope = maybe_disabled_cols({}, refresh_in_progress());
 
-			if (ImGui::Button("تازه‌سازی پینگ")) {
+			if (augs::imgui::button("تازه‌سازی پینگ")) {
 				refresh_server_pings();
 			}
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("تازه‌سازی فهرست")) {
+			if (augs::imgui::button("تازه‌سازی فهرست")) {
 				refresh_server_list(in);
 			}
 		}
@@ -2881,7 +2881,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			const bool add_clicked = [&]() {
 				auto scope = maybe_disabled_cols(!can_add);
-				return ImGui::Button(editing_unlisted.has_value() ? "ذخیره" : "افزودن سرور");
+				return augs::imgui::button(editing_unlisted.has_value() ? "ذخیره" : "افزودن سرور");
 			}();
 
 			if (can_add && add_clicked) {
@@ -2913,7 +2913,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			ImGui::SameLine();
 
-			if (ImGui::Button("لغو") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+			if (augs::imgui::button("لغو") || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
 				add_server_open = false;
 				editing_unlisted.reset();
 			}
@@ -3099,7 +3099,7 @@ void invite_to_join_gui_state::perform(const invite_to_join_input& in) {
 			star_line("در علاقه‌مندی‌ها", green);
 			ImGui::SameLine();
 
-			if (ImGui::Button("فراموش‌کردن")) {
+			if (augs::imgui::button("فراموش‌کردن")) {
 				forget_asked = true;
 			}
 
@@ -3429,7 +3429,7 @@ bool server_details_gui_state::perform(
 	bool refresh_requested = false;
 
 	if (listed) {
-		if (ImGui::Button("تازه‌سازی")) {
+		if (augs::imgui::button("تازه‌سازی")) {
 			refresh_requested = true;
 		}
 
@@ -3452,14 +3452,14 @@ bool server_details_gui_state::perform(
 				*/
 
 				if (manual && entry.favorite_only) {
-					if (ImGui::Button("ویرایش")) {
+					if (augs::imgui::button("ویرایش")) {
 						edit_requested = true;
 					}
 
 					ImGui::SameLine();
 				}
 
-				if (ImGui::Button("حذف از علاقه‌مندی‌ها")) {
+				if (augs::imgui::button("حذف از علاقه‌مندی‌ها")) {
 					if (manual) {
 						forget_requested = true;
 					}

@@ -158,13 +158,13 @@ std::optional<mode_commands::team_choice> arena_choose_team_gui::perform_imgui(c
 	ImGui::Columns(1);
 	ImGui::Separator();
 
-	if (ImGui::Button(augs::localization::tr("team.spectate", "Spectate"))) {
+	if (augs::imgui::button(augs::localization::tr("team.spectate", "Spectate"))) {
 		return make_choice(faction_type::SPECTATOR);
 	}
 
 	ImGui::SameLine();
 
-	if (ImGui::Button(augs::localization::tr("team.auto_assign", "Auto-assign"))) {
+	if (augs::imgui::button(augs::localization::tr("team.auto_assign", "Auto-assign"))) {
 		return make_choice(faction_type::DEFAULT);
 	}
 

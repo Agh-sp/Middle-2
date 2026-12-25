@@ -56,6 +56,7 @@
 
 #include "augs/filesystem/file.h"
 #include "augs/filesystem/directory.h"
+#include "augs/string/localization.h"
 
 #include "augs/misc/date_time.h"
 #include "augs/misc/imgui/imgui_utils.h"
@@ -481,6 +482,12 @@ work_result work(
 #endif
 
 	web_sdk_loading_start();
+
+	/* Load the built-in Persian UI strings before any activity can start,
+	   including direct startup into a saved game mode. */
+	if (!augs::localization::load("content/locales/fa.json")) {
+		augs::localization::load("hypersomnia/content/locales/fa.json");
+	}
 
 	WEBSTATIC const auto params = [&parsed_params]() {
 		auto p = parsed_params;

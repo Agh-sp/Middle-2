@@ -47,4 +47,14 @@ namespace augs::localization {
 		const auto it = values.find(key);
 		return it == values.end() ? fallback_english : it->second.c_str();
 	}
+
+	/* Translate plain UI literals too when the locale contains a fallback-text alias. */
+	inline const char* visible_text(const char* text) {
+		if (text == nullptr) {
+			return "";
+		}
+		const auto& values = translations();
+		const auto it = values.find(text);
+		return it == values.end() ? text : it->second.c_str();
+	}
 }

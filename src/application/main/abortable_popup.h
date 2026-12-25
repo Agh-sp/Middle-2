@@ -13,7 +13,7 @@ struct abortable_popup_state {
 			augs::imgui::text(message + "\n");
 			ImGui::Separator();
 
-			if (ImGui::Button("لغو عملیات")) {
+			if (augs::imgui::button("لغو عملیات")) {
 				ImGui::CloseCurrentPopup();
 				return true;
 			}
