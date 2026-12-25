@@ -2,9 +2,12 @@
 #include <algorithm>
 #include <functional>
 #include <type_traits>
+#include <vector>
 #include "augs/templates/enum_introspect.h"
 #include "augs/misc/imgui/imgui_scope_wrappers.h"
 #include "augs/string/format_enum.h"
+#include "augs/string/arabic_text.h"
+#include "augs/string/localization.h"
 
 /*
 	Only the first num_shown tabs are shown - a way to hide the trailing ones.
@@ -32,14 +35,30 @@ void do_pretty_tabs(E& active_pane, F custom_name, const int num_shown, const st
 				return c_strs;
 			}();
 
+			const auto count = std::min(num_shown, static_cast<int>(labels.size()));
+			std::vector<std::string> shaped_labels;
+			std::vector<const char*> visual_labels;
+			shaped_labels.reserve(count);
+			visual_labels.reserve(count);
+
+			for (int i = count - 1; i >= 0; --i) {
+				const auto translated = augs::localization::visible_text(labels[static_cast<E>(i)]);
+				shaped_labels.push_back(augs::arabic_text::shape_utf8(translated));
+			}
+			for (const auto& label : shaped_labels) {
+				visual_labels.push_back(label.c_str());
+			}
+
 			auto index = static_cast<int>(active_pane);
-			const auto after = [&after_tab](const int i) {
-				if (after_tab) {
-					after_tab(static_cast<E>(i));
+			int visual_index = index < count ? count - 1 - index : 0;
+			const auto after = [&after_tab, count](const int i) {
+				if (after_tab && i >= 0 && i < count) {
+					after_tab(static_cast<E>(count - 1 - i));
 				}
 			};
 
-			ImGui::TabLabels(labels.data(), std::min(num_shown, static_cast<int>(labels.size())), index, nullptr, after);
+			ImGui::TabLabels(visual_labels.data(), count, visual_index, nullptr, after);
+			index = count - 1 - visual_index;
 			active_pane = static_cast<E>(index);
 		}
 	}

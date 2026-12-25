@@ -2489,7 +2489,7 @@ work_result work(
 		return main_menu != nullptr;
 	};
 
-	WEBSTATIC settings_gui_state settings_gui = std::string("Settings");
+	WEBSTATIC settings_gui_state settings_gui = std::string("تنظیمات");
 	settings_gui.display_size_for_clipping = window.get_display().get_size();
 
 	WEBSTATIC start_client_gui_state start_client_gui = std::string("Connect to server");
