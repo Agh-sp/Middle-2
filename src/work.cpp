@@ -6837,7 +6837,11 @@ work_result work(
 #if !PLATFORM_WEB
 				else if (config.launch_at_startup == launch_type::LAST_ACTIVITY) {
 					const auto last_activity = config.get_last_activity();
-					launch_setup(last_activity == activity_type::TUTORIAL
+					/*
+						A failed Survival startup should not trap the player in a crash loop.
+						Let the player reach the main menu and choose another activity.
+					*/
+					launch_setup(last_activity == activity_type::TUTORIAL || last_activity == activity_type::SURVIVAL_MODE
 						? activity_type::MAIN_MENU
 						: last_activity);
 				}
