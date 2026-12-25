@@ -31,6 +31,7 @@ namespace test_scenes {
 }
 
 class game_gui_system;
+class test_scene_setup;
 struct cosmos_global_solvable;
 struct perform_transfer_impl;
 
@@ -175,6 +176,7 @@ class allocate_new_entity_access {
 	*/
 
 	friend class arena_mode;
+	friend class test_scene_setup;
 
 	/*
 		Mounting logic needs to perform some partial transfers.

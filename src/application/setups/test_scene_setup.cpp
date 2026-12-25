@@ -31,6 +31,7 @@
 
 #include "game/messages/game_notification.h"
 #include "game/components/sprite_component.h"
+#include "augs/window_framework/window.h"
 #include "game/components/portal_component.h"
 #include "game/detail/physics/shape_overlapping.hpp"
 #include "3rdparty/Box2D/Collision/Shapes/b2PolygonShape.h"
@@ -1654,8 +1655,8 @@ void test_scene_setup::generate_survival_island() {
 		cosmic::specific_create_entity(access, scene.world, water_flavour, [&](const auto water, auto&) {
 			water.set_logic_transform(transformr(island_center, 0.f));
 			water.set_logical_size(vec2(survival_balance::ocean_half_extent * 2.f, survival_balance::ocean_half_extent * 2.f));
-			water.get<components::sprite>().color = rgba(70, 128, 160, 255);
-			water.get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::SOIL);
+			water.template get<components::sprite>().colorize = rgba(70, 128, 160, 255);
+			water.template get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::SOIL);
 		});
 	}
 
@@ -1671,7 +1672,7 @@ void test_scene_setup::generate_survival_island() {
 			auto access = allocate_new_entity_access();
 			cosmic::specific_create_entity(access, scene.world, spawn_flavour, [&](const auto spawn, auto&) {
 				spawn.set_logic_transform(transformr(island_center + offset, 0.f));
-				spawn.get<components::marker>().faction = faction;
+				spawn.template get<components::marker>().faction = faction;
 				spawn_id = spawn.get_id();
 			});
 			if (faction == faction_type::METROPOLIS) {
@@ -1682,7 +1683,7 @@ void test_scene_setup::generate_survival_island() {
 
 	if (const auto old_spawn_node = find<editor_point_marker_node>("range_spawn")) {
 		if (const auto old_spawn = scene.world[old_spawn_node->scene_entity_id]) {
-			old_spawn.get<components::marker>().faction = faction_type::SPECTATOR;
+			old_spawn.template get<components::marker>().faction = faction_type::SPECTATOR;
 		}
 	}
 
@@ -1747,8 +1748,8 @@ void test_scene_setup::generate_survival_island() {
 			cosmic::specific_create_entity(access, scene.world, soil_flavour, [&](const auto land, auto&) {
 				land.set_logic_transform(transformr(center, 0.f));
 				land.set_logical_size(vec2(survival_balance::tile_size, survival_balance::tile_size));
-				land.get<components::sprite>().color = biome_colors[biome_index];
-				land.get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::FLOOR_AND_ROAD);
+				land.template get<components::sprite>().colorize = biome_colors[biome_index];
+				land.template get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::FLOOR_AND_ROAD);
 			});
 		}
 	}
@@ -1764,8 +1765,8 @@ void test_scene_setup::generate_survival_island() {
 			cosmic::specific_create_entity(access, scene.world, water_flavour, [&](const auto water, auto&) {
 				water.set_logic_transform(transformr(center, 0.f));
 				water.set_logical_size(vec2(survival_balance::tile_size * 1.05f, survival_balance::tile_size));
-				water.get<components::sprite>().color = rgba(48, 107, 144, 255);
-				water.get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::ON_FLOOR);
+				water.template get<components::sprite>().colorize = rgba(48, 107, 144, 255);
+				water.template get<components::sorting_order>().order = static_cast<sorting_order_type>(test_ground_order::ON_FLOOR);
 			});
 		}
 	}
@@ -1931,13 +1932,13 @@ void test_scene_setup::process_pending_wall_build() {
 		return;
 	}
 
-	const auto selected_flavour = [&]() {
+	const auto selected_flavour = [&]() -> typed_entity_flavour_id<plain_sprited_body> {
 		switch (survival_build_selection) {
 			case survival_build_mode::WOODEN_WALL: return to_entity_flavour_id(test_plain_sprited_bodies::HARD_WOODEN_WALL);
 			case survival_build_mode::STONE_UPGRADE: return to_entity_flavour_id(test_plain_sprited_bodies::HARD_STONE_WALL);
 			case survival_build_mode::DOOR: return to_entity_flavour_id(test_plain_sprited_bodies::SURVIVAL_DOOR);
 		}
-		return entity_flavour_id();
+		return typed_entity_flavour_id<plain_sprited_body>();
 	}();
 
 	const uint32_t wood_cost = survival_build_selection == survival_build_mode::WOODEN_WALL ? survival_balance::wood_wall_cost : survival_build_selection == survival_build_mode::DOOR ? survival_balance::door_wood_cost : 0;
