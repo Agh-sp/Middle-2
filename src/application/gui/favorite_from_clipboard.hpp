@@ -1,5 +1,7 @@
 #pragma once
 
+#include "augs/misc/imgui/imgui_control_wrappers.h"
+
 /*
 	A server not on the server list is added by its line - "<address>,<name>,0x<key>", what its admin publishes
 	(--print-join-string). Copied anywhere, it's taken as the game comes back into focus in the main menu (and once at the
@@ -108,7 +110,7 @@ void browse_servers_gui_state::draw_added_favorite_modal() {
 
 		ImGui::Separator();
 
-		if (ImGui::Button("تأیید") || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+		if (augs::imgui::button("تأیید") || ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_Escape)) {
 			added_favorite_note.reset();
 			ImGui::CloseCurrentPopup();
 		}

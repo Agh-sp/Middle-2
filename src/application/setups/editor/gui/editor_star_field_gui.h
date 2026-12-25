@@ -22,7 +22,7 @@ void edit_star_field_stars(
 		auto& star = stars[i];
 		const auto remove_label = typesafe_sprintf("-##Star%x", i);
 
-		if (ImGui::Button(remove_label.c_str())) {
+		if (augs::imgui::button(remove_label.c_str())) {
 			removed_i = i;
 		}
 
@@ -56,7 +56,7 @@ void edit_star_field_stars(
 		augs::imgui::text_color(typesafe_sprintf("Only the first %x stars are drawn.", MAX_STAR_FIELD_STAR_TYPES), orange);
 	}
 
-	if (ImGui::Button("+##AddStar")) {
+	if (augs::imgui::button("+##AddStar")) {
 		stars.push_back(stars.empty() ? editor_star_field_star() : stars.back());
 		result = "Added a star in %x";
 		changed = true;

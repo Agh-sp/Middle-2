@@ -1,4 +1,6 @@
 #pragma once
+
+#include "augs/misc/imgui/imgui_control_wrappers.h"
 #include "application/setups/editor/gui/widgets/resource_chooser.h"
 #include "application/setups/editor/gui/widgets/node_chooser.h"
 #include "application/setups/editor/gui/widgets/layer_chooser.h"
@@ -129,7 +131,7 @@ struct id_widget_handler {
 
 				auto scope = augs::imgui::scoped_id(label.c_str());
 
-				if (ImGui::Button("پاک‌کردن")) {
+				if (augs::imgui::button("پاک‌کردن")) {
 					result = typesafe_sprintf("Cleared %x", label);
 					property = {};
 					modified = true;

@@ -1,4 +1,6 @@
 #pragma once
+
+#include "augs/misc/imgui/imgui_control_wrappers.h"
 #include <cstddef>
 #include "view/viewables/images_in_atlas_map.h"
 #include "application/setups/editor/gui/property_editor/tweaker_type.h"
@@ -38,7 +40,7 @@ struct non_standard_shape_widget {
 		auto iw = scoped_item_width(80);
 
 		auto perform_widget = [&]() {
-			if (ImGui::Button("بازنشانی")) {
+			if (augs::imgui::button("بازنشانی")) {
 				result = tweaker_type::DISCRETE;
 				object.clear();
 			}

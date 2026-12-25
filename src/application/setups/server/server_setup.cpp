@@ -6843,7 +6843,7 @@ custom_imgui_result server_setup::perform_custom_imgui(const perform_custom_imgu
 		text("\n");
 		ImGui::Separator();
 
-		if (ImGui::Button("Go back")) {
+		if (augs::imgui::button("Go back")) {
 			return quit_playtesting_or(custom_imgui_result::GO_TO_MAIN_MENU);
 		}
 	}

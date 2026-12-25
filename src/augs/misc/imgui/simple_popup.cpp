@@ -75,7 +75,7 @@ int simple_popup::perform(const std::vector<button>& buttons) {
 		}
 
 		if (buttons.empty()) {
-			if (ImGui::Button("OK", ImVec2(120, 0))) { 
+			if (augs::imgui::button("OK", ImVec2(120, 0))) {
 				ImGui::CloseCurrentPopup();
 				return 1;
 			}
@@ -86,13 +86,13 @@ int simple_popup::perform(const std::vector<button>& buttons) {
 
 				const auto cols = std::make_tuple(
 					cond_scoped_style_color(custom_cols, ImGuiCol_Button, b.col),
-					cond_scoped_style_color(custom_cols, ImGuiCol_ButtonHovered, b.col + b.increment), 
+					cond_scoped_style_color(custom_cols, ImGuiCol_ButtonHovered, b.col + b.increment),
 					cond_scoped_style_color(custom_cols, ImGuiCol_ButtonActive, b.col + b.increment + b.increment)
 				);
 
 				const auto width = std::max(120.0f, ImGui::CalcTextSize(b.label.c_str()).x + ImGui::GetStyle().FramePadding.x * 2);
 
-				if (ImGui::Button(b.label.c_str(), ImVec2(width, 0))) { 
+				if (augs::imgui::button(b.label, ImVec2(width, 0))) {
 					ImGui::CloseCurrentPopup();
 					return index_in(buttons, b) + 1;
 				}

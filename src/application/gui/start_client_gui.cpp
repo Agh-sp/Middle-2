@@ -178,14 +178,14 @@ bool start_client_gui_state::perform(
 			{
 				auto scope = maybe_disabled_cols({}, demo_path.empty());
 
-				if (ImGui::Button("نمایش بازپخش در فایل‌منیجر")) {
+				if (augs::imgui::button("نمایش بازپخش در فایل‌منیجر")) {
 					window.reveal_in_explorer(demo_path);
 				}
 
 				ImGui::SameLine();
 			}
 
-			if (ImGui::Button("بازکردن پوشهٔ بازپخش‌ها")) {
+			if (augs::imgui::button("بازکردن پوشهٔ بازپخش‌ها")) {
 				window.reveal_in_explorer(DEMOS_DIR);
 			}
 #endif
@@ -427,7 +427,7 @@ bool start_client_gui_state::perform(
 			{
 				auto scope = maybe_disabled_cols({}, refresh_in_progress);
 
-				if (ImGui::Button("تازه‌سازی")) {
+				if (augs::imgui::button("تازه‌سازی")) {
 					request_refresh_best_server = true;
 				}
 			}
@@ -459,7 +459,7 @@ bool start_client_gui_state::perform(
 
 			auto scope = maybe_disabled_cols({}, !result_good || demo_path.empty());
 
-			if (ImGui::Button("تماشای بازپخش")) {
+			if (augs::imgui::button("تماشای بازپخش")) {
 				result = true;
 				into_connect_string = typesafe_sprintf("%x%x", demo_address_preffix_v, demo_path);
 				into_displayed_connecting_server_name = demo_path.filename().string();
@@ -483,7 +483,7 @@ bool start_client_gui_state::perform(
 
 			auto scope = maybe_disabled_cols({}, best_still_unresolved || custom_addr_empty || !is_nickname_valid_characters(into_vars.nickname) || !::nickname_len_in_range(into_vars.nickname.length()));
 
-			if (ImGui::Button("اتصال")) {
+			if (augs::imgui::button("اتصال")) {
 				switch (current_tab) {
 					case start_client_tab_type::BEST_SERVER:
 						if (best_server) {
@@ -516,7 +516,7 @@ bool start_client_gui_state::perform(
 
 		ImGui::SameLine();
 
-		if (ImGui::Button("لغو")) {
+		if (augs::imgui::button("لغو")) {
 			show = false;
 		}
 	}

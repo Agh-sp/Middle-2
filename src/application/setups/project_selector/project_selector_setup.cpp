@@ -778,14 +778,14 @@ bool create_new_project_gui::perform(const project_selector_setup& setup) {
 
 			auto scope = maybe_disabled_cols(is_disabled);
 
-			if (ImGui::Button("ساختن")) {
+			if (augs::imgui::button("ساختن")) {
 				return true;
 			}
 		}
 
 		ImGui::SameLine();
 
-		if (ImGui::Button("لغو")) {
+		if (augs::imgui::button("لغو")) {
 			close();
 		}
 	}

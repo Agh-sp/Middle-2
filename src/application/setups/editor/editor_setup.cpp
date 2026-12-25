@@ -1,3 +1,4 @@
+#include "augs/misc/imgui/imgui_control_wrappers.h"
 #include <cmath>
 #include <cstddef>
 #include <random>
@@ -4239,7 +4240,7 @@ void editor_setup::do_uploading_imgui() {
 	text("\n");
 	ImGui::Separator();
 
-	if (ImGui::Button("Abort")) {
+	if (augs::imgui::button("Abort")) {
 		recent_message.set("Aborted arena upload.\nArena files might be in an invalid state.", settings.upload_url);
 		upload_session = nullptr;
 	}

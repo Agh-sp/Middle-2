@@ -715,7 +715,7 @@ static bool reset_button(
 		auto cols = scoped_button_colors(reset_bgs);
 		auto disabled = maybe_disabled_cols(already_default);
 
-		if (ImGui::Button("بازنشانی") && !already_default) {
+		if (augs::imgui::button("بازنشانی") && !already_default) {
 			request_defaults = true;
 		}
 	}
@@ -1806,7 +1806,7 @@ EDIT_FUNCTION(
 	if (perform_size_reset) {
 		ImGui::SameLine();
 
-		if (ImGui::Button("بازنشانی")) {
+		if (augs::imgui::button("بازنشانی")) {
 			for (std::size_t i = 0; i < defaults.size(); ++i) {
 				es[i].after.size = defaults[i].size;
 			}
@@ -1882,7 +1882,7 @@ EDIT_FUNCTION(
 					auto id_col = typesafe_sprintf("Light %x", idx + 1);
 					auto id_but = typesafe_sprintf("-##Light%x", idx);
 
-					if (ImGui::Button(id_but.c_str())) {
+					if (augs::imgui::button(id_but.c_str())) {
 						removed_i = idx;
 					}
 
@@ -1933,7 +1933,7 @@ EDIT_FUNCTION(
 
 
 #if 0
-			if (ImGui::Button("+##AddNewLightColor")) {
+			if (augs::imgui::button("+##AddNewLightColor")) {
 				v.light_colors.emplace_back(white);
 				result = "Added new light color in %x";
 			}
@@ -2363,7 +2363,7 @@ EDIT_FUNCTION(editor_material_resource_editable& insp, T& es, const id_widget_ha
 		}
 	}
 
-	if (ImGui::Button("افزودن برخورد سفارشی")) {
+	if (augs::imgui::button("افزودن برخورد سفارشی")) {
 		insp.specific_collisions.push_back({});
 		result = "Added new specific collision in %x";
 
@@ -2386,7 +2386,7 @@ EDIT_FUNCTION(editor_material_resource_editable& insp, T& es, const id_widget_ha
 
 		ImGui::Separator();
 
-		if (ImGui::Button(id_but.c_str())) {
+		if (augs::imgui::button(id_but.c_str())) {
 			removed_i = idx;
 		}
 
@@ -2849,7 +2849,7 @@ EDIT_FUNCTION(
 				}
 			}
 
-			if (ImGui::Button("افزودن لایه")) {
+			if (augs::imgui::button("افزودن لایه")) {
 				insp.common.activate_layers.push_back({});
 				result = "New entry in %x";
 
@@ -2870,7 +2870,7 @@ EDIT_FUNCTION(
 				const auto id_str = typesafe_sprintf("Element%x", idx);
 				auto this_scope = scoped_id(id_str.c_str());
 
-				if (ImGui::Button(id_but.c_str())) {
+				if (augs::imgui::button(id_but.c_str())) {
 					removed_i = idx;
 				}
 
@@ -2914,7 +2914,7 @@ EDIT_FUNCTION(
 				}
 			}
 
-			if (ImGui::Button("افزودن لایه")) {
+			if (augs::imgui::button("افزودن لایه")) {
 				insp.common.deactivate_layers.push_back({});
 				result = "New entry in %x";
 
@@ -2935,7 +2935,7 @@ EDIT_FUNCTION(
 				const auto id_str = typesafe_sprintf("Element%x", idx);
 				auto this_scope = scoped_id(id_str.c_str());
 
-				if (ImGui::Button(id_but.c_str())) {
+				if (augs::imgui::button(id_but.c_str())) {
 					removed_i = idx;
 				}
 
@@ -3045,7 +3045,7 @@ EDIT_FUNCTION(
 					const auto id_str = typesafe_sprintf("ShopItem%x", idx);
 					auto this_scope = scoped_id(id_str.c_str());
 
-					if (ImGui::Button(id_but.c_str())) {
+					if (augs::imgui::button(id_but.c_str())) {
 						removed_i = idx;
 					}
 
@@ -3075,7 +3075,7 @@ EDIT_FUNCTION(
 					+ in the column of the - buttons, under the last row.
 				*/
 
-				if (ImGui::Button("+##ShopAdd")) {
+				if (augs::imgui::button("+##ShopAdd")) {
 					items.push_back({});
 
 					/*
@@ -3304,7 +3304,7 @@ EDIT_FUNCTION(
 					}
 				}
 
-				if (ImGui::Button("افزودن سلاح")) {
+				if (augs::imgui::button("افزودن سلاح")) {
 					insp.gun_game.progression.push_back({});
 					result = "Added new weapon in %x";
 
@@ -3325,7 +3325,7 @@ EDIT_FUNCTION(
 					const auto id_str = typesafe_sprintf("Progression%x", idx);
 					auto this_scope = scoped_id(id_str.c_str());
 
-					if (ImGui::Button(id_but.c_str())) {
+					if (augs::imgui::button(id_but.c_str())) {
 						removed_i = idx;
 					}
 
@@ -4040,7 +4040,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 					text_tooltip("The seed of the preview below - the same seed gives the same waypoints again.\nEvery round in game draws its own.");
 				}
 
-				if (ImGui::Button("ساخت مسیرهای تصادفی در لایه")) {
+				if (augs::imgui::button("ساخت مسیرهای تصادفی در لایه")) {
 					const auto new_seed = (static_cast<uint32_t>(augs::date_time().secs_since_epoch()) ^ (current_seed * 2654435761u)) & 0x7fffffffu;
 					in.setup.generate_random_waypoints_preview(new_seed);
 				}
@@ -4051,7 +4051,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 
 				ImGui::SameLine();
 
-				if (ImGui::Button("همان بذر تصادفی")) {
+				if (augs::imgui::button("همان بذر تصادفی")) {
 					in.setup.generate_random_waypoints_preview(current_seed);
 				}
 
@@ -4083,7 +4083,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 				}
 
 #if DEBUG_DESYNCS
-				if (ImGui::Button("ذخیرهٔ فایل دودویی")) {
+				if (augs::imgui::button("ذخیرهٔ فایل دودویی")) {
 					in.setup.rebuild_arena(false);
 					in.setup.get_scene().save_as_bytes(intercosm_paths("/tmp", "dump"));
 				}
@@ -4098,7 +4098,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 				{
 					auto scope = maybe_disabled_cols(in.setup.is_generating_miniature());
 
-					if (ImGui::Button("ساخت تصویر بندانگشتی")) {
+					if (augs::imgui::button("ساخت تصویر بندانگشتی")) {
 						if (!in.setup.is_generating_miniature()) {
 							in.setup.request_arena_screenshot(in.setup.get_paths().miniature, standard_miniature_size, false);
 						}
@@ -4111,7 +4111,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 
 				text_disabled("Generate a full arena screenshot.\nMight be useful for content creators.");
 
-				if (ImGui::Button("گرفتن تصویر کامل از میدان")) {
+				if (augs::imgui::button("گرفتن تصویر کامل از میدان")) {
 					in.setup.request_arena_screenshot(in.setup.get_paths().screenshot, max_full_screenshot_size, true);
 
 					text_tooltip(typesafe_sprintf("Generate a full screenshot of at most %xx%x size.\n\nWill be saved to %x", max_full_screenshot_size, max_full_screenshot_size, in.setup.get_paths().miniature.string()));
@@ -4140,7 +4140,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 
 				auto disabled_cols = maybe_disabled_cols(!can_remove);
 
-				if (ImGui::Button("حذف فایل‌های استفاده‌نشده از دیسک")) {
+				if (augs::imgui::button("حذف فایل‌های استفاده‌نشده از دیسک")) {
 					if (can_remove) {
 						in.setup.prepare_remove_unused_resources();
 					}
@@ -4193,7 +4193,7 @@ void editor_inspector_gui::perform(const editor_inspector_input in) {
 
 		ImGui::Separator();
 
-		if (ImGui::Button("بازگردانی به لایه‌ها")) {
+		if (augs::imgui::button("بازگردانی به لایه‌ها")) {
 			reorder_layers_command command;
 			command.layers_to_move = { layer_id };
 			command.to_scratchpad = false;

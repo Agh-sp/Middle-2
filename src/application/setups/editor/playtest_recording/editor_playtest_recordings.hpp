@@ -318,7 +318,7 @@ void editor_playtest_recordings::perform_replay_controls(editor_setup& editor, a
 		text_disabled(typesafe_sprintf("(%x)", shown.recording.meta.game_mode));
 	}
 
-	if (ImGui::Button(shown.paused ? "Resume" : "Pause")) {
+	if (augs::imgui::button(shown.paused ? "Resume" : "Pause")) {
 		if (shown.paused) {
 			shown.resume_or_restart_at_end();
 		}
@@ -360,7 +360,7 @@ void editor_playtest_recordings::perform_replay_controls(editor_setup& editor, a
 	checkbox("Hide HUD", editor.gui.hide_hud_in_playtest_replays);
 
 	if constexpr(augs::reveal_in_explorer_available_v) {
-		if (ImGui::Button("Copy moment link")) {
+		if (augs::imgui::button("Copy moment link")) {
 			auto moment = playtest_moment();
 			moment.map_name = editor.get_arena_name();
 			moment.recording_json = shown.recording.paths.meta_json;
@@ -380,7 +380,7 @@ void editor_playtest_recordings::perform_replay_controls(editor_setup& editor, a
 
 		ImGui::SameLine();
 
-		if (ImGui::Button("Reveal in explorer")) {
+		if (augs::imgui::button("Reveal in explorer")) {
 			window.reveal_in_explorer(shown.recording.paths.meta_json);
 		}
 	}

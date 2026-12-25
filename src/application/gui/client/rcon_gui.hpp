@@ -1,4 +1,6 @@
 #pragma once
+
+#include "augs/misc/imgui/imgui_control_wrappers.h"
 #include "application/gui/do_server_vars.h"
 #include "application/gui/client/rcon_gui.h"
 #include "application/gui/pretty_tabs.h"
@@ -95,7 +97,7 @@ void perform_rcon_gui(
 		using RS = server_maintenance_command;
 
 		auto do_command_button = [&](const std::string& label, const auto cmd) {
-			if (ImGui::Button(label.c_str())) {
+			if (augs::imgui::button(label.c_str())) {
 				on_new_payload(cmd);
 				return true;
 			}
@@ -131,7 +133,7 @@ void perform_rcon_gui(
 					text_color("در حال اعمال تغییرات...", yellow);
 				}
 				else if (last_saved != edited) {
-					if (ImGui::Button("اعمال و ذخیره")) {
+					if (augs::imgui::button("اعمال و ذخیره")) {
 						applying_flag = true;
 
 						on_new_payload(edited);
@@ -139,7 +141,7 @@ void perform_rcon_gui(
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("لغو همهٔ تغییرات")) {
+					if (augs::imgui::button("لغو همهٔ تغییرات")) {
 						edited = last_saved;
 					}
 				}
@@ -216,7 +218,7 @@ void perform_rcon_gui(
 						
 					auto scope = maybe_disabled_cols({}, !len_valid);
 
-					if (ImGui::Button("اجرا") || state.request_execute_custom_game_commands) {
+					if (augs::imgui::button("اجرا") || state.request_execute_custom_game_commands) {
 						on_new_payload(custom_commands);
 						state.request_execute_custom_game_commands = false;
 					}
@@ -239,25 +241,25 @@ void perform_rcon_gui(
 						on_new_payload(rcon_player_command { p.id, action, minutes });
 					};
 
-					if (ImGui::Button("اخراج")) {
+					if (augs::imgui::button("اخراج")) {
 						player_command(rcon_player_action::KICK, 0);
 					}
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("مسدودکردن برای ۱ ساعت")) {
+					if (augs::imgui::button("مسدودکردن برای ۱ ساعت")) {
 						player_command(rcon_player_action::BAN, 60);
 					}
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("مسدودکردن برای ۱ روز")) {
+					if (augs::imgui::button("مسدودکردن برای ۱ روز")) {
 						player_command(rcon_player_action::BAN, 60 * 24);
 					}
 
 					ImGui::SameLine();
 
-					if (ImGui::Button("مسدودکردن همیشگی")) {
+					if (augs::imgui::button("مسدودکردن همیشگی")) {
 						player_command(rcon_player_action::BAN, 0);
 					}
 				}

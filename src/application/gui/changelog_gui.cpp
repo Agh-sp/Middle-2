@@ -634,7 +634,7 @@ static bool perform_steam_review_button(const necessary_images_in_atlas_map* con
 
 	const auto pos = vec2(ImGui::GetCursorScreenPos());
 
-	const bool clicked = ImGui::Button("##steam_review", ImVec2(w, h));
+	const bool clicked = augs::imgui::button("##steam_review", ImVec2(w, h));
 
 	if (clicked) {
 		augs::open_url("https://store.steampowered.com/recommended/recommendgame/2660970");
@@ -772,7 +772,7 @@ static bool perform_changelog_view(
 	}
 
 	ImGui::PushFont(larger_font);
-	const bool ok_pressed = ImGui::Button("تأیید", ImVec2(-1, ok_h));
+	const bool ok_pressed = augs::imgui::button("تأیید", ImVec2(-1, ok_h));
 	ImGui::PopFont();
 
 	return ok_pressed;

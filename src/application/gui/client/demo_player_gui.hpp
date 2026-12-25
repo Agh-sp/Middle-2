@@ -1,4 +1,6 @@
 #pragma once
+
+#include "augs/misc/imgui/imgui_control_wrappers.h"
 #include "augs/string/localization.h"
 #include "application/gui/client/demo_player_gui.h"
 #include "augs/misc/imgui/maybe_different.h"
@@ -44,7 +46,7 @@ inline void demo_player_gui::perform(
 	{
 		auto scope = maybe_disabled_cols({}, player.get_current_step() == 0);
 
-		if (ImGui::Button("عقب‌بردن")) {
+		if (augs::imgui::button("عقب‌بردن")) {
 			player.seek_to(0);
 		}
 
@@ -54,7 +56,7 @@ inline void demo_player_gui::perform(
 	{
 		auto scope = maybe_disabled_cols({}, player.is_paused());
 
-		if (ImGui::Button("مکث")) {
+		if (augs::imgui::button("مکث")) {
 			player.pause();
 		}
 
@@ -64,7 +66,7 @@ inline void demo_player_gui::perform(
 	{
 		auto scope = maybe_disabled_cols({}, !player.is_paused());
 
-		if (ImGui::Button("ادامه")) {
+		if (augs::imgui::button("ادامه")) {
 			player.resume();
 		}
 	}
@@ -79,7 +81,7 @@ inline void demo_player_gui::perform(
 
 		ImGui::SameLine();
 
-		if (ImGui::Button("نمایش در فایل‌منیجر")) {
+		if (augs::imgui::button("نمایش در فایل‌منیجر")) {
 			window.reveal_in_explorer(demo_path);
 		}
 	}
@@ -139,7 +141,7 @@ Numpad keys control speed (0 resets to 1x)
 	text_disabled(hotkeys);
 
 #if DEBUG_DESYNCS
-	if (ImGui::Button("ذخیرهٔ وضعیت")) {
+	if (augs::imgui::button("ذخیرهٔ وضعیت")) {
 		pending_dump = true;
 	}
 #endif

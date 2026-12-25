@@ -227,8 +227,7 @@ struct resource_sprited_body : plain_sprited_body {
 	using synchronized_arrays = type_list<
 		components::interpolation,
 		rigid_body_cache,
-		colliders_cache,
-		components::resource_node
+		colliders_cache
 	>;
 };
 

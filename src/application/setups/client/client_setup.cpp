@@ -1930,7 +1930,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
+			if (augs::imgui::button(augs::localization::tr("client.go_back", "Go back"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}
@@ -2027,7 +2027,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				ImGui::Separator();
 			}
 
-			if (ImGui::Button(augs::localization::tr("client.abort", "Abort"))) {
+			if (augs::imgui::button(augs::localization::tr("client.abort", "Abort"))) {
 				disconnect();
 			}
 		}
@@ -2051,7 +2051,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 
 			ImGui::Separator();
 
-			if (ImGui::Button(augs::localization::tr("client.abort", "Abort"))) {
+			if (augs::imgui::button(augs::localization::tr("client.abort", "Abort"))) {
 				disconnect();
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
@@ -2068,13 +2068,13 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button(augs::localization::tr("client.retry", "Retry"))) {
+			if (augs::imgui::button(augs::localization::tr("client.retry", "Retry"))) {
 				return custom_imgui_result::RETRY;
 			}
 
 			ImGui::SameLine();
 
-			if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
+			if (augs::imgui::button(augs::localization::tr("client.go_back", "Go back"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}
@@ -2088,7 +2088,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			text(augs::localization::tr("client.change_account_settings", "\nChange it in Settings - Account - Info."));
 			ImGui::Separator();
 
-			if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
+			if (augs::imgui::button(augs::localization::tr("client.go_back", "Go back"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}
@@ -2101,7 +2101,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button(augs::localization::tr("client.abort", "Abort"))) {
+			if (augs::imgui::button(augs::localization::tr("client.abort", "Abort"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}
@@ -2111,7 +2111,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button(augs::localization::tr("client.abort", "Abort"))) {
+			if (augs::imgui::button(augs::localization::tr("client.abort", "Abort"))) {
 				disconnect();
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
@@ -2224,7 +2224,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 
 				const bool retry_clicked = [&]() {
 					auto scope = maybe_disabled_cols({}, !password_entered);
-					return ImGui::Button(augs::localization::tr("client.retry", "Retry"));
+					return augs::imgui::button(augs::localization::tr("client.retry", "Retry"));
 				}();
 
 				if (password_entered && (retry_clicked || enter_pressed)) {
@@ -2236,7 +2236,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 
 				const bool escape_pressed = ImGui::IsKeyPressed(ImGuiKey_Escape);
 
-				if (ImGui::Button(augs::localization::tr("client.cancel", "Cancel")) || escape_pressed) {
+				if (augs::imgui::button(augs::localization::tr("client.cancel", "Cancel")) || escape_pressed) {
 					return custom_imgui_result::GO_TO_MAIN_MENU;
 				}
 			}
@@ -2248,14 +2248,14 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				*/
 
 				if (!failed_on_list_key()) {
-					if (ImGui::Button(augs::localization::tr("client.retry", "Retry"))) {
+					if (augs::imgui::button(augs::localization::tr("client.retry", "Retry"))) {
 						return custom_imgui_result::RETRY;
 					}
 
 					ImGui::SameLine();
 				}
 
-				if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
+				if (augs::imgui::button(augs::localization::tr("client.go_back", "Go back"))) {
 					return custom_imgui_result::GO_TO_MAIN_MENU;
 				}
 			}
@@ -2270,7 +2270,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			text("\n");
 			ImGui::Separator();
 
-			if (ImGui::Button(augs::localization::tr("client.go_back", "Go back"))) {
+			if (augs::imgui::button(augs::localization::tr("client.go_back", "Go back"))) {
 				return custom_imgui_result::GO_TO_MAIN_MENU;
 			}
 		}
