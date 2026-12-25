@@ -77,7 +77,6 @@ namespace components {
 
 		meter_instance_tuple meters;
 
-		/* Per-character resource inventory, serialized with the synchronized sentience component. */
 		uint32_t survival_wood = 0;
 		uint32_t survival_stone = 0;
 		uint32_t survival_axes = 0;
