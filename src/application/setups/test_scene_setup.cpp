@@ -1932,13 +1932,13 @@ void test_scene_setup::process_pending_wall_build() {
 		return;
 	}
 
-	const auto selected_flavour = [&]() -> entity_flavour_id {
+	const auto selected_flavour = [&]() -> typed_entity_flavour_id<plain_sprited_body> {
 		switch (survival_build_selection) {
 			case survival_build_mode::WOODEN_WALL: return to_entity_flavour_id(test_plain_sprited_bodies::HARD_WOODEN_WALL);
 			case survival_build_mode::STONE_UPGRADE: return to_entity_flavour_id(test_plain_sprited_bodies::HARD_STONE_WALL);
 			case survival_build_mode::DOOR: return to_entity_flavour_id(test_plain_sprited_bodies::SURVIVAL_DOOR);
 		}
-		return entity_flavour_id();
+		return typed_entity_flavour_id<plain_sprited_body>();
 	}();
 
 	const uint32_t wood_cost = survival_build_selection == survival_build_mode::WOODEN_WALL ? survival_balance::wood_wall_cost : survival_build_selection == survival_build_mode::DOOR ? survival_balance::door_wood_cost : 0;
