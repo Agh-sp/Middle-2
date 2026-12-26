@@ -406,7 +406,8 @@ namespace augs {
 				ImGui::TextUnformatted(shaped.c_str());
 			}
 			else {
-				text(typesafe_sprintf(format, std::forward<Args>(args)...));
+				const auto localized_format = augs::localization::visible_text(format.c_str());
+				text(typesafe_sprintf(localized_format, std::forward<Args>(args)...));
 			}
 		}
 

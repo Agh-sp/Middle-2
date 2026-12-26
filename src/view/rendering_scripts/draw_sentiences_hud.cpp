@@ -7,6 +7,7 @@
 #include "game/components/sentience_component.h"
 #include "game/components/container_component.h"
 #include "augs/string/string_templates.h"
+#include "augs/string/localization.h"
 #include "game/detail/describers.h"
 #include "augs/graphics/vertex.h"
 #include "augs/gui/text/printer.h"
@@ -89,7 +90,7 @@ void draw_sentiences_hud(const draw_sentiences_hud_input in) {
 			auto nickname = get_bbcoded_entity_name(drawn_character);
 
 			if (in.streamer_mode || augs::has_profanity(nickname, true)) {
-				nickname = "Player";
+				nickname = augs::localization::tr("chat.player", "Player");
 			}
 
 			return nickname;

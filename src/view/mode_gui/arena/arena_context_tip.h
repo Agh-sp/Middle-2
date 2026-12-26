@@ -298,41 +298,39 @@ inline void draw_context_tip(
 				const auto pickup_slot = viewed_character.find_pickup_target_slot_for(item_handle, { slot_finding_opt::OMIT_MOUNTED_SLOTS });
 
 				if (pickup_slot.alive()) {
-					text(augs::localization::tr("tip.press", "Press "));
-					hotkey(game_intent_type::INTERACT);
-					text(" to pick up ");
-
 					const auto ammo_state = item_handle.dispatch([](const auto& typed_item) {
 						return ::calc_magazine_ammo_state(typed_item);
 					});
 
+					text("برای برداشتن ");
 					if (ammo_state == magazine_ammo_state::EMPTY) {
-						text_colored("(Empty) ", LOW_AMMO_MAGAZINE_COLOR);
+						text_colored("(خالی) ", LOW_AMMO_MAGAZINE_COLOR);
 					}
 					else if (ammo_state == magazine_ammo_state::LOW) {
-						text_colored("(Low) ", LOW_AMMO_MAGAZINE_COLOR);
+						text_colored("(کم) ", LOW_AMMO_MAGAZINE_COLOR);
 					}
 
 					const auto& item_name = item_handle.get_name();
-					total_text += colored(item_name, settings.item_name_color);
-
-					text(".");
+				total_text += colored(item_name, settings.item_name_color);
+					text("، کلید ");
+					hotkey(game_intent_type::INTERACT);
+					text(" را بزنید.");
 				}
 				else if (const auto swapped_firearm = cosm[::find_firearm_to_swap_for(viewed_character, item_handle)]) {
-					text(augs::localization::tr("tip.press", "Press "));
-					hotkey(game_intent_type::INTERACT);
-					text(" to swap ");
+					text("برای تعویض ");
 					total_text += colored(swapped_firearm.get_name(), settings.item_name_color);
-					text(" for ");
+					text(" با ");
 					total_text += colored(item_handle.get_name(), settings.item_name_color);
-					text(".");
+					text("، کلید ");
+					hotkey(game_intent_type::INTERACT);
+					text(" را بزنید.");
 				}
 				else if (!::is_firearm_like(item_handle) && ::can_make_room_for(viewed_character, item_handle)) {
-					text(augs::localization::tr("tip.press", "Press "));
-					hotkey(game_intent_type::INTERACT);
-					text(" to pick up ");
+					text("برای برداشتن ");
 					total_text += colored(item_handle.get_name(), settings.item_name_color);
-					text(".");
+					text("، کلید ");
+					hotkey(game_intent_type::INTERACT);
+					text(" را بزنید.");
 					break_line();
 					text(augs::localization::tr("tip.oldest_items", "The oldest items will fall out to make room."));
 				}
@@ -343,9 +341,9 @@ inline void draw_context_tip(
 					text_colored(augs::localization::tr("tip.full", "full"), bad_color);
 					text(".");
 					break_line();
-					text(augs::localization::tr("tip.buy_prefix", "Buy a "));
-					text_colored(augs::localization::tr("tip.buy_backpack", "Backpack"), settings.bound_key_color);
-					text(" to carry a lot of items.");
+					text("برای حمل وسایل بیشتر، ");
+					text_colored("کوله‌پشتی", settings.bound_key_color);
+					text(" بخرید.");
 				}
 			}
 			else if constexpr(std::is_same_v<T, bomb_defuse_interaction>) {
@@ -354,18 +352,18 @@ inline void draw_context_tip(
 
 					if (viewed_character.get_wielded_items().size() > 0) {
 						break_line();
-						text(augs::localization::tr("tip.hide_items", "Hide items with "));
+						text("برای خنثی‌کردن سریع‌تر، وسایل را با ");
 						hotkey(inventory_gui_intent_type::HOLSTER);
-						text(" or drop them with ");
+						text(" غلاف کنید یا با ");
 						hotkey(game_intent_type::DROP);
-						text(" to defuse faster!");
+						text(" بیندازید.");
 					}
 				}
 
 				if (typed_interaction.can_begin_interaction()) {
-					text(augs::localization::tr("tip.press", "Press "));
+					text("برای خنثی‌کردن بمب، کلید ");
 					hotkey(game_intent_type::INTERACT);
-					text(" to defuse the bomb.");
+					text(" را بزنید.");
 				}
 			}
 		};

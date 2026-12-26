@@ -458,7 +458,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 					}
 
 					const auto prev_y = ImGui::GetCursorPosY();
-					text_disabled("(Can buy");
+					text_disabled("(قابل خرید");
 					ImGui::SameLine();
 					ImGui::SetCursorPosY(prev_y);
 					text_color(typesafe_sprintf("%x", num_affordable), num_affordable == 0 ? red : money_color);
@@ -589,7 +589,7 @@ result_type arena_buy_menu_gui::perform_imgui(const input_type in) {
 					const auto prev_y = ImGui::GetCursorPosY();
 
 					if (b == button_type::REPLENISHABLE) {
-						text_disabled("(Can buy");
+						text_disabled("(قابل خرید");
 						ImGui::SameLine();
 						ImGui::SetCursorPosY(prev_y);
 						text_color(typesafe_sprintf("%x", num_affordable), num_affordable == 0 ? red : money_color);
