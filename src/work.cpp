@@ -2493,7 +2493,7 @@ work_result work(
 	settings_gui.display_size_for_clipping = window.get_display().get_size();
 
 	WEBSTATIC start_client_gui_state start_client_gui = std::string("Connect to server");
-	WEBSTATIC start_server_gui_state start_server_gui = std::string("Host a server");
+	WEBSTATIC start_server_gui_state start_server_gui = std::string("ساخت اتاق");
 
 	start_client_gui.is_steam_client = is_steam_client;
 	settings_gui.is_steam_client = is_steam_client;
@@ -4593,6 +4593,11 @@ work_result work(
 
 		if (perform_result) {
 			start_client_setup();
+		}
+
+		if (std::exchange(browse_servers_gui.request_create_room, false)) {
+			browse_servers_gui.close();
+			start_server_gui.open();
 		}
 	};
 

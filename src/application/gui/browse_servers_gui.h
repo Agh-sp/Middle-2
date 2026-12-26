@@ -318,8 +318,7 @@ public:
 	*/
 
 	std::string ranked_unavailable_reason;
-
-
+	bool request_create_room = false;
 
 	using base = standard_window_mixin<browse_servers_gui_state>;
 	browse_servers_gui_state(const std::string& title);

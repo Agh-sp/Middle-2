@@ -1852,6 +1852,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 	bool has_community_servers = false;
 
 	requested_connection = std::nullopt;
+	request_create_room = false;
 	only_responding = true;
 	no_password = false;
 	at_least_players.is_enabled = false;
@@ -2428,8 +2429,6 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			}
 		};
 
-		const auto t = current_tab;
-
 		if (favorites_tab) {
 			const auto any_favorite = !in.favorites.all().empty();
 
@@ -2488,34 +2487,14 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			return;
 		}
 
-		if (t == browser_tab::LOCAL) {
-			section(local_servers_label, green, "local", locals, has_local_servers ? "" : "هیچ سروری در شبکهٔ محلی شما پیدا نشد.");
+		if (!locals.empty()) {
+			section(typesafe_sprintf("اتاق‌های محلی (%x)", locals.size()), green, "local", locals, "");
 		}
-		else if (t == browser_tab::ALL && has_local_servers) {
-			section(local_servers_label, green, "local", locals, "");
-		}
-
-		if (t == browser_tab::ALL) {
-			section(official_servers_label, yellow, "official", officials, has_official_servers ? "" : "اکنون هیچ سرور رسمی‌ای آنلاین نیست.");
-		}
-
-		if (t == browser_tab::ALL) {
-#if PLATFORM_LINUX && !PLATFORM_WEB
-			/*
-				With no community server online the invitation takes the place of "No community servers".
-			*/
-
-			if (has_community_servers) {
-				section(community_servers_label, orange, "community", communities, "");
-			}
-			else {
-				header_or_separator(community_servers_label, orange);
-			}
-
-			::host_server_invitation_row();
-#else
-			section(community_servers_label, orange, "community", communities, has_community_servers ? "" : "اکنون هیچ سرور اجتماعی‌ای آنلاین نیست.");
-#endif
+		else {
+			do_column_labels(std::string("اتاق‌های فعال"), std::optional<rgba>());
+			name_column_row([&]() {
+				text_disabled("اتاق فعالی پیدا نشد؛ می‌توانید یک اتاق بسازید.");
+			});
 		}
 	};
 
@@ -2568,6 +2547,11 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			if (augs::imgui::button("تازه‌سازی اتاق‌ها")) {
 				refresh_server_list(in);
 			}
+		}
+
+		ImGui::SameLine();
+		if (augs::imgui::button("ساخت اتاق")) {
+			request_create_room = true;
 		}
 
 		/*
