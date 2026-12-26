@@ -2833,22 +2833,26 @@ std::optional<server_list_entry> browse_servers_gui_state::find_quick_play_serve
 
 	erase_if(candidates, [&](const auto& s) {
 		const bool is_ranked = s.is_official_server() && s.heartbeat.is_ranked_server();
-		return !s.heartbeat.versions_compatible() || is_ranked || s.heartbeat.require_password || s.heartbeat.listed_players_only || s.heartbeat.is_full();
+		return !s.progress.responding()
+			|| !s.heartbeat.versions_compatible()
+			|| is_ranked
+			|| s.heartbeat.require_password
+			|| s.heartbeat.listed_players_only
+			|| s.heartbeat.is_full();
 	});
 
-	auto public_ones = candidates;
-
-	erase_if(public_ones, [&](const auto& s) {
-		return s.is_behind_nat() && !s.progress.found_on_internal_network;
-	});
-
-	const auto& chosen = public_ones.empty() ? candidates : public_ones;
-
-	if (chosen.empty()) {
+	if (candidates.empty()) {
 		return std::nullopt;
 	}
 
-	return minimum_of(chosen, compare_servers);
+	// Pick any currently responding, joinable room with free capacity instead of always preferring the same one.
+	uint32_t random_value = 0;
+	if (!augs::secure_random_bytes(reinterpret_cast<uint8_t*>(&random_value), sizeof(random_value))) {
+		random_value = static_cast<uint32_t>(augs::steady_secs() * 1000000.0);
+	}
+
+	const auto chosen_index = static_cast<std::size_t>(random_value) % candidates.size();
+	return candidates[chosen_index];
 }
 
 const server_list_entry* browse_servers_gui_state::find_entry_by_key(

@@ -4630,8 +4630,8 @@ work_result work(
 	};
 
 	/*
-		Quick play joins the best server right away: the server list is downloaded again, the servers get a moment
-		to answer the pings, and then find_quick_play_server picks one - never one behind NAT if there is another.
+		Quick play refreshes the server list, lets rooms answer pings, then randomly joins a responding compatible
+		room with spare capacity (excluding ranked, password-protected and invite-only rooms).
 	*/
 
 	WEBSTATIC bool quick_play_pending = false;
