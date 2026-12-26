@@ -1344,7 +1344,7 @@ entity_id client_setup::get_controlled_character_id() const {
 
 void client_setup::customize_for_viewing(config_json_table& config) const {
 #if !IS_PRODUCTION_BUILD
-	config.window.name = "Middle 2 - Client";
+	config.window.name = "Middle East Defense 2 - Client";
 #endif
 
 	if (is_gameplay_on()) {

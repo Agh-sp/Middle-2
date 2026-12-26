@@ -2171,7 +2171,7 @@ else()
 	add_executable(Hypersomnia ${HYPERSOMNIA_SRCS})
 endif()
 
-set_target_properties(Hypersomnia PROPERTIES OUTPUT_NAME "Middle2")
+set_target_properties(Hypersomnia PROPERTIES OUTPUT_NAME "middleeastdefense2")
 
 if (BUILD_FOR_WEB)
 	add_custom_command(

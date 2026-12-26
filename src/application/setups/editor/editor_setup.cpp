@@ -673,7 +673,7 @@ vec2 editor_setup::get_world_cursor_pos(const camera_eye eye) const {
 }
 
 void editor_setup::customize_for_viewing(config_json_table& config) const {
-	config.window.name = typesafe_sprintf("Middle 2 Editor - %x", get_arena_name_with_star());
+	config.window.name = typesafe_sprintf("Middle East Defense 2 Editor - %x", get_arena_name_with_star());
 
 	if (is_playtesting()) {
 		get_arena_handle().adjust(config.drawing);

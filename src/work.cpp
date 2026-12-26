@@ -837,9 +837,9 @@ work_result work(
 			result->server.autoupdate_delay = *params.autoupdate_delay;
 		}
 
-		// Carry existing installs onto the new localized product name.
-		if (result->window.name == "Hypersomnia") {
-			result->window.name = "Middle 2";
+		// Carry existing installs onto the new product name as well as fresh installs.
+		if (result->window.name == "Hypersomnia" || result->window.name == "Middle 2") {
+			result->window.name = "Middle East Defense 2";
 		}
 
 #if !PLATFORM_WEB
@@ -2517,8 +2517,8 @@ work_result work(
 
 	WEBSTATIC auto changelog = ::load_changelog(CHANGELOG_PATH);
 	WEBSTATIC changelog_view_state changelog_view;
-	WEBSTATIC changelog_window_state changelog_window = std::string("What's new in Middle 2?###news");
-	WEBSTATIC dev_journal_window_state dev_journal_window = std::string("What's new in Middle 2?###news");
+	WEBSTATIC changelog_window_state changelog_window = std::string("What's new in Middle East Defense 2?###news");
+	WEBSTATIC dev_journal_window_state dev_journal_window = std::string("What's new in Middle East Defense 2?###news");
 
 	WEBSTATIC auto is_news_window_open = [&]() {
 		return changelog_window.is_open() || dev_journal_window.is_open();

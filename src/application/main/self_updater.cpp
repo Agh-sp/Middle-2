@@ -443,7 +443,7 @@ self_update_result check_and_apply_updates(
 					return callback_result::ABORT;
 				}
 
-				if (window->retry_cancel("Middle 2 Updater", error_text) == augs::message_box_button::CANCEL) {
+				if (window->retry_cancel("Middle East Defense 2 Updater", error_text) == augs::message_box_button::CANCEL) {
 					return callback_result::ABORT;
 				}
 #endif
@@ -475,7 +475,7 @@ self_update_result check_and_apply_updates(
 					return callback_result::ABORT;
 				}
 
-				if (window->retry_cancel("Middle 2 Updater", error_text) == augs::message_box_button::CANCEL) {
+				if (window->retry_cancel("Middle East Defense 2 Updater", error_text) == augs::message_box_button::CANCEL) {
 					return callback_result::ABORT;
 				}
 #endif
