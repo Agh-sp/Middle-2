@@ -41,8 +41,10 @@ public:
 		set_menu_buttons_sizes(manager, gui_font, get_max_menu_button_size(manager, gui_font));
 
 		if constexpr(std::is_same_v<Enum, main_menu_button_type>) {
-			const auto fit_scale = std::min({ 1.f, screen_size.x / 700.f, screen_size.y / 850.f });
-			const auto gap = 18.f * fit_scale;
+			const bool horizontal_menu = screen_size.x >= 900;
+			const auto width_reference = horizontal_menu ? 1800.f : 700.f;
+			const auto fit_scale = std::min({ 1.f, screen_size.x / width_reference, screen_size.y / 850.f });
+			const auto gap = (horizontal_menu ? 28.f : 18.f) * fit_scale;
 			scale = fit_scale;
 
 			for (auto& button : buttons) {
@@ -60,27 +62,42 @@ public:
 #if !WEB_LOWEND
 			const std::array<Enum, 3> centered_buttons = {
 				Enum::SURVIVAL_MODE,
-				Enum::CONNECT_TO_SERVER,
-				Enum::QUICK_PLAY
+				Enum::QUICK_PLAY,
+				Enum::CONNECT_TO_SERVER
 			};
 #else
 			const std::array<Enum, 3> centered_buttons = {
 				Enum::SURVIVAL_MODE,
-				Enum::BROWSE_SERVERS,
-				Enum::QUICK_PLAY
+				Enum::QUICK_PLAY,
+				Enum::BROWSE_SERVERS
 			};
 #endif
 
-			auto total_height = gap * (centered_buttons.size() - 1);
-			for (const auto type : centered_buttons) {
-				total_height += buttons[static_cast<std::size_t>(type)].rc.h();
-			}
+			if (horizontal_menu) {
+				auto total_width = gap * (centered_buttons.size() - 1);
+				for (const auto type : centered_buttons) {
+					total_width += buttons[static_cast<std::size_t>(type)].rc.w();
+				}
 
-			auto y = (screen_size.y - total_height) * 0.5f;
-			for (const auto type : centered_buttons) {
-				auto& button = buttons[static_cast<std::size_t>(type)];
-				button.rc.set_position(vec2((screen_size.x - button.rc.w()) * 0.5f, y));
-				y += button.rc.h() + gap;
+				auto x = (screen_size.x - total_width) * 0.5f;
+				for (const auto type : centered_buttons) {
+					auto& button = buttons[static_cast<std::size_t>(type)];
+					button.rc.set_position(vec2(x, (screen_size.y - button.rc.h()) * 0.5f));
+					x += button.rc.w() + gap;
+				}
+			}
+			else {
+				auto total_height = gap * (centered_buttons.size() - 1);
+				for (const auto type : centered_buttons) {
+					total_height += buttons[static_cast<std::size_t>(type)].rc.h();
+				}
+
+				auto y = (screen_size.y - total_height) * 0.5f;
+				for (const auto type : centered_buttons) {
+					auto& button = buttons[static_cast<std::size_t>(type)];
+					button.rc.set_position(vec2((screen_size.x - button.rc.w()) * 0.5f, y));
+					y += button.rc.h() + gap;
+				}
 			}
 
 			return;

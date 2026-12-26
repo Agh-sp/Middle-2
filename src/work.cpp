@@ -4802,7 +4802,7 @@ work_result work(
 			}
 		}
 
-		leaderboards_gui.show = !browse_servers_gui.show && !is_news_window_open();
+		leaderboards_gui.show = false;
 
 		const auto now = augs::steady_secs();
 		const auto in = get_identity_input();
