@@ -43,7 +43,7 @@ public:
 		if constexpr(std::is_same_v<Enum, main_menu_button_type>) {
 			const bool horizontal_menu = screen_size.x >= 900;
 			const auto width_reference = horizontal_menu ? 1800.f : 700.f;
-			const auto fit_scale = std::min({ 1.f, screen_size.x / width_reference, screen_size.y / 850.f });
+			const auto fit_scale = std::min({ 0.55f, screen_size.x / width_reference, screen_size.y / 850.f });
 			const auto gap = (horizontal_menu ? 28.f : 18.f) * fit_scale;
 			scale = fit_scale;
 
@@ -82,7 +82,7 @@ public:
 				auto x = (screen_size.x - total_width) * 0.5f;
 				for (const auto type : centered_buttons) {
 					auto& button = buttons[static_cast<std::size_t>(type)];
-					button.rc.set_position(vec2(x, (screen_size.y - button.rc.h()) * 0.5f));
+					button.rc.set_position(vec2(x, screen_size.y * 0.72f - button.rc.h() * 0.5f));
 					x += button.rc.w() + gap;
 				}
 			}
