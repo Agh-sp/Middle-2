@@ -2487,15 +2487,17 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			return;
 		}
 
-		if (!locals.empty()) {
-			section(typesafe_sprintf("اتاق‌های محلی (%x)", locals.size()), green, "local", locals, "");
-		}
-		else {
-			do_column_labels(std::string("اتاق‌های فعال"), std::optional<rgba>());
-			name_column_row([&]() {
-				text_disabled("اتاق فعالی پیدا نشد؛ می‌توانید یک اتاق بسازید.");
-			});
-		}
+		auto all_active_rooms = locals;
+		all_active_rooms.insert(all_active_rooms.end(), officials.begin(), officials.end());
+		all_active_rooms.insert(all_active_rooms.end(), communities.begin(), communities.end());
+
+		section(
+			typesafe_sprintf("اتاق‌های فعال (%x)", all_active_rooms.size()),
+			white,
+			"rooms",
+			all_active_rooms,
+			"اتاق فعالی پیدا نشد؛ می‌توانید یک اتاق بسازید."
+		);
 	};
 
 	do_list_view(false);

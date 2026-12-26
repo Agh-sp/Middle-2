@@ -32,108 +32,28 @@ bool start_server_gui_state::perform(
 	server_listen_input& into,
 	server_vars& into_vars,
 	server_private_vars& into_private_vars,
-
 	const nat_detection_session* nat_detection,
 	const port_type currently_bound_port
 ) {
-	// int field_id = 0;
+	(void)into;
+	(void)nat_detection;
+	(void)currently_bound_port;
 
 	if (!show) {
 		return false;
 	}
 
 	using namespace augs::imgui;
+	centered_size_mult = vec2(0.48f, 0.62f);
 
-	bool result = false;
-
-	centered_size_mult = vec2::square(0.45f);
-
-	auto window = make_scoped_window();
-
+	auto window = make_scoped_window(ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
 	if (!window) {
 		return false;
 	}
 
-	if (show_help) {
-		const auto tutorial_col = rgba(210, 210, 210, 255);
-
-		auto result = augs::imgui::cond_scoped_window(show_help, augs::localization::tr("server.help", "Help"), &show_help, ImGuiWindowFlags_AlwaysAutoResize);
-
-		text_color(augs::localization::tr("server.integrated", "Integrated server instance:"), yellow);
-
-		const auto help_1 = R"(
-Simplified server running in the game's process.
-The server will be shut down as soon as you exit the game.
-As a host, you will experience no lag whatsoever - your experience will be flawless.
-
-This option is perfect for quick matches between friends and duels of honor.
-
-)";
-
-		text_color(help_1, tutorial_col);
-
-		ImGui::Separator();
-
-		text_color(augs::localization::tr("server.dedicated", "Dedicated server instance:"), orange);
-
-		const auto help_2 = R"(
-Fully featured, separate server process designed to run 24/7.
-It will be running even after exiting the game.
-You can shut it down only through a RCON command accessible to authorized clients.
-You will experience a minimal lag (on the order of 10ms). 
-For balance, you can increase the lag via Settings->Client->Enable lag simulator.
-
-This option is perfect for hosting a persistent server on your machine.
-
-)";
-
-		text_color(help_2, tutorial_col);
-
-		ImGui::Separator();
-
-		const auto help_3 = R"(
-Unless lag simulation is enabled, the host has an immense advantage over the other players,
-especially if the host is running an integrated server instance.
-
-Next time, consider letting your friend be the one to host the server,
-so that they can experience seamless gameplay too,
-as well as to test your skills in a laggy environment.
-
-)";
-
-		text_color(help_3, tutorial_col);
-
-		if (augs::imgui::button("بستن")) {
-			show_help = false;
-		}
-	}
-
-#if BUILD_NATIVE_SOCKETS
-	if (show_nat_details && nat_detection != nullptr) {
-		auto result = augs::imgui::cond_scoped_window(show_nat_details, augs::localization::tr("server.nat_details", "NAT detection details"), &show_nat_details, ImGuiWindowFlags_AlwaysAutoResize);
-
-		const auto log_text = nat_detection->get_full_log();
-
-		text_disabled(augs::localization::tr("server.log", "The log"));
-		ImGui::SameLine();
-		copy_icon_button("NatLog", log_text);
-
-		const auto log_color = rgba(210, 210, 210, 255);
-		text_color(::censor_ips(log_text), log_color);
-	}
-#else
-	(void)nat_detection;
-#endif
-
 	{
-		auto child = scoped_child("host view", ImVec2(0, -(ImGui::GetFrameHeightWithSpacing() + 4)));
-		auto width = scoped_item_width(ImGui::GetWindowWidth() * 0.35f);
-
-		// auto& scope_cfg = into;
-
-		/*
-			No map set ("map": "" - the cycle's first at the start): the window shows that one.
-		*/
+		auto child = scoped_child("room map", ImVec2(0, -(ImGui::GetFrameHeightWithSpacing() + 4)));
+		auto width = scoped_item_width(ImGui::GetWindowWidth() * 0.55f);
 
 		if (std::string(into_vars.map).empty()) {
 			const auto first = into_vars.map_cycle.empty() || into_vars.map_cycle[0] == "*" ? std::string("de_cyberaqua") : std::string(into_vars.map_cycle[0]);
@@ -142,220 +62,31 @@ as well as to test your skills in a laggy environment.
 		}
 
 		if (perform_arena_chooser(into_vars.map)) {
+			// An empty mode lets the chosen map use its own default mode.
 			into_vars.game_mode = "";
 		}
-
-		perform_game_mode_chooser(into_vars.game_mode);
-
-		input_text_with_hint("نام سرور", "(پیش‌فرض)", into_vars.server_name);
-
-		{
-			thread_local bool show = false;
-			const auto flags = show ? 0 : ImGuiInputTextFlags_Password;
-
-			input_text_with_hint(augs::localization::tr("server.password", "Server password"), augs::localization::tr("server.password_empty", "(empty: no password)"), into_private_vars.server_password, flags);
-			ImGui::SameLine();
-			checkbox("Show##serverpw", show);
-		}
-
-		slider(augs::localization::tr("server.slots", "Slots"), into.slots, 2, max_server_slots_v);
-
-		const auto new_feature_color = ::get_new_feature_color();
-
-		const bool game_speed_changed = [&]() {
-			auto scope = scoped_text_color(new_feature_color);
-			return slider(augs::localization::tr("server.game_speed", "Game speed (NEW!)"), into_vars.game_speed, min_logic_speed_v, max_logic_speed_slider_v, "%.2fx");
-		}();
-
-		into_vars.game_speed = ::sanitize_logic_speed(into_vars.game_speed);
-		::do_game_speed_tooltip();
-		::do_original_speed_badge(into_vars.game_speed, into_vars.bullet_speed);
-
-		{
-			auto scope = scoped_text_color(new_feature_color);
-			::do_bullet_speed_slider(augs::localization::tr("server.bullet_speed", "Bullet speed"), into_vars.game_speed, into_vars.bullet_speed, game_speed_changed);
-		}
-
-		::do_bullet_speed_tooltip();
-
-		::do_zoom_slider(augs::localization::tr("server.zoom", "Zoom"), into_vars.zoom_override);
-
-		text_disabled(augs::localization::tr("server.speed_chat_help", "Sending \"/speed 0.7\", \"/bspeed 1\" or \"/zoom 0.9\" in chat changes them."));
-
-		{
-			auto scope = scoped_text_color(new_feature_color);
-			checkbox(augs::localization::tr("server.bots", "Bots (NEW!)"), into_vars.bots);
-		}
-
-		if (into_vars.bots) {
-			auto ind = scoped_indent();
-
-			enum_combo(augs::localization::tr("server.difficulty", "Difficulty"), into_vars.bot_difficulty);
-
-			text_disabled(augs::localization::tr("server.bot_difficulty_help", "Sending \"/bots hard\" in chat changes difficulty."));
-
-			if (into_vars.bot_difficulty != difficulty_type::PROGRESSIVE) {
-				text(augs::localization::tr("server.bot_quota", "Bot quota:"));
-				edit_bot_quota_widget(into_vars.bot_quota);
-
-				text_disabled(augs::localization::tr("server.bot_quota_help", "Sending \"/bots 2 5\" in chat changes bot quotas."));
-			}
-			else {
-				text_disabled("\"Progressive\" uses the map's default bot quota.");
-			}
-		}
-
-		checkbox(augs::localization::tr("server.friendly_fire", "Friendly fire"), into_vars.friendly_fire);
-		checkbox(augs::localization::tr("server.freeze_time", "Freeze time"), into_vars.freeze_time);
-
-		// input_text<100>("Address (IPv4 or IPv6)", into.ip);
-		// text_disabled("Tip: the address can be either IPv4 or IPv6.\nFor example, you can put the IPv6 loopback address, which is \"::1\".");
-
-#if PLATFORM_WEB
-		(void)currently_bound_port;
-#else
-		auto do_port = [&](const auto& label, auto& val) {
-			auto chosen_port = static_cast<int>(val);
-
-			ImGui::InputInt(label, std::addressof(chosen_port), 0, 0, ImGuiInputTextFlags_EnterReturnsTrue);
-			val = static_cast<unsigned short>(std::clamp(chosen_port, 0, 65535));
-		};
-
-		{
-			const bool has_custom_port = into.port != 0;
-			bool ticked = has_custom_port;
-
-			if (checkbox(augs::localization::tr("server.custom_port", "Use custom port"), ticked)) {
-				into.port = ticked ? previous_chosen_port : 0;
-			}
-		}
-
-		const bool has_custom_port = into.port != 0;
-
-		if (has_custom_port) {
-			auto ind = scoped_indent();
-
-			previous_chosen_port = into.port;
-			do_port("##Port", into.port);
-		}
-
-		const bool port_bound_successfully = into.port == currently_bound_port;
-
-		if (has_custom_port) {
-			text(augs::localization::tr("server.bound_port", "Currently bound port:"));
-
-			ImGui::SameLine();
-
-			text_color(std::to_string(currently_bound_port), port_bound_successfully ? green : orange);
-
-			if (!port_bound_successfully) {
-				ImGui::SameLine();
-				text_color(typesafe_sprintf("(Could not bind to %x!)", into.port), orange);
-			}
-		}
-		else {
-			text(augs::localization::tr("server.random_port", "Randomly selected port:"));
-
-			ImGui::SameLine();
-
-			text_color(std::to_string(currently_bound_port), green);
-		}
-
-		checkbox(augs::localization::tr("server.behind_router", "I'm behind router"), into_vars.is_behind_nat);
-
-		if (ImGui::IsItemHovered()) {
-			text_tooltip(augs::localization::tr("server.router_help", "If you're behind a router, leave this on.\n\nThis technique lets your friends establish a connection \nwithout port forwarding necessary, possibly using relay servers.\n\nYou can disable this if you plan to only play over LAN."));
-		}
-
-		if (into_vars.is_behind_nat) {
-			if (nat_detection == nullptr) {
-				text_color("تشخیص و عبور از NAT برای این بار غیرفعال شده.", red);
-			}
-			else {
-				if (const auto result = nat_detection->query_result()) {
-					const auto color = nat_type_to_color(result->type);
-
-					text_color(result->describe(), color);
-
-					ImGui::SameLine();
-
-					if (augs::imgui::button("جزئیات")) {
-						show_nat_details = true;
-					}
-
-					if (color == green) {
-						text_color("نیازی به انتقال پورت نیست.", color);
-					}
-					else {
-						text_color("ممکنه از سرور واسط استفاده بشه.\nانتقال پورت رو بررسی کن.", color);
-					}
-				}
-				else {
-					text_color(typesafe_sprintf("NAT detection for port %x in progress...", currently_bound_port), red);
-
-					ImGui::SameLine();
-
-					if (augs::imgui::button("جزئیات")) {
-						show_nat_details = true;
-					}
-				}
-			}
-		}
-
-#if 0
-#if IS_PRODUCTION_BUILD
-		const bool choose_instance = !is_steam_client;
-#else
-		const bool choose_instance = true;
-#endif
-
-		if (choose_instance) {
-			/* 
-				Don't show this on the Steam client because two Steam processes could mess something up.
-				CLI tools actually launch without Steam API but they read from the "user" folder so the user might be surprised.
-
-				For running dedicated servers you're better off downloading a non-steam version of the game.
-			*/
-
-			ImGui::Separator();
-			text(augs::localization::tr("server.instance_type", "Server instance type:"));
-
-			ImGui::SameLine();
-
-			if (ImGui::Button ("?")) {
-				show_help = true;
-			}
-
-			enum_radio(type, true);
-			ImGui::Separator();
-		}
-
-#endif
-#endif
-
-		text_disabled("برای گزینه‌های بیشتر، تنظیمات بخش سرور رو ببین.\n\n");
-
-		//text_disabled("Tip: to quickly host a server, you can press Shift+H here or in the main menu,\ninstead of clicking \"Launch!\" with your mouse.");
 	}
 
+	bool result = false;
 	{
-		auto scope = scoped_child("launch cancel");
-
+		auto child = scoped_child("create room action");
 		ImGui::Separator();
 
-		{
-			const bool valid = into_vars.server_name.empty() || is_nickname_valid_characters(into_vars.server_name);
+		if (augs::imgui::button("ساخت اتاق")) {
+			// Rooms created from this panel are public and joinable from the room list.
+			into_vars.show_on_server_list = true;
+			into_private_vars.server_password.clear();
+			into_private_vars.allowed_accounts.clear();
 
-			auto scope = maybe_disabled_cols({}, !valid);
-
-			if (augs::imgui::button("راه‌اندازی سرور")) {
-				result = true;
-				//show = false;
+			if (!is_nickname_valid_characters(into_vars.server_name)) {
+				into_vars.server_name.clear();
 			}
+
+			result = true;
+			show = false;
 		}
 
 		ImGui::SameLine();
-
 		if (augs::imgui::button("لغو")) {
 			show = false;
 		}
@@ -363,4 +94,3 @@ as well as to test your skills in a laggy environment.
 
 	return result;
 }
-

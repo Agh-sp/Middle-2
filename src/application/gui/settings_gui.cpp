@@ -4988,7 +4988,7 @@ bool perform_arena_chooser(
 	bool changed = false;
 
 	chooser.perform(
-		"Arena",
+		"نقشه",
 		current_arena,
 		OFFICIAL_ARENAS_DIR,
 		DOWNLOADED_ARENAS_DIR,

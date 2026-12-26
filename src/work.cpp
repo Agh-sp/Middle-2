@@ -38,6 +38,7 @@
 #include <functional>
 
 #include "augs/templates/enum_introspect.h"
+#include "augs/string/arabic_text.h"
 #include "augs/templates/thread_templates.h"
 
 #include "fp_consistency_tests.h"
@@ -2493,7 +2494,7 @@ work_result work(
 	settings_gui.display_size_for_clipping = window.get_display().get_size();
 
 	WEBSTATIC start_client_gui_state start_client_gui = std::string("Connect to server");
-	WEBSTATIC start_server_gui_state start_server_gui = std::string("ساخت اتاق");
+	WEBSTATIC start_server_gui_state start_server_gui = std::string(augs::arabic_text::shape_utf8("ساخت اتاق"));
 
 	start_client_gui.is_steam_client = is_steam_client;
 	settings_gui.is_steam_client = is_steam_client;
