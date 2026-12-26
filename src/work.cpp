@@ -6029,18 +6029,14 @@ work_result work(
 
 #if !WEB_LOWEND
 			case T::CONNECT_TO_SERVER:
-				if (common_input_state[augs::event::keys::key::LSHIFT]) {
-#if !IS_PRODUCTION_BUILD
-					client_start_requested = true;
-#endif
-				}
-				else {
-					start_client_gui.open();
-#if !PLATFORM_WEB
-					start_client_gui.current_tab = start_client_tab_type::CUSTOM_ADDRESS;
-#endif
-				}
+#if BUILD_NETWORKING
+				menus_state.server_browser_tab = browser_tab::ALL;
+				browse_servers_gui.open();
 
+				if (!browse_servers_gui.refresh_in_progress()) {
+					browse_servers_gui.refresh_server_list(get_browse_servers_input());
+				}
+#endif
 				break;
 #endif
 				
