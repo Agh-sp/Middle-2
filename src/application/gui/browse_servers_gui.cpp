@@ -1246,7 +1246,7 @@ void browse_servers_gui_state::show_server_list(
 				}
 			}
 
-			const auto visual_name = augs::arabic_text::shape_utf8(displayed_name);
+			const auto visual_name = augs::arabic_text::shape_utf8(std::string(displayed_name));
 
 			if (ImGui::Selectable(visual_name.c_str(), is_selected, ImGuiSelectableFlags_SpanAllColumns) && !star_hovered) {
 				selected_server = s;
