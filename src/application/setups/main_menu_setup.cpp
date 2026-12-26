@@ -232,7 +232,7 @@ void main_menu_setup::draw_overlays(
 	const auto game_logo_size = game_logo.get_original_size();
 
 	ltrb game_logo_rect;
-	game_logo_rect.set_position({ 70.0f, 50.f });
+	game_logo_rect.set_position({ (screen_size.x - game_logo_size.x) * 0.5f, 50.f });
 	game_logo_rect.set_size(game_logo_size);
 
 	output.aabb(game_logo, game_logo_rect, white);

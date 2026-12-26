@@ -1,5 +1,8 @@
 #pragma once
+#include <algorithm>
+#include <array>
 #include <cstddef>
+#include <type_traits>
 #include "application/gui/menu/menu_element_location.h"
 #include "application/gui/menu/option_button.h"
 #include "application/gui/main_menu_button_type.h"
@@ -36,6 +39,49 @@ public:
 		const vec2i screen_size
 	) {
 		set_menu_buttons_sizes(manager, gui_font, get_max_menu_button_size(manager, gui_font));
+
+		if constexpr(std::is_same_v<Enum, main_menu_button_type>) {
+			const auto fit_scale = std::min({ 1.f, screen_size.x / 700.f, screen_size.y / 850.f });
+			const auto gap = 18.f * fit_scale;
+			scale = fit_scale;
+
+			for (auto& button : buttons) {
+				if (button.hide || !button.special_image.has_value()) {
+					continue;
+				}
+
+				const auto original_size = manager.at(*button.special_image).get_original_size();
+				button.rc.set_size(vec2i(original_size * fit_scale));
+			}
+
+#if !WEB_LOWEND
+			const std::array<Enum, 3> centered_buttons = {
+				Enum::SURVIVAL_MODE,
+				Enum::CONNECT_TO_SERVER,
+				Enum::QUICK_PLAY
+			};
+#else
+			const std::array<Enum, 3> centered_buttons = {
+				Enum::SURVIVAL_MODE,
+				Enum::BROWSE_SERVERS,
+				Enum::QUICK_PLAY
+			};
+#endif
+
+			auto total_height = gap * (centered_buttons.size() - 1);
+			for (const auto type : centered_buttons) {
+				total_height += buttons[static_cast<std::size_t>(type)].rc.h();
+			}
+
+			auto y = (screen_size.y - total_height) * 0.5f;
+			for (const auto type : centered_buttons) {
+				auto& button = buttons[static_cast<std::size_t>(type)];
+				button.rc.set_position(vec2((screen_size.x - button.rc.w()) * 0.5f, y));
+				y += button.rc.h() + gap;
+			}
+
+			return;
+		}
 
 #if WEB_LOWEND
 		const auto menu_bottom_margin_v = 30.0f;
