@@ -2501,7 +2501,7 @@ work_result work(
 
 #if BUILD_NETWORKING
 	WEBSTATIC bool was_browser_open_in_main_menu = false;
-	WEBSTATIC browse_servers_gui_state browse_servers_gui = std::string("Browse servers");
+	WEBSTATIC browse_servers_gui_state browse_servers_gui = std::string("اتاق‌های فعال");
 	WEBSTATIC invite_to_join_gui_state invite_to_join_gui = std::string("Invite to join");
 
 	WEBSTATIC auto find_chosen_server_info = [&]() {
@@ -5983,8 +5983,7 @@ work_result work(
 
 		switch (t) {
 			case T::SURVIVAL_MODE:
-				LOG("Survival Mode selected");
-				launch_setup(activity_type::SURVIVAL_MODE);
+				// Temporarily unavailable while Survival Mode is being completed.
 				break;
 			case T::DISCORD:
 				augs::open_url("https://discord.com/invite/YC49E4G");

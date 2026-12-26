@@ -169,7 +169,7 @@ struct browse_servers_gui_internal {
 browse_servers_gui_state::~browse_servers_gui_state() = default;
 
 browse_servers_gui_state::browse_servers_gui_state(const std::string& title) 
-	: base(title), data(std::make_unique<browse_servers_gui_internal>()) 
+	: base(augs::arabic_text::shape_utf8(title)), data(std::make_unique<browse_servers_gui_internal>())
 {
 
 }
@@ -1246,7 +1246,9 @@ void browse_servers_gui_state::show_server_list(
 				}
 			}
 
-			if (ImGui::Selectable(displayed_name.c_str(), is_selected, ImGuiSelectableFlags_SpanAllColumns) && !star_hovered) {
+			const auto visual_name = augs::arabic_text::shape_utf8(displayed_name);
+
+			if (ImGui::Selectable(visual_name.c_str(), is_selected, ImGuiSelectableFlags_SpanAllColumns) && !star_hovered) {
 				selected_server = s;
 			}
 		}
@@ -1834,91 +1836,13 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		}
 	}
 
-	if (!std::exchange(tab_loaded, true)) {
-		/*
-			The remembered tab - All instead of an empty Favorites.
-		*/
+	// This simplified room browser always shows the complete active-server list; tabs and search are intentionally hidden.
+	current_tab = browser_tab::ALL;
+	in.remembered_tab = browser_tab::ALL;
+	tab_loaded = true;
+	list_filter = nullptr;
+	auto passes_filter = [](const server_list_entry&, const std::string&) { return true; };
 
-		current_tab = in.remembered_tab;
-
-		if (current_tab == browser_tab::FAVORITES && in.favorites.all().empty()) {
-			current_tab = browser_tab::ALL;
-		}
-	}
-
-	{
-		/*
-			Local, All, Favorites - Local only while there are local servers, Favorites not on CrazyGames
-			(see favorites_kept). Only the player's click is remembered - not All shown in place of a tab not there,
-			nor Local taking the first look.
-		*/
-
-		auto shown_tabs = std::vector<browser_tab>();
-
-		if (had_local_servers) {
-			shown_tabs.push_back(browser_tab::LOCAL);
-		}
-
-		shown_tabs.push_back(browser_tab::ALL);
-
-		if (favorites_kept) {
-			shown_tabs.push_back(browser_tab::FAVORITES);
-		}
-
-		if (std::find(shown_tabs.begin(), shown_tabs.end(), current_tab) == shown_tabs.end()) {
-			current_tab = browser_tab::ALL;
-		}
-
-		auto labels = std::vector<const char*>();
-		int index = 0;
-
-		for (std::size_t i = 0; i < shown_tabs.size(); ++i) {
-			labels.push_back(shown_tabs[i] == browser_tab::LOCAL ? "محلی" : shown_tabs[i] == browser_tab::ALL ? "همه" : "علاقه‌مندی‌ها");
-
-			if (shown_tabs[i] == current_tab) {
-				index = static_cast<int>(i);
-			}
-		}
-
-		const auto index_before = index;
-
-		{
-			auto style = scoped_style_var(ImGuiStyleVar_FramePadding, []() { auto padding = ImGui::GetStyle().FramePadding; padding.x *= 4; return padding; }());
-			ImGui::TabLabels(labels.data(), static_cast<int>(labels.size()), index, nullptr);
-		}
-
-		current_tab = shown_tabs[index];
-
-		{
-			auto sep = scoped_style_color(ImGuiCol_Separator, ImGui::GetStyle().Colors[ImGuiCol_Button]);
-			ImGui::Separator();
-		}
-
-		if (const bool clicked = index != index_before) {
-			local_tab_precedence_pending = false;
-			in.remembered_tab = current_tab;
-		}
-	}
-
-	thread_local ImGuiTextFilter filter;
-
-	filter_with_hint(filter, "##HierarchyFilter", "جست‌وجو در نام سرورها و نقشه‌ها، یا جای‌گذاری کلید سرور...");
-
-	/*
-		A server's key pasted into the filter (with 0x or bare) shows that host's servers only.
-	*/
-
-	const auto filter_key = connect_target::key_of(filter.InputBuf);
-
-	list_filter = std::addressof(filter);
-
-	auto passes_filter = [&](const server_list_entry& s, const std::string& text) {
-		if (filter_key.has_value()) {
-			return s.get_public_key() == filter_key;
-		}
-
-		return filter.PassFilter(text.c_str());
-	};
 	local_server_list.clear();
 	official_server_list.clear();
 	community_server_list.clear();
@@ -1928,6 +1852,11 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 	bool has_community_servers = false;
 
 	requested_connection = std::nullopt;
+	only_responding = true;
+	no_password = false;
+	at_least_players.is_enabled = false;
+	at_most_ping.is_enabled = false;
+	show_incompatible = false;
 
 	auto push_if_passes = [&](server_list_entry& s, auto& target_list) {
 		if (only_responding) {
@@ -2367,7 +2296,9 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 			auto col_scope = scoped_style_color(ImGuiCol_Text, final_color);
 
-			if (ImGui::Selectable(label.c_str())) {
+			const auto visual_label = augs::arabic_text::shape_utf8(label);
+
+			if (ImGui::Selectable(visual_label.c_str())) {
 				if (is_current) {
 					ascending = !ascending;
 				}
@@ -2617,91 +2548,24 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			ImGui::Separator();
 		}
 
-		checkbox("فقط سرورهای پاسخ‌گو", only_responding);
-		ImGui::SameLine();
-
-		checkbox("بدون گذرواژه", no_password);
-		ImGui::SameLine();
-
-		checkbox("نمایش ناسازگارها", show_incompatible);
-		ImGui::SameLine();
-
-		checkbox("حداقل", at_least_players.is_enabled);
-
 		{
-			auto& val = at_least_players.value;
-			auto scoped = maybe_disabled_cols({}, !at_least_players.is_enabled);
-			auto width = scoped_item_width(ImGui::CalcTextSize("9").x * 4);
-
-			ImGui::SameLine();
-			auto input = std::to_string(val);
-			input_text(val == 1 ? "بازیکن انسانی###playernumbox" : "بازیکنان انسانی###playernumbox", input);
-			val = std::clamp(std::atoi(input.c_str()), 1, int(max_incoming_connections_v));
-		}
-
-
-		ImGui::SameLine();
-
-		checkbox("حداکثر", at_most_ping.is_enabled);
-		
-		{
-			auto& val = at_most_ping.value;
-			auto scoped = maybe_disabled_cols({}, !at_most_ping.is_enabled);
-			auto width = scoped_item_width(ImGui::CalcTextSize("9").x * 5);
-
-			ImGui::SameLine();
-			auto input = std::to_string(val);
-			input_text(val == 1 ? "پینگ###pingnumbox" : "پینگ###pingnumbox", input);
-			val = std::clamp(std::atoi(input.c_str()), 0, int(999));
-		}
-
-		{
-			const bool ranked_unavailable =
-				selected_server.is_set()
+			const bool ranked_unavailable = selected_server.is_set()
 				&& selected_server.is_official_server()
 				&& selected_server.heartbeat.is_ranked_server()
-				&& !ranked_unavailable_reason.empty()
-			;
-
-			/*
-				A tournament's finished match refuses everyone.
-			*/
-
-			const bool finished = selected_server.heartbeat.is_finished_tournament_match();
-
+				&& !ranked_unavailable_reason.empty();
+			const bool finished = selected_server.is_set()
+				&& selected_server.heartbeat.is_finished_tournament_match();
 			auto scope = maybe_disabled_cols({}, !selected_server.is_set() || ranked_unavailable || finished);
-
-			if (augs::imgui::button("اتصال") && !ranked_unavailable && !finished) {
-				auto& s = selected_server;
-
-				LOG("Chosen server list entry: %x (%x). Connecting.", ToString(s.address), s.heartbeat.server_name);
-
-				displayed_connecting_server_name = s.heartbeat.server_name;
-				requested_connection = s.get_join_string();
+			if (augs::imgui::button("پیوستن") && !ranked_unavailable && !finished) {
+				displayed_connecting_server_name = selected_server.heartbeat.server_name;
+				requested_connection = selected_server.get_join_string();
 			}
-
-			ImGui::SameLine();
-
-			if (augs::imgui::button("جزئیات سرور")) {
-				server_details.open();
-			}
-
-			ImGui::SameLine();
 		}
 
-
 		ImGui::SameLine();
-
 		{
 			auto scope = maybe_disabled_cols({}, refresh_in_progress());
-
-			if (augs::imgui::button("تازه‌سازی پینگ")) {
-				refresh_server_pings();
-			}
-
-			ImGui::SameLine();
-
-			if (augs::imgui::button("تازه‌سازی فهرست")) {
+			if (augs::imgui::button("تازه‌سازی اتاق‌ها")) {
 				refresh_server_list(in);
 			}
 		}

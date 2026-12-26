@@ -159,7 +159,7 @@ struct main_menu_gui {
 		root.set_menu_buttons_colors(menu_buttons_colors);
 		root.buttons[std::size_t(main_menu_button_type::DOWNLOAD_MAPS)].colorize = rgba(download_maps_color).mult_brightness(1.2f);
 		root.buttons[std::size_t(main_menu_button_type::QUICK_PLAY)].colorize = rgba(quick_play_color).mult_brightness(1.4f);
-		root.buttons[main_menu_button_type::SURVIVAL_MODE].colorize = white;
+		root.buttons[main_menu_button_type::SURVIVAL_MODE].colorize = rgba{ 135, 135, 135, 255 };
 		root.buttons[main_menu_button_type::QUICK_PLAY].colorize = white;
 #if !WEB_LOWEND
 		root.buttons[main_menu_button_type::CONNECT_TO_SERVER].colorize = white;
@@ -180,10 +180,10 @@ struct main_menu_gui {
 			case main_menu_button_type::GITHUB: caption = "گیت‌هاب"; break;
 			case main_menu_button_type::QUICK_PLAY: caption = "بازی سریع"; break;
 			case main_menu_button_type::DOWNLOAD_MAPS: caption = "دریافت نقشه‌ها"; break;
-			case main_menu_button_type::BROWSE_SERVERS: caption = "مرور سرورها"; break;
+			case main_menu_button_type::BROWSE_SERVERS: caption = "مرور اتاق‌ها"; break;
 			case main_menu_button_type::HOST_SERVER: caption = "میزبانی سرور"; break;
 #if !WEB_LOWEND
-			case main_menu_button_type::CONNECT_TO_SERVER: caption = "اتصال به سرور"; break;
+			case main_menu_button_type::CONNECT_TO_SERVER: caption = "اتاق‌های فعال"; break;
 #endif
 			case main_menu_button_type::SHOOTING_RANGE: caption = "میدان تیراندازی"; break;
 			case main_menu_button_type::TUTORIAL: caption = "آموزش"; break;
