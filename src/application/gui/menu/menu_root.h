@@ -51,7 +51,10 @@ public:
 				}
 
 				const auto original_size = manager.at(*button.special_image).get_original_size();
-				button.rc.set_size(vec2i(original_size * fit_scale));
+				button.rc.set_size(vec2i(
+					static_cast<int>(original_size.x * fit_scale),
+					static_cast<int>(original_size.y * fit_scale)
+				));
 			}
 
 #if !WEB_LOWEND
