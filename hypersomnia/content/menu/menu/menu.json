@@ -12,7 +12,7 @@
         "default_server_mode": "quick_test",
         "include_disabled_nodes": false,
         "default_zoom": 1.0,
-        "ambient_light_color": [44, 44, 44, 255],
+        "ambient_light_color": [150, 174, 205, 255],
         "brighten_lights": false,
         "point_light_shadows": {
             "smoothness_mult": 0.10000000149011612

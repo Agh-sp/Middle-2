@@ -240,20 +240,20 @@ void main_menu_setup::draw_overlays(
 	output.aabb(game_logo, game_logo_rect, white);
 #endif
 
-	// A restrained cool tint and drifting snowflakes give the menu scene a winter feel.
-	output.color_overlay(screen_size, rgba{ 190, 215, 245, 10 });
+	// Cool the whole menu presentation so the bunker reads as a winter scene, not just a snowfall overlay.
+	output.color_overlay(screen_size, rgba{ 166, 195, 230, 34 });
 
 	if (screen_size.x > 0 && screen_size.y > 0) {
 		const auto snow_texture = necessarys.at(assets::necessary_image_id::BLANK);
 		const auto elapsed = static_cast<float>(augs::steady_secs());
 
-		for (int i = 0; i < 150; ++i) {
+		for (int i = 0; i < 210; ++i) {
 			const auto x = std::fmod(i * 197.f + elapsed * (7.f + (i % 9) * 1.7f), static_cast<float>(screen_size.x));
 			const auto y = std::fmod(i * 101.f + elapsed * (18.f + (i % 11) * 3.2f), static_cast<float>(screen_size.y));
-			const auto side = (i % 13 == 0) ? 2.8f : 1.4f;
-			const auto alpha = 45 + (i * 37) % 115;
+			const auto side = (i % 17 == 0) ? 4.2f : ((i % 5 == 0) ? 2.6f : 1.8f);
+			const auto alpha = 75 + (i * 37) % 145;
 			const ltrb flake_rect{ x, y, x + side, y + side };
-			output.aabb(snow_texture, flake_rect, rgba{ 225, 239, 255, static_cast<rgba_channel>(alpha) });
+			output.aabb(snow_texture, flake_rect, rgba{ 232, 243, 255, static_cast<rgba_channel>(alpha) });
 		}
 	}
 
