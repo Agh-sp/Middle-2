@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "augs/log.h"
 #include "all_paths.h"
 #include <unordered_set>
@@ -755,16 +756,43 @@ void viewables_streaming::display_loading_progress() const {
 			ImGui::SetNextWindowFocus();
 		}
 
-		center_next_window(ImGuiCond_Always);
-		auto loading_window = scoped_window("بارگذاری در حال انجام است", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoFocusOnAppearing);
+		const auto display_size = ImGui::GetIO().DisplaySize;
+		ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
+		ImGui::SetNextWindowSize(display_size, ImGuiCond_Always);
 
-		text_color("بازی در حال بارگذاری فایل‌هاست؛ کمی صبر کن.\n", yellow);
-		ImGui::Separator();
+		auto loading_window = scoped_window(
+			"بارگذاری در حال انجام است###StartupLoading",
+			nullptr,
+			ImGuiWindowFlags_NoTitleBar
+			| ImGuiWindowFlags_NoResize
+			| ImGuiWindowFlags_NoMove
+			| ImGuiWindowFlags_NoSavedSettings
+			| ImGuiWindowFlags_NoFocusOnAppearing
+			| ImGuiWindowFlags_NoInputs
+			| ImGuiWindowFlags_NoNav
+			| ImGuiWindowFlags_NoBringToFrontOnFocus
+		);
 
-		text(loading_message);
+		if (loading_window) {
+			auto* const draw_list = ImGui::GetWindowDrawList();
+			const auto window_pos = ImGui::GetWindowPos();
+			draw_list->AddRectFilled(window_pos, ImVec2(window_pos.x + display_size.x, window_pos.y + display_size.y), IM_COL32(5, 17, 27, 255));
 
-		if (progress_percent >= 0.f) {
-			ImGui::ProgressBar(progress_percent, ImVec2(-1.0f,0.0f));
+			const auto title = augs::arabic_text::shape_utf8("در حال بارگذاری...");
+			const auto title_size = ImGui::CalcTextSize(title.c_str());
+			ImGui::SetCursorPos(ImVec2((display_size.x - title_size.x) * 0.5f, display_size.y * 0.43f));
+			ImGui::TextUnformatted(title.c_str());
+
+			const auto status = augs::arabic_text::shape_utf8(loading_message);
+			const auto status_size = ImGui::CalcTextSize(status.c_str());
+			ImGui::SetCursorPos(ImVec2((display_size.x - status_size.x) * 0.5f, display_size.y * 0.50f));
+			ImGui::TextUnformatted(status.c_str());
+
+			if (progress_percent >= 0.f) {
+				const auto bar_width = std::min(display_size.x * 0.42f, 520.0f);
+				ImGui::SetCursorPos(ImVec2((display_size.x - bar_width) * 0.5f, display_size.y * 0.56f));
+				ImGui::ProgressBar(progress_percent, ImVec2(bar_width, 0.0f));
+			}
 		}
 	}
 	else {

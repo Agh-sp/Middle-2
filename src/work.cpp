@@ -8407,15 +8407,15 @@ work_result work(
 
 			enqueue_visibility_jobs();
 
-			if (new_viewing_config.session.show_fps) {
+			if (new_viewing_config.session.show_fps && has_current_setup()) {
 				thread_pool.enqueue(show_fps_job);
 			}
 
-			if (new_viewing_config.session.show_performance) {
+			if (new_viewing_config.session.show_performance && has_current_setup()) {
 				thread_pool.enqueue(show_performance_details_job);
 			}
 
-			if (new_viewing_config.session.show_logs && !config.streamer_mode) {
+			if (new_viewing_config.session.show_logs && has_current_setup() && !config.streamer_mode) {
 				thread_pool.enqueue(show_recent_logs_job);
 			}
 
