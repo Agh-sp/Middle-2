@@ -1,10 +1,31 @@
 services:
-  hypersomnia-server:
+  masterserver:
     image: ghcr.io/teamhypersomnia/hypersomnia-server:latest
     pull_policy: daily
-    volumes:
-      - /opt/hypersomnia:/home/hypersomniac/.config/Hypersomnia/user
-    ports:
-      - '8412:8412/udp'
-      - '9000:9000/udp'
+    command: ["--masterserver", "--server-list-port", "8420"]
     restart: unless-stopped
+    volumes:
+      - ./vps/masterserver-user:/home/hypersomniac/.config/Hypersomnia/user
+      - ./deploy/masterserver.json:/home/hypersomniac/.config/Hypersomnia/user/conf.d/00-masterserver.json:ro
+      - ./vps/official_servers:/opt/middleeastdefense2/official_servers:ro
+    ports:
+      - "127.0.0.1:8420:8420/tcp"
+      - "127.0.0.1:8410:8410/tcp"
+      - "127.0.0.1:8000:8000/tcp"
+      - "8430-8433:8430-8433/udp"
+
+  dedicated-server:
+    image: ghcr.io/teamhypersomnia/hypersomnia-server:latest
+    pull_policy: daily
+    restart: unless-stopped
+    environment:
+      HYPERSOMNIA_SERVER_NAME: "Middle East Defense 2 Official"
+      HYPERSOMNIA_SERVER_LIST: "middleeastdefense.ir:8430"
+      HYPERSOMNIA_PORT: "27015"
+      HYPERSOMNIA_BROWSER_PLAYERS: "off"
+    volumes:
+      - ./vps/dedicated-user:/home/hypersomniac/.config/Hypersomnia/user
+      - ./deploy/server-network.json:/home/hypersomniac/.config/Hypersomnia/user/conf.d/00-server-network.json:ro
+    ports:
+      - "27015:27015/udp"
+      - "9000-9050:9000-9050/udp"

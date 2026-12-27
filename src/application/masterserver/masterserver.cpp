@@ -772,6 +772,10 @@ work_result perform_masterserver(const config_json_table& cfg) try {
 		for (auto& server : server_list) {
 			const auto address = server.first;
 
+			if (settings.only_official_servers && !server.second.meta.is_official_server()) {
+				continue;
+			}
+
 			if (!server.second.last_heartbeat.show_on_server_list) {
 				continue;
 			}
@@ -782,6 +786,10 @@ work_result perform_masterserver(const config_json_table& cfg) try {
 		}
 
 		for (auto& server : web_servers) {
+			if (settings.only_official_servers) {
+				continue;
+			}
+
 			if (!server.second.last_heartbeat.show_on_server_list) {
 				continue;
 			}
@@ -920,6 +928,10 @@ work_result perform_masterserver(const config_json_table& cfg) try {
 		};
 
 		for (const auto& server : server_list) {
+			if (settings.only_official_servers && !server.second.meta.is_official_server()) {
+				continue;
+			}
+
 			if (!server.second.last_heartbeat.show_on_server_list) {
 				continue;
 			}
@@ -933,6 +945,10 @@ work_result perform_masterserver(const config_json_table& cfg) try {
 		}
 
 		for (const auto& server : web_servers) {
+			if (settings.only_official_servers) {
+				continue;
+			}
+
 			if (!server.second.last_heartbeat.show_on_server_list) {
 				continue;
 			}
