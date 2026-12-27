@@ -3,11 +3,11 @@ name: Windows Build
 on:
   push:
     branches:
-      - master
+      - main
     tags-ignore: [ '*' ]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -138,3 +138,28 @@ jobs:
           Hypersomnia-for-Windows.exe
           Hypersomnia-for-Windows.zip
           hypersomnia/release_notes.txt
+
+    - name: Assemble hosted update package
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force publish | Out-Null
+        Copy-Item Hypersomnia-for-Windows.zip publish/game.zip
+        dotnet publish launcher/Launcher.csproj -c Release -r win-x64 -o publish/launcher
+        Copy-Item publish/launcher/Launcher.exe publish/Launcher.exe
+        $hash = (Get-FileHash publish/game.zip -Algorithm SHA256).Hash.ToLower()
+        $version = "${{ github.sha }}"
+        @{ version = $version; sha256 = $hash; gameZip = "game.zip" } | ConvertTo-Json | Set-Content publish/version.json -Encoding utf8
+
+    - name: Publish stable latest release assets
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: latest
+        name: latest
+        target_commitish: ${{ github.sha }}
+        prerelease: false
+        make_latest: false
+        overwrite_files: true
+        files: |
+          publish/game.zip
+          publish/Launcher.exe
+          publish/version.json
