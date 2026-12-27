@@ -38,7 +38,6 @@ struct masterserver_settings {
 	unsigned max_servers = 4096;
 	unsigned max_web_peers = 8192;
 	unsigned max_new_server_notifications_per_hour = 20;
-	// If enabled, publish only native servers whose heartbeat key is in official_servers_dir.
 	bool only_official_servers = true;
 	// END GEN INTROSPECTOR
 
