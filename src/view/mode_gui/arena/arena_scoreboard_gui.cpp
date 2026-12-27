@@ -374,7 +374,7 @@ void arena_scoreboard_gui::draw_gui(
 			if (typed_mode.is_match_summary()) {
 				const auto winner = typed_mode.get_victorious_player_nickname();
 
-				const auto label = winner + " WON THE MATCH!";
+				const auto label = typesafe_sprintf(augs::localization::tr("scoreboard.winner_ffa", "%x برندهٔ مسابقه شد!"), winner);
 				const auto text_pos = vec2(sz.x / 2, 0.0f);
 
 				text_stroked(label, yellow, text_pos, { augs::ralign::CX, augs::ralign::CY });
@@ -594,14 +594,9 @@ void arena_scoreboard_gui::draw_gui(
 				if (typed_mode.is_match_summary()) {
 					const auto match_result = typed_mode.calc_match_result(mode_input);
 					const bool tied = match_result.is_tie();
-					auto label = std::string(tied ? augs::localization::tr("scoreboard.tied", "TIED") : augs::localization::tr("scoreboard.won", "WON"));
-
-					if (is_halftime) {
-						label += " THE FIRST HALF";
-					}
-					else {
-						label += " THE MATCH";
-					}
+					const auto label = is_halftime
+						? (tied ? augs::localization::tr("scoreboard.halftime_tied", "نیمهٔ اول مساوی شد") : augs::localization::tr("scoreboard.halftime_won", "نیمهٔ اول را بردید"))
+						: (tied ? augs::localization::tr("scoreboard.match_tied", "مسابقه مساوی شد") : augs::localization::tr("scoreboard.match_won", "مسابقه را بردید"));
 
 					auto text_pos = faction_bg_orig.get_center();
 
@@ -1143,7 +1138,7 @@ void arena_scoreboard_gui::draw_gui(
 
 			aabb(faction_bg_orig, bg_dark);
 
-			print_col_text(columns[3], typesafe_sprintf("Spectators (%x)", num_spectators), column_label_color);
+			print_col_text(columns[3], typesafe_sprintf(augs::localization::tr("scoreboard.spectators", "تماشاگران (%x)"), num_spectators), column_label_color);
 
 			pen.y += cell_h;
 

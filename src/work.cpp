@@ -38,6 +38,7 @@
 #include <functional>
 
 #include "augs/templates/enum_introspect.h"
+#include "augs/string/arabic_text.h"
 #include "augs/templates/thread_templates.h"
 
 #include "fp_consistency_tests.h"
@@ -837,9 +838,9 @@ work_result work(
 			result->server.autoupdate_delay = *params.autoupdate_delay;
 		}
 
-		// Carry existing installs onto the new localized product name.
-		if (result->window.name == "Hypersomnia") {
-			result->window.name = "Middle 2";
+		// Carry existing installs onto the new product name as well as fresh installs.
+		if (result->window.name == "Hypersomnia" || result->window.name == "Middle 2") {
+			result->window.name = "Middle East Defense 2";
 		}
 
 #if !PLATFORM_WEB
@@ -2489,11 +2490,11 @@ work_result work(
 		return main_menu != nullptr;
 	};
 
-	WEBSTATIC settings_gui_state settings_gui = std::string("Settings");
+	WEBSTATIC settings_gui_state settings_gui = std::string("تنظیمات");
 	settings_gui.display_size_for_clipping = window.get_display().get_size();
 
 	WEBSTATIC start_client_gui_state start_client_gui = std::string("Connect to server");
-	WEBSTATIC start_server_gui_state start_server_gui = std::string("Host a server");
+	WEBSTATIC start_server_gui_state start_server_gui = std::string(augs::arabic_text::shape_utf8("ساخت اتاق"));
 
 	start_client_gui.is_steam_client = is_steam_client;
 	settings_gui.is_steam_client = is_steam_client;
@@ -2501,7 +2502,7 @@ work_result work(
 
 #if BUILD_NETWORKING
 	WEBSTATIC bool was_browser_open_in_main_menu = false;
-	WEBSTATIC browse_servers_gui_state browse_servers_gui = std::string("Browse servers");
+	WEBSTATIC browse_servers_gui_state browse_servers_gui = std::string("اتاق‌های فعال");
 	WEBSTATIC invite_to_join_gui_state invite_to_join_gui = std::string("Invite to join");
 
 	WEBSTATIC auto find_chosen_server_info = [&]() {
@@ -2517,8 +2518,8 @@ work_result work(
 
 	WEBSTATIC auto changelog = ::load_changelog(CHANGELOG_PATH);
 	WEBSTATIC changelog_view_state changelog_view;
-	WEBSTATIC changelog_window_state changelog_window = std::string("What's new in Middle 2?###news");
-	WEBSTATIC dev_journal_window_state dev_journal_window = std::string("What's new in Middle 2?###news");
+	WEBSTATIC changelog_window_state changelog_window = std::string("What's new in Middle East Defense 2?###news");
+	WEBSTATIC dev_journal_window_state dev_journal_window = std::string("What's new in Middle East Defense 2?###news");
 
 	WEBSTATIC auto is_news_window_open = [&]() {
 		return changelog_window.is_open() || dev_journal_window.is_open();
@@ -4594,6 +4595,11 @@ work_result work(
 		if (perform_result) {
 			start_client_setup();
 		}
+
+		if (std::exchange(browse_servers_gui.request_create_room, false)) {
+			browse_servers_gui.close();
+			start_server_gui.open();
+		}
 	};
 
 	WEBSTATIC auto perform_start_client_gui = [&]() {
@@ -4630,8 +4636,8 @@ work_result work(
 	};
 
 	/*
-		Quick play joins the best server right away: the server list is downloaded again, the servers get a moment
-		to answer the pings, and then find_quick_play_server picks one - never one behind NAT if there is another.
+		Quick play refreshes the server list, lets rooms answer pings, then randomly joins a responding compatible
+		room with spare capacity (excluding ranked, password-protected and invite-only rooms).
 	*/
 
 	WEBSTATIC bool quick_play_pending = false;
@@ -4802,7 +4808,7 @@ work_result work(
 			}
 		}
 
-		leaderboards_gui.show = !browse_servers_gui.show && !is_news_window_open();
+		leaderboards_gui.show = false;
 
 		const auto now = augs::steady_secs();
 		const auto in = get_identity_input();
@@ -5983,8 +5989,7 @@ work_result work(
 
 		switch (t) {
 			case T::SURVIVAL_MODE:
-				LOG("Survival Mode selected");
-				launch_setup(activity_type::SURVIVAL_MODE);
+				// Temporarily unavailable while Survival Mode is being completed.
 				break;
 			case T::DISCORD:
 				augs::open_url("https://discord.com/invite/YC49E4G");
@@ -6029,18 +6034,14 @@ work_result work(
 
 #if !WEB_LOWEND
 			case T::CONNECT_TO_SERVER:
-				if (common_input_state[augs::event::keys::key::LSHIFT]) {
-#if !IS_PRODUCTION_BUILD
-					client_start_requested = true;
-#endif
-				}
-				else {
-					start_client_gui.open();
-#if !PLATFORM_WEB
-					start_client_gui.current_tab = start_client_tab_type::CUSTOM_ADDRESS;
-#endif
-				}
+#if BUILD_NETWORKING
+				menus_state.server_browser_tab = browser_tab::ALL;
+				browse_servers_gui.open();
 
+				if (!browse_servers_gui.refresh_in_progress()) {
+					browse_servers_gui.refresh_server_list(get_browse_servers_input());
+				}
+#endif
 				break;
 #endif
 				
@@ -6837,7 +6838,11 @@ work_result work(
 #if !PLATFORM_WEB
 				else if (config.launch_at_startup == launch_type::LAST_ACTIVITY) {
 					const auto last_activity = config.get_last_activity();
-					launch_setup(last_activity == activity_type::TUTORIAL
+					/*
+						A failed Survival startup should not trap the player in a crash loop.
+						Let the player reach the main menu and choose another activity.
+					*/
+					launch_setup(last_activity == activity_type::TUTORIAL || last_activity == activity_type::SURVIVAL_MODE
 						? activity_type::MAIN_MENU
 						: last_activity);
 				}

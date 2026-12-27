@@ -1,4 +1,5 @@
 #include <cstddef>
+#include "augs/string/localization.h"
 #include "application/setups/client/arena_downloading_session.h"
 #include "application/setups/client/https_file_downloader.h"
 
@@ -402,7 +403,7 @@ void map_catalogue_gui_state::perform_list(const map_catalogue_input in) {
 
 #if !WEB_LOWEND
 		if (!in.streamer_mode) {
-			text_disabled("- by " + entry.author);
+			text_disabled(typesafe_sprintf(augs::localization::tr("catalogue.by_author", "از طرف %x"), entry.author));
 		}
 #endif
 
@@ -437,10 +438,10 @@ void map_catalogue_gui_state::perform_list(const map_catalogue_input in) {
 				const auto map_state = entry.get_state();
 
 				if (map_state == S::ON_DISK) {
-					text_color("Up to date.", green);
+					text_color(augs::localization::tr("catalogue.up_to_date", "به‌روز است."), green);
 				}
 				else if (map_state == S::UPDATE_AVAILABLE) {
-					text_color("Update available!", yellow);
+					text_color(augs::localization::tr("catalogue.update_available", "به‌روزرسانی موجود است!"), yellow);
 				}
 			}
 
@@ -626,7 +627,7 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 	}
 
 	if (headless.list_refresh_in_progress()) {
-		text_color("Downloading catalogue...", yellow);
+		text_color(augs::localization::tr("catalogue.downloading_catalogue", "دریافت فهرست نقشه‌ها..."), yellow);
 	}
 	else {
 		const auto last_error = headless.get_list_catalogue_error();
@@ -672,7 +673,7 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 			}
 
 			ImGui::SameLine();
-			filter_with_hint(filter, "##HierarchyFilter", "Filter maps...");
+			filter_with_hint(filter, "##HierarchyFilter", augs::localization::tr("catalogue.filter_maps", "جست‌وجوی نقشه‌ها..."));
 
 			const auto avail = ImGui::GetContentRegionAvail();
 			const auto proj_list_width = avail.x * 0.6f;
@@ -734,11 +735,11 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 						const auto map_state = entry.get_state();
 
 						if (map_state == S::ON_DISK) {
-							text_color("This map is on your disk.", green);
+							text_color(augs::localization::tr("catalogue.map_on_disk", "این نقشه روی دستگاه شماست."), green);
 							ImGui::Separator();
 						}
 						else if (map_state == S::UPDATE_AVAILABLE) {
-							text_color("This map can be updated.", yellow);
+							text_color(augs::localization::tr("catalogue.map_can_update", "این نقشه قابل به‌روزرسانی است."), yellow);
 							ImGui::Separator();
 						}
 
@@ -754,7 +755,7 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 					}
 				}
 				else {
-					text_disabled("(No project selected)");
+					text_disabled(augs::localization::tr("catalogue.no_project_selected", "(پروژه‌ای انتخاب نشده است)"));
 				}
 			}
 
@@ -804,8 +805,8 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 				}
 
 				const auto num_maps = downloading->get_input().size();
-				const auto num_label = num_maps == 1 ? downloading->get_input()[0].name : typesafe_sprintf("%x maps", num_maps);
-				const auto progress_label = typesafe_sprintf("Downloading %x... %f2%", num_label, total_progress * 100);
+				const auto num_label = num_maps == 1 ? downloading->get_input()[0].name : typesafe_sprintf(augs::localization::tr("catalogue.map_count", "%x نقشه"), num_maps);
+				const auto progress_label = typesafe_sprintf(augs::localization::tr("catalogue.downloading_progress", "دریافت %x... %f2%"), num_label, total_progress * 100);
 
 				auto after_cb = [&]() {
 					if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
@@ -847,7 +848,7 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 				if (selected_arenas.empty()) {
 					auto cols = maybe_disabled_cols({}, true);
 
-					do_big_button("No map selected.", icon, rgba(100, 100, 100, 255), {
+					do_big_button(augs::localization::tr("catalogue.no_map_selected", "No map selected."), icon, rgba(100, 100, 100, 255), {
 						rgba(25, 25, 25, 255),
 						rgba(50, 50, 50, 255),
 						rgba(50, 50, 50, 255)
@@ -856,17 +857,17 @@ bool map_catalogue_gui_state::perform(const map_catalogue_input in) {
 				else if (downloadable_arenas.empty()) {
 					auto cols = maybe_disabled_cols({}, true);
 
-					do_big_button("All selected arenas are up to date.", icon, rgba(100, 100, 100, 255), {
+					do_big_button(augs::localization::tr("catalogue.all_arenas_up_to_date", "All selected arenas are up to date."), icon, rgba(100, 100, 100, 255), {
 						rgba(25, 25, 25, 255),
 						rgba(50, 50, 50, 255),
 						rgba(50, 50, 50, 255)
 					}, [](){});
 				}
 				else {
-					auto dl_label = typesafe_sprintf("Download %x maps", downloadable_arenas.size());
+					auto dl_label = typesafe_sprintf(augs::localization::tr("catalogue.download_maps", "دریافت %x نقشه"), downloadable_arenas.size());
 
 					if (downloadable_arenas.size() == 1) {
-						dl_label = "Download " + (*downloadable_arenas.begin()).name;
+						dl_label = typesafe_sprintf(augs::localization::tr("catalogue.download_map", "دریافت نقشهٔ %x"), (*downloadable_arenas.begin()).name);
 					}
 
 					auto after_cb = [&]() {

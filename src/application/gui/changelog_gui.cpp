@@ -7,6 +7,7 @@
 #include "augs/window_framework/shell.h"
 #include "augs/misc/date_time.h"
 #include "augs/string/typesafe_sprintf.h"
+#include "augs/string/localization.h"
 #include "hypersomnia_version.h"
 #include "application/gui/changelog_gui.h"
 #include "application/gui/leaderboards_gui.h"
@@ -623,7 +624,7 @@ static bool perform_steam_review_button(const necessary_images_in_atlas_map* con
 
 	const auto& style = ImGui::GetStyle();
 
-	const auto label = "Steam reviews help us grow.";
+	const auto label = augs::localization::tr("changelog.steam_review", "نقد شما در استیم به رشد بازی کمک می‌کند.");
 
 	const auto icon_side = std::round(h * 0.4f);
 	const auto icon_gap = std::round(icon_side * 0.4f);
@@ -640,7 +641,7 @@ static bool perform_steam_review_button(const necessary_images_in_atlas_map* con
 		augs::open_url("https://store.steampowered.com/recommended/recommendgame/2660970");
 	}
 
-	tooltip_on_hover("Want more people to play with?\nA review on Steam helps new players find the game.");
+	tooltip_on_hover(augs::localization::tr("changelog.review_tooltip", "دوست دارید هم‌بازی‌های بیشتری پیدا کنید؟\nثبت نقد در استیم به بازیکنان تازه کمک می‌کند بازی را پیدا کنند."));
 
 	const auto contents_lt = pos + vec2(std::round((w - contents_w) / 2), 0.0f);
 
@@ -684,7 +685,7 @@ static bool perform_changelog_view(
 
 	if (entries.empty()) {
 		auto child = scoped_child("changelog contents", ImVec2(0, content_h), false);
-		text_disabled("No changelog available.");
+		text_disabled(augs::localization::tr("changelog.empty", "گزارشی از تغییرات موجود نیست."));
 	}
 	else {
 		if (state.selected >= entries.size()) {

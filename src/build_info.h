@@ -75,9 +75,9 @@ void dump_detailed_sizeof_information(const augs::path_type& where);
 
 inline auto get_help_section() {
 return
-	std::string("Middle 2\nA community-centered shooter released as free software.\n")
+	std::string("Middle East Defense 2\nA community-centered shooter released as free software.\n")
 	+ R"(
-usage: Middle 2 [options|debugger_file_path]
+usage: middleeastdefense2 [options|debugger_file_path]
 
 Options:
     -h, --help                  Show this help and quit.

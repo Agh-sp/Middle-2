@@ -631,14 +631,16 @@ void arena_gui_state::draw_mode_gui(
 			const bool is_weapon_your_own = tool_owner == viewed_player_id;
 			const bool is_weapon_killers = tool_owner == killer_player_id;
 
-			const auto killed_you_str = is_suicide ? augs::localization::tr("death.killed_self", "killed yourself") : augs::localization::tr("death.killed_you_with", "killed you with");
+			const auto killed_you_str = is_suicide
+				? std::string(augs::localization::tr("death.killed_self", "خودکشی کردید"))
+				: std::string(augs::localization::tr("death.killed_you", "شما را کشت"));
 			const auto owner_str = [&]() -> std::string {
 				if (is_weapon_your_own) {
-					return augs::localization::tr("death.your_own", "your own");
+					return augs::localization::tr("death.your_own_weapon", "سلاح خودتان");
 				}
 
 				if (is_weapon_killers) {
-					return augs::localization::tr("death.their", "their");
+					return augs::localization::tr("death.killers_weapon", "سلاح خودش");
 				}
 
 				if (tool_owner.is_set()) {
@@ -646,14 +648,14 @@ void arena_gui_state::draw_mode_gui(
 						auto nickname = owner_data->get_nickname();
 
 						if (streamer_mode || augs::has_profanity(nickname, true)) {
-							nickname = "Player";
+							nickname = augs::localization::tr("chat.player", "Player");
 						}
 
-						return nickname + "'s";
+						return typesafe_sprintf(augs::localization::tr("death.named_weapon", "سلاح %x"), nickname);
 					}
 				}
 
-				return is_suicide ? augs::localization::tr("death.your_own", "your own") : augs::localization::tr("death.their", "their");
+				return augs::localization::tr("death.your_own_weapon", "سلاح خودتان");
 			}();
 
 			const auto killed_color = rgba(255, 50, 50, 255);
@@ -661,13 +663,17 @@ void arena_gui_state::draw_mode_gui(
 			auto total_subtext = colored(std::string("  ") + killed_you_str, killed_color);
 
 			if (!tool_name.empty()) {
-				total_subtext += colored(" with ", killed_color);
-
-				if (owner_str.size() > 0) {
-					total_subtext += colored(owner_str + " ", killed_color);
+				if (is_suicide) {
+					total_subtext += colored(" با ", killed_color);
 				}
-
+				else {
+					total_subtext = colored("  با ", killed_color);
+				}
+				total_subtext += colored(owner_str + " ", killed_color);
 				total_subtext += colored(tool_name, cyan);
+				if (!is_suicide) {
+					total_subtext += colored(" شما را کشت", killed_color);
+				}
 			}
 
 			total_subtext += colored("\n", white);
@@ -678,14 +684,14 @@ void arena_gui_state::draw_mode_gui(
 
 				auto total_stats_text = colored(preffix, text_col);
 
-				total_stats_text += colored(typesafe_sprintf("%x dmg ", static_cast<int>(o.applied_damage)), stat_col);
-				total_stats_text += colored(augs::localization::tr("death.in", "in "), text_col);
-				total_stats_text += colored(typesafe_sprintf(o.hits == 1 ? "%x hit" : "%x hits", o.hits), stat_col);
-				total_stats_text += colored(", ", text_col);
-				total_stats_text += colored(typesafe_sprintf("%x HP", static_cast<int>(o.hp_loss)), stat_col);
-				total_stats_text += colored(" loss, ", text_col);
-				total_stats_text += colored(typesafe_sprintf("%x PE", static_cast<int>(o.pe_loss)), stat_col);
-				total_stats_text += colored(" loss.", text_col);
+				total_stats_text += colored(typesafe_sprintf(augs::localization::tr("death.damage_amount", "%x آسیب "), static_cast<int>(o.applied_damage)), stat_col);
+				total_stats_text += colored(augs::localization::tr("death.in", "در "), text_col);
+				total_stats_text += colored(typesafe_sprintf(augs::localization::tr("death.hit_count", "%x ضربه"), o.hits), stat_col);
+				total_stats_text += colored("، ", text_col);
+				total_stats_text += colored(typesafe_sprintf(augs::localization::tr("death.hp_loss", "%x واحد سلامتی"), static_cast<int>(o.hp_loss)), stat_col);
+				total_stats_text += colored(augs::localization::tr("death.loss_connector", " از دست رفت، "), text_col);
+				total_stats_text += colored(typesafe_sprintf(augs::localization::tr("death.energy_loss", "%x انرژی روانی"), static_cast<int>(o.pe_loss)), stat_col);
+				total_stats_text += colored(augs::localization::tr("death.loss_ending", " از دست رفت."), text_col);
 
 				return total_stats_text;
 			};
@@ -693,7 +699,7 @@ void arena_gui_state::draw_mode_gui(
 			if (const auto killer_character_id = typed_mode.lookup(killer_player_id); killer_character_id.is_set()) {
 				for (const auto& o : viewed_sentience->damage_owners) {
 					if (o.who == killer_character_id) {
-						total_subtext += get_stat_text("\nTaken: ", o);
+						total_subtext += get_stat_text("\nدریافت‌شده: ", o);
 					}
 				}
 
@@ -701,14 +707,14 @@ void arena_gui_state::draw_mode_gui(
 					if (const auto killer_sentience = killer_character.template find<components::sentience>()) {
 						for (const auto& o : killer_sentience->damage_owners) {
 							if (o.who == viewed_player_handle) {
-								total_subtext += get_stat_text("\nGiven: ", o);
+								total_subtext += get_stat_text("\nواردشده: ", o);
 							}
 						}
 					}
 				}
 			}
 
-			const auto& killer_nickname_text = larger_colored((is_suicide ? std::string(augs::localization::tr("death.you", "YOU")) : killer_name) + "\n", white);
+			const auto& killer_nickname_text = larger_colored((is_suicide ? std::string(augs::localization::tr("death.you", "شما")) : killer_name) + "\n", white);
 			const auto killer_nickname_text_size = get_text_bbox(killer_nickname_text);
 
 			const auto total_text = killer_nickname_text + total_subtext;
@@ -1548,13 +1554,13 @@ void arena_gui_state::draw_mode_gui(
 				const auto players_str = 
 					(s.size() == 1
 					? typesafe_sprintf("%x", (*s.begin()).second.get_nickname())
-					: typesafe_sprintf("%x players", s.size()))
+					: typesafe_sprintf(augs::localization::tr("match.players", "%x بازیکن"), s.size()))
 				;
 
 				const auto full = 
 					prnt(white, augs::localization::tr("match.waiting_for", "Waiting %x for "), best_time_limit)
 					+ prnt(cyan, players_str)
-					+ prnt(white, " to reconnect")
+					+ prnt(white, " برای اتصال دوباره")
 					+ prnt(white, loading_dots)
 					+ larger_colored(nondots, rgba(0,0,0,0))
 				;
@@ -1732,10 +1738,10 @@ void arena_gui_state::draw_mode_gui(
 					const auto right_col = rgba::get_bright_wave(secs / 4.0);
 
 					if (c > 0.f) {
-						draw_warmup_indicator(larger_colored(typesafe_sprintf("%x STARTING IN", ranked_name), right_col), larger_colored(format_mins_secs(match_begins_in_seconds)+"\n", yellow));
+						draw_warmup_indicator(larger_colored(typesafe_sprintf(augs::localization::tr("ranked.starting_in", "مسابقهٔ %x تا شروع"), ranked_name), right_col), larger_colored(format_mins_secs(match_begins_in_seconds)+"\n", yellow));
 					}
 					else {
-						draw_warmup_indicator(larger_colored(typesafe_sprintf("%x HAS BEGUN!", ranked_name), right_col));
+						draw_warmup_indicator(larger_colored(typesafe_sprintf(augs::localization::tr("ranked.has_begun", "مسابقهٔ %x آغاز شد!"), ranked_name), right_col));
 					}
 				}
 				else {

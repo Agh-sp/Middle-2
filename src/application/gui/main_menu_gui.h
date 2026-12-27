@@ -25,7 +25,22 @@ struct main_menu_gui {
 		for (auto& m : root.buttons) {
 			m.hover_highlight_maximum_distance = 10.f;
 			m.hover_highlight_duration_ms = 300.f;
+			m.hide = true;
 		}
+
+		root.buttons[main_menu_button_type::SURVIVAL_MODE].hide = false;
+		root.buttons[main_menu_button_type::SURVIVAL_MODE].special_image = assets::necessary_image_id::MAIN_MENU_SURVIVAL;
+
+#if !WEB_LOWEND
+		root.buttons[main_menu_button_type::CONNECT_TO_SERVER].hide = false;
+		root.buttons[main_menu_button_type::CONNECT_TO_SERVER].special_image = assets::necessary_image_id::MAIN_MENU_CONNECT;
+#else
+		root.buttons[main_menu_button_type::BROWSE_SERVERS].hide = false;
+		root.buttons[main_menu_button_type::BROWSE_SERVERS].special_image = assets::necessary_image_id::MAIN_MENU_CONNECT;
+#endif
+
+		root.buttons[main_menu_button_type::QUICK_PLAY].hide = false;
+		root.buttons[main_menu_button_type::QUICK_PLAY].special_image = assets::necessary_image_id::MAIN_MENU_QUICK_PLAY;
 	}
 
 	auto create_context(
@@ -144,6 +159,13 @@ struct main_menu_gui {
 		root.set_menu_buttons_colors(menu_buttons_colors);
 		root.buttons[std::size_t(main_menu_button_type::DOWNLOAD_MAPS)].colorize = rgba(download_maps_color).mult_brightness(1.2f);
 		root.buttons[std::size_t(main_menu_button_type::QUICK_PLAY)].colorize = rgba(quick_play_color).mult_brightness(1.4f);
+		root.buttons[main_menu_button_type::SURVIVAL_MODE].colorize = rgba{ 135, 135, 135, 255 };
+		root.buttons[main_menu_button_type::QUICK_PLAY].colorize = white;
+#if !WEB_LOWEND
+		root.buttons[main_menu_button_type::CONNECT_TO_SERVER].colorize = white;
+#else
+		root.buttons[main_menu_button_type::BROWSE_SERVERS].colorize = white;
+#endif
 
 		root.set_menu_buttons_sizes(context.get_necessary_images(), gui_font, { 1000, 1000 });
 
@@ -158,10 +180,10 @@ struct main_menu_gui {
 			case main_menu_button_type::GITHUB: caption = "گیت‌هاب"; break;
 			case main_menu_button_type::QUICK_PLAY: caption = "بازی سریع"; break;
 			case main_menu_button_type::DOWNLOAD_MAPS: caption = "دریافت نقشه‌ها"; break;
-			case main_menu_button_type::BROWSE_SERVERS: caption = "مرور سرورها"; break;
+			case main_menu_button_type::BROWSE_SERVERS: caption = "مرور اتاق‌ها"; break;
 			case main_menu_button_type::HOST_SERVER: caption = "میزبانی سرور"; break;
 #if !WEB_LOWEND
-			case main_menu_button_type::CONNECT_TO_SERVER: caption = "اتصال به سرور"; break;
+			case main_menu_button_type::CONNECT_TO_SERVER: caption = "اتاق‌های فعال"; break;
 #endif
 			case main_menu_button_type::SHOOTING_RANGE: caption = "میدان تیراندازی"; break;
 			case main_menu_button_type::TUTORIAL: caption = "آموزش"; break;
@@ -216,8 +238,6 @@ struct main_menu_gui {
 			output.color_overlay(screen_size, rgba{ 0, 0, 0, 30 });
 		}
 
-		/* Tint the buttons-background border with the menu amber shade (alpha is overridden inside). */
-		root.draw_background_behind_buttons(context, { 14, 10 }, { 0, 0, 0, 180 }, menu_buttons_colors);
 		world.draw(context);
 
 		auto determined_cursor = assets::necessary_image_id::GUI_CURSOR;

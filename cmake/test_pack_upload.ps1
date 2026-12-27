@@ -5,7 +5,7 @@ param(
 
 ls
 
-$target_exe = ".\Hypersomnia.exe"
+$target_exe = ".\middleeastdefense2.exe"
 
 $base_path = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Hypersomnia\logs"
 

@@ -136,7 +136,7 @@ void arena_spectator_gui::draw_gui(
 	const auto instructions_text = 
 		fmt("<<< ", white)
 		+ fmt(key_to_string_shortened(bound_left), white)
-		+ fmt("   (change player)   ", gray4)
+		+ fmt(augs::localization::tr("spectator.change_player", "   (تغییر بازیکن)   "), gray4)
 		+ fmt(key_to_string_shortened(bound_right), white)
 		+ fmt(" >>>", white)
 	;

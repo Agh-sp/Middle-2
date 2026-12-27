@@ -1,3 +1,4 @@
+#include <cmath>
 #include "augs/log.h"
 #include "augs/drawing/drawing.hpp"
 #include "augs/misc/action_list/standard_actions.h"
@@ -5,6 +6,7 @@
 #include "augs/filesystem/file.h"
 #include "augs/string/string_templates.h"
 #include "augs/string/localization.h"
+#include "augs/misc/date_time.h"
 
 #include "augs/audio/sound_data.h"
 #include "augs/audio/sound_buffer.h"
@@ -232,11 +234,28 @@ void main_menu_setup::draw_overlays(
 	const auto game_logo_size = game_logo.get_original_size();
 
 	ltrb game_logo_rect;
-	game_logo_rect.set_position({ 70.0f, 50.f });
+	game_logo_rect.set_position({ (screen_size.x - game_logo_size.x) * 0.5f, 50.f });
 	game_logo_rect.set_size(game_logo_size);
 
 	output.aabb(game_logo, game_logo_rect, white);
 #endif
+
+	// Cool the whole menu presentation so the bunker reads as a winter scene, not just a snowfall overlay.
+	output.color_overlay(screen_size, rgba{ 166, 195, 230, 34 });
+
+	if (screen_size.x > 0 && screen_size.y > 0) {
+		const auto snow_texture = necessarys.at(assets::necessary_image_id::BLANK);
+		const auto elapsed = static_cast<float>(augs::steady_secs());
+
+		for (int i = 0; i < 210; ++i) {
+			const auto x = std::fmod(i * 197.f + elapsed * (7.f + (i % 9) * 1.7f), static_cast<float>(screen_size.x));
+			const auto y = std::fmod(i * 101.f + elapsed * (18.f + (i % 11) * 3.2f), static_cast<float>(screen_size.y));
+			const auto side = (i % 17 == 0) ? 4.2f : ((i % 5 == 0) ? 2.6f : 1.8f);
+			const auto alpha = 75 + (i * 37) % 145;
+			const ltrb flake_rect{ x, y, x + side, y + side };
+			output.aabb(snow_texture, flake_rect, rgba{ 232, 243, 255, static_cast<rgba_channel>(alpha) });
+		}
+	}
 
 	(void)necessarys;
 
@@ -272,7 +291,7 @@ void main_menu_setup::draw_overlays(
 			case R::CANCELLED:
 				return colored("به‌روزرسانی خودکار لغو شد!", orange);
 			case R::FIRST_LAUNCH_AFTER_UPGRADE:
-				return colored(augs::localization::tr("update.first_launch_after_upgrade", "Success! Middle 2 was upgraded to the latest version."), green);
+				return colored(augs::localization::tr("update.first_launch_after_upgrade", "Success! Middle East Defense 2 was upgraded to the latest version."), green);
 			case R::COULDNT_DOWNLOAD_VERSION_FILE:
 				return colored("فایل نسخه در سرور به‌روزرسانی پیدا نشد!", red);
 			case R::COULDNT_DOWNLOAD_BINARY:
@@ -286,7 +305,7 @@ void main_menu_setup::draw_overlays(
 			case R::DOWNLOADED_BINARY_WAS_OLDER:
 				return colored("سرور به‌روزرسانی نسخه‌ای قدیمی‌تر از بازی فرستاده است.", red);
 			case R::UP_TO_DATE:
-				return colored(augs::localization::tr("update.up_to_date", "Middle 2 is up to date."), green);
+				return colored(augs::localization::tr("update.up_to_date", "Middle East Defense 2 is up to date."), green);
 			case R::FAILED:
 				return colored("اتصال به سرور به‌روزرسانی ناموفق بود.", red);
 			case R::UPDATE_AVAILABLE:
