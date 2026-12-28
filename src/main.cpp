@@ -1,6 +1,7 @@
 #include <iostream>
 #include <clocale>
 #include <mutex>
+#include <string_view>
 
 #include "augs/log.h"
 #include "augs/log_path_getters.h"
@@ -166,6 +167,23 @@ int main(const int argc, const char* const * const argv) {
 #endif
 
 	auto params = cmd_line_params(argc, argv);
+
+#if PLATFORM_WINDOWS
+	if (params.type == app_type::GAME_CLIENT && !params.unit_tests_only && !params.help_only && !params.version_only && !params.version_line_only) {
+		bool launcher_handshake = false;
+		for (int i = 1; i + 3 < argc; ++i) {
+			if (std::string_view(argv[i]) == "--md2-launcher" && argv[i + 1][0] != '\0'
+				&& std::string_view(argv[i + 2]).size() >= 10 && std::string_view(argv[i + 3]).size() == 64) {
+				launcher_handshake = true;
+				break;
+			}
+		}
+		if (!launcher_handshake) {
+			MessageBoxW(nullptr, L"لطفاً بازی را از لانچر دفاع خاورمیانه ۲ اجرا کنید.", L"Middle East Defense 2", MB_OK | MB_ICONWARNING);
+			return EXIT_FAILURE;
+		}
+	}
+#endif
 
 	const bool logs_open = ::logs_open_for_player(params);
 

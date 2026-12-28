@@ -14,6 +14,9 @@
     <Nullable>enable</Nullable>
     <AssemblyName>Launcher</AssemblyName>
     <RootNamespace>MiddleEastDefense2.Launcher</RootNamespace>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>Middle East Defense 2 Launcher</Product>
     <ApplicationIcon>logo.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

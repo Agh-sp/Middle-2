@@ -2,12 +2,14 @@
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -33,6 +35,18 @@ internal sealed class ReleaseInfo
     public string version { get; set; } = "";
     public string sha256 { get; set; } = "";
     public string gameZip { get; set; } = "game.zip";
+    public string? gameExeSha256 { get; set; }
+    public string? launcherVersion { get; set; }
+    public string? launcherUrl { get; set; }
+    public string? launcherSha256 { get; set; }
+    public string? notes { get; set; }
+    public List<ReleaseFile> files { get; set; } = new();
+}
+
+internal sealed class ReleaseFile
+{
+    public string path { get; set; } = "";
+    public string sha256 { get; set; } = "";
 }
 
 internal sealed class LauncherSettings
@@ -43,10 +57,12 @@ internal sealed class LauncherSettings
 internal sealed class LauncherWindow : Form
 {
     private const string DownloadsUrl = "https://middleeastdefense.ir/middleeastdefense2/downloads/";
+    private const string FileBaseUrl = DownloadsUrl + "files/";
+    private const string LoginApiUrl = "https://middleeastdefense.ir/api/med2/login";
     private const string AccountPageUrl = "https://middleeastdefense.ir/middleeastdefense2";
     private static readonly Color WindowColor = ColorTranslator.FromHtml("#0F131A");
     private static readonly Color CardColor = ColorTranslator.FromHtml("#161C26");
-    private static readonly Color AccentColor = ColorTranslator.FromHtml("#00B4D8");
+    private static readonly Color AccentColor = ColorTranslator.FromHtml("#D4AF37");
     private static readonly Color TextColor = ColorTranslator.FromHtml("#F4F7FB");
     private static readonly Color MutedColor = ColorTranslator.FromHtml("#9AA7B8");
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
@@ -60,9 +76,20 @@ internal sealed class LauncherWindow : Form
     private readonly Label stateLabel = new();
     private readonly Label detailLabel = new();
     private readonly Label progressText = new();
+    private readonly Label patchNotesLabel = new();
+    private readonly Label serverStatusLabel = new();
+    private readonly Label gameVersionLabel = new();
     private readonly SmoothProgressBar progressBar = new();
-    private readonly ModernButton actionButton = new("دانلود بازی", AccentColor, ColorTranslator.FromHtml("#0794B2"));
+    private readonly ModernButton actionButton = new("ورود به نبرد", AccentColor, ColorTranslator.FromHtml("#0794B2"));
     private readonly ModernButton updateButton = new("به‌روزرسانی", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
+    private readonly ModernButton settingsButton = new("⚙", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
+    private HeroPanel? heroPanel;
+    private TableLayoutPanel? rootLayout;
+    private Panel? progressFooter;
+    private bool startupVerified;
+    private string authenticatedUsername = "";
+    private readonly TextBox usernameInput = new();
+    private readonly TextBox passwordInput = new();
     private readonly ModernButton pauseButton = new("توقف", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private readonly ModernButton resumeButton = new("ادامه", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private readonly ModernButton cancelButton = new("لغو", ColorTranslator.FromHtml("#48232B"), ColorTranslator.FromHtml("#61303A"));
@@ -88,8 +115,8 @@ internal sealed class LauncherWindow : Form
     public LauncherWindow()
     {
         Text = "Middle East Defense 2";
-        ClientSize = new Size(800, 520);
-        MinimumSize = MaximumSize = new Size(800, 520);
+        ClientSize = new Size(960, 540);
+        MinimumSize = MaximumSize = new Size(960, 540);
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = WindowColor;
@@ -104,78 +131,210 @@ internal sealed class LauncherWindow : Form
         LoadSettings();
         BuildLayout();
         UpdateActionState();
+        actionButton.Enabled = false;
+        updateButton.Enabled = false;
+        Shown += async (_, _) => await InitializeOnlineStateAsync();
         RefreshRoundedRegion();
     }
 
     private void BuildLayout()
     {
-        var root = new TableLayoutPanel
+        rootLayout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 3,
             BackColor = WindowColor,
-            Padding = new Padding(22, 10, 22, 10),
-            RightToLeft = RightToLeft.Yes,
-            Margin = Padding.Empty
+            Padding = Padding.Empty,
+            Margin = Padding.Empty,
+            RightToLeft = RightToLeft.Yes
         };
-        root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
-        Controls.Add(root);
+        rootLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 82));
+        rootLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        rootLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+        Controls.Add(rootLayout);
+        rootLayout.Controls.Add(BuildHeader(), 0, 0);
 
-        var header = BuildHeader();
-        root.Controls.Add(header, 0, 0);
-
-        var card = new RoundedPanel
+        var body = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            Margin = new Padding(0, 5, 0, 7),
-            Padding = new Padding(22, 17, 22, 15),
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = WindowColor,
+            Padding = new Padding(16, 8, 16, 8),
+            Margin = Padding.Empty,
+            RightToLeft = RightToLeft.No
+        };
+        body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 39));
+        body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 61));
+        body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        heroPanel = new HeroPanel(LoadEmbeddedLogo()) { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 10, 0) };
+        BuildHeroLabels();
+        body.Controls.Add(heroPanel, 0, 0);
+        body.Controls.Add(BuildOperationsPanel(), 1, 0);
+        rootLayout.Controls.Add(body, 0, 1);
+        rootLayout.Controls.Add(BuildFooter(), 0, 2);
+    }
+
+    private void BuildHeroLabels()
+    {
+        if (heroPanel is null) return;
+        var brand = new Label
+        {
+            Text = "MIDDLE EAST\nDEFENSE 2",
+            Bounds = new Rectangle(28, 36, 300, 86),
+            Font = new Font("Segoe UI", 24F, FontStyle.Bold),
+            ForeColor = Color.White,
+            TextAlign = ContentAlignment.MiddleLeft,
+            RightToLeft = RightToLeft.No,
+            UseCompatibleTextRendering = false
+        };
+        heroPanel.Controls.Add(brand);
+
+        var tagline = new Label
+        {
+            Text = "TACTICAL COMBAT  •  OFFICIAL CLIENT",
+            Bounds = new Rectangle(31, 126, 292, 25),
+            Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+            ForeColor = ColorTranslator.FromHtml("#A7B4C5"),
+            TextAlign = ContentAlignment.MiddleLeft,
+            RightToLeft = RightToLeft.No,
+            UseCompatibleTextRendering = false
+        };
+        heroPanel.Controls.Add(tagline);
+
+        serverStatusLabel.SetBounds(28, 337, 290, 28);
+        serverStatusLabel.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+        serverStatusLabel.ForeColor = AccentColor;
+        serverStatusLabel.Text = "● سرور ایران: در حال بررسی";
+        serverStatusLabel.TextAlign = ContentAlignment.MiddleLeft;
+        serverStatusLabel.RightToLeft = RightToLeft.Yes;
+        serverStatusLabel.UseCompatibleTextRendering = false;
+        heroPanel.Controls.Add(serverStatusLabel);
+
+        gameVersionLabel.SetBounds(28, 368, 290, 24);
+        gameVersionLabel.Font = new Font("Segoe UI", 9F);
+        gameVersionLabel.ForeColor = ColorTranslator.FromHtml("#C5CFDC");
+        gameVersionLabel.Text = "نسخهٔ بازی: —";
+        gameVersionLabel.TextAlign = ContentAlignment.MiddleLeft;
+        gameVersionLabel.RightToLeft = RightToLeft.Yes;
+        gameVersionLabel.UseCompatibleTextRendering = false;
+        heroPanel.Controls.Add(gameVersionLabel);
+    }
+
+    private Control BuildHeader()
+    {
+        var header = new Panel { Dock = DockStyle.Fill, BackColor = ColorTranslator.FromHtml("#10151D"), Margin = Padding.Empty };
+        header.MouseDown += DragWindow;
+        var title = new Label { Text = "🇮🇷  دفاع خاورمیانه ۲", Bounds = new Rectangle(18, 8, 250, 32), Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = TextColor, TextAlign = ContentAlignment.MiddleLeft, UseCompatibleTextRendering = false };
+        title.MouseDown += DragWindow; header.Controls.Add(title);
+        var logoFrame = new Panel { Bounds = new Rectangle(421, 3, 118, 43), BackColor = ColorTranslator.FromHtml("#272315") };
+        var logo = new PictureBox { Image = LoadEmbeddedLogo(), Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, Padding = new Padding(12, 5, 12, 5), BackColor = Color.Transparent };
+        logoFrame.Controls.Add(logo); header.Controls.Add(logoFrame);
+        var nav = new[] { "وب‌سایت", "فروشگاه", "پشتیبانی" };
+        for (var i = 0; i < nav.Length; i++)
+        {
+            var button = new ModernButton(nav[i], ColorTranslator.FromHtml("#1A2029"), ColorTranslator.FromHtml("#2B3442"))
+            { Bounds = new Rectangle(310 - i * 96, 51, 88, 28), CornerRadius = 5, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold) };
+            button.Click += (_, _) => OpenUrl(AccountPageUrl); header.Controls.Add(button);
+        }
+        var social = new[] { ("TG", "https://t.me/"), ("IG", "https://instagram.com/"), ("DS", "https://discord.com/") };
+        for (var i = 0; i < social.Length; i++)
+        {
+            var item = social[i]; var button = new ModernButton(item.Item1, ColorTranslator.FromHtml("#1A2029"), ColorTranslator.FromHtml("#2B3442"))
+            { Bounds = new Rectangle(18 + i * 42, 49, 36, 29), CornerRadius = 6, Font = new Font("Segoe UI", 8F, FontStyle.Bold) };
+            button.Click += (_, _) => OpenUrl(item.Item2); header.Controls.Add(button);
+        }
+        var settings = new ModernButton("⚙", WindowColor, CardColor) { Bounds = new Rectangle(846, 8, 30, 30), CornerRadius = 7, Font = new Font("Segoe UI Symbol", 12F), AccessibleName = "تنظیمات" };
+        settings.Click += (_, _) => ShowSettingsMenu(); header.Controls.Add(settings);
+        var minimize = new ModernButton("—", WindowColor, CardColor) { Bounds = new Rectangle(882, 8, 30, 30), CornerRadius = 7, Font = new Font("Segoe UI Symbol", 12F) };
+        minimize.Click += (_, _) => WindowState = FormWindowState.Minimized; header.Controls.Add(minimize);
+        var close = new ModernButton("✕", WindowColor, ColorTranslator.FromHtml("#48232B")) { Bounds = new Rectangle(918, 8, 30, 30), CornerRadius = 7, Font = new Font("Segoe UI Symbol", 11F), ForeColor = ColorTranslator.FromHtml("#FF7383") };
+        close.Click += (_, _) => Close(); header.Controls.Add(close);
+        return header;
+    }
+
+    private Control BuildOperationsPanel()
+    {
+        var panel = new RoundedPanel
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(10, 0, 0, 0),
+            Padding = new Padding(24, 20, 24, 18),
             BackColor = CardColor,
             CornerRadius = 18
         };
-        root.Controls.Add(card, 0, 1);
-
-        var content = new TableLayoutPanel
+        var layout = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 6,
             BackColor = CardColor,
-            Margin = Padding.Empty,
             Padding = Padding.Empty,
+            Margin = Padding.Empty,
             RightToLeft = RightToLeft.Yes
         };
-        content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 39));
-        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 43));
-        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 31));
-        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
-        content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        content.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
-        card.Controls.Add(content);
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
+        panel.Controls.Add(layout);
 
-        ConfigureLabel(stateLabel, 15F, FontStyle.Bold, TextColor, ContentAlignment.MiddleRight);
-        stateLabel.Text = "آمادهٔ ورود به میدان؟";
-        content.Controls.Add(stateLabel, 0, 0);
+        var newsHeading = new Label
+        {
+            Text = "آخرین تغییرات و اخبار",
+            Dock = DockStyle.Fill,
+            Font = new Font("Segoe UI", 15F, FontStyle.Bold),
+            ForeColor = TextColor,
+            TextAlign = ContentAlignment.MiddleRight,
+            RightToLeft = RightToLeft.Yes,
+            UseCompatibleTextRendering = false,
+            Margin = Padding.Empty
+        };
+        layout.Controls.Add(newsHeading, 0, 0);
 
-        ConfigureLabel(detailLabel, 9.5F, FontStyle.Regular, MutedColor, ContentAlignment.MiddleRight);
+        var notesCard = new RoundedPanel
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 5, 0, 12),
+            Padding = new Padding(14),
+            BackColor = ColorTranslator.FromHtml("#111720"),
+            CornerRadius = 12
+        };
+        patchNotesLabel.Dock = DockStyle.Fill;
+        patchNotesLabel.Font = new Font("Segoe UI", 10F, FontStyle.Regular);
+        patchNotesLabel.ForeColor = ColorTranslator.FromHtml("#C3CDDA");
+        patchNotesLabel.TextAlign = ContentAlignment.TopRight;
+        patchNotesLabel.RightToLeft = RightToLeft.Yes;
+        patchNotesLabel.UseCompatibleTextRendering = false;
+        patchNotesLabel.AutoEllipsis = true;
+        patchNotesLabel.Text = "بهبودهای پایداری، اصلاحات فنی و آماده‌سازی برای نبردهای تازه.";
+        notesCard.Controls.Add(patchNotesLabel);
+        layout.Controls.Add(notesCard, 0, 1);
+
+        ConfigureLabel(stateLabel, 12F, FontStyle.Bold, TextColor, ContentAlignment.MiddleRight);
+        stateLabel.Text = "در حال بررسی نسخهٔ رسمی...";
+        layout.Controls.Add(stateLabel, 0, 2);
+        ConfigureLabel(detailLabel, 9F, FontStyle.Regular, MutedColor, ContentAlignment.MiddleRight);
         detailLabel.AutoEllipsis = true;
-        detailLabel.Text = "ابتدا فایل بازی را دریافت کنید؛ پس از دانلود، محل نصب را انتخاب خواهید کرد.";
-        content.Controls.Add(detailLabel, 0, 1);
+        detailLabel.Text = "لانچر پیش از فعال‌کردن بازی، نسخه و سلامت فایل‌ها را کنترل می‌کند.";
+        layout.Controls.Add(detailLabel, 0, 3);
 
-        ConfigureLabel(progressText, 9F, FontStyle.Regular, ColorTranslator.FromHtml("#C4CFDD"), ContentAlignment.MiddleRight);
-        progressText.Text = "آمادهٔ دانلود";
-        progressText.RightToLeft = RightToLeft.Yes;
-        content.Controls.Add(progressText, 0, 2);
-
-        progressBar.Dock = DockStyle.Fill;
-        progressBar.Margin = new Padding(0, 2, 0, 3);
-        progressBar.TrackColor = ColorTranslator.FromHtml("#0C1016");
-        progressBar.FillColor = AccentColor;
-        content.Controls.Add(progressBar, 0, 3);
+        var actionStatus = new Label
+        {
+            Text = "نسخهٔ لانچر: " + GetLauncherVersionString(),
+            Dock = DockStyle.Fill,
+            Font = new Font("Segoe UI", 8.5F),
+            ForeColor = ColorTranslator.FromHtml("#77859A"),
+            TextAlign = ContentAlignment.MiddleRight,
+            RightToLeft = RightToLeft.Yes,
+            UseCompatibleTextRendering = false
+        };
+        layout.Controls.Add(actionStatus, 0, 4);
 
         var actions = new FlowLayoutPanel
         {
@@ -187,91 +346,32 @@ internal sealed class LauncherWindow : Form
             BackColor = CardColor,
             RightToLeft = RightToLeft.Yes
         };
-        ConfigureActionButton(actionButton, 216, 48, 10F, FontStyle.Bold);
+        ConfigureActionButton(actionButton, 224, 52, 10.5F, FontStyle.Bold);
+        actionButton.Text = "▶  ورود به نبرد";
         actionButton.Click += async (_, _) => await OnPrimaryActionAsync();
-        ConfigureActionButton(updateButton, 142, 48, 9.5F, FontStyle.Bold);
-        updateButton.Click += async (_, _) => await DownloadAndInstallAsync();
-        ConfigureActionButton(pauseButton, 104, 48, 9F, FontStyle.Bold);
+        ConfigureActionButton(updateButton, 126, 52, 9F, FontStyle.Bold);
+        updateButton.Click += async (_, _) => await DownloadAndInstallAsync(autoInstallExisting: true);
+        ConfigureActionButton(settingsButton, 52, 52, 17F, FontStyle.Bold);
+        settingsButton.Font = new Font("Segoe UI Symbol", 16F, FontStyle.Regular);
+        settingsButton.CornerRadius = 15;
+        settingsButton.AccessibleName = "تنظیمات";
+        settingsButton.Click += (_, _) => ShowSettingsMenu();
+        ConfigureActionButton(pauseButton, 98, 52, 9F, FontStyle.Bold);
         pauseButton.Click += (_, _) => PauseDownload();
-        ConfigureActionButton(resumeButton, 104, 48, 9F, FontStyle.Bold);
+        ConfigureActionButton(resumeButton, 98, 52, 9F, FontStyle.Bold);
         resumeButton.Click += (_, _) => ResumeDownload();
-        ConfigureActionButton(cancelButton, 86, 48, 9F, FontStyle.Bold);
+        ConfigureActionButton(cancelButton, 76, 52, 9F, FontStyle.Bold);
         cancelButton.Click += (_, _) => CancelDownload();
         pauseButton.Visible = resumeButton.Visible = cancelButton.Visible = false;
         actions.Controls.Add(actionButton);
         actions.Controls.Add(updateButton);
+        actions.Controls.Add(settingsButton);
         actions.Controls.Add(pauseButton);
         actions.Controls.Add(resumeButton);
         actions.Controls.Add(cancelButton);
-        content.Controls.Add(actions, 0, 5);
-
-        var footer = BuildFooter();
-        root.Controls.Add(footer, 0, 2);
-    }
-
-    private Control BuildHeader()
-    {
-        var header = new Panel { Dock = DockStyle.Fill, BackColor = WindowColor, Margin = Padding.Empty };
-        header.MouseDown += DragWindow;
-
-        var logo = LoadEmbeddedLogo();
-        var logoBox = new PictureBox
-        {
-            Image = logo,
-            SizeMode = PictureBoxSizeMode.Zoom,
-            Bounds = new Rectangle(8, 7, 66, 66),
-            BackColor = WindowColor
-        };
-        logoBox.MouseDown += DragWindow;
-        header.Controls.Add(logoBox);
-
-        var title = new Label
-        {
-            Text = "دفاع خاورمیانه ۲",
-            Bounds = new Rectangle(88, 14, 440, 34),
-            Font = new Font("Segoe UI", 18F, FontStyle.Bold),
-            ForeColor = TextColor,
-            TextAlign = ContentAlignment.MiddleLeft,
-            RightToLeft = RightToLeft.Yes,
-            UseCompatibleTextRendering = false
-        };
-        title.MouseDown += DragWindow;
-        header.Controls.Add(title);
-
-        var subtitle = new Label
-        {
-            Text = "لانچر رسمی  •  نسخهٔ ویندوز",
-            Bounds = new Rectangle(90, 48, 430, 22),
-            Font = new Font("Segoe UI", 9F, FontStyle.Regular),
-            ForeColor = MutedColor,
-            TextAlign = ContentAlignment.MiddleLeft,
-            RightToLeft = RightToLeft.Yes,
-            UseCompatibleTextRendering = false
-        };
-        subtitle.MouseDown += DragWindow;
-        header.Controls.Add(subtitle);
-
-        var minimize = new ModernButton("—", WindowColor, CardColor)
-        {
-            Bounds = new Rectangle(680, 18, 32, 32),
-            CornerRadius = 9,
-            Font = new Font("Segoe UI Symbol", 13F, FontStyle.Bold),
-            AccessibleName = "کوچک‌کردن پنجره"
-        };
-        minimize.Click += (_, _) => WindowState = FormWindowState.Minimized;
-        header.Controls.Add(minimize);
-
-        var close = new ModernButton("×", WindowColor, ColorTranslator.FromHtml("#48232B"))
-        {
-            Bounds = new Rectangle(718, 18, 32, 32),
-            CornerRadius = 9,
-            Font = new Font("Segoe UI Symbol", 15F, FontStyle.Regular),
-            ForeColor = ColorTranslator.FromHtml("#FF7383"),
-            AccessibleName = "بستن لانچر"
-        };
-        close.Click += (_, _) => Close();
-        header.Controls.Add(close);
-        return header;
+        layout.Controls.Add(actions, 0, 5);
+        panel.Controls.Add(layout);
+        return panel;
     }
 
     private Control BuildFooter()
@@ -279,59 +379,299 @@ internal sealed class LauncherWindow : Form
         var footer = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 1,
-            Margin = Padding.Empty,
-            Padding = new Padding(0, 3, 0, 0),
+            ColumnCount = 1,
+            RowCount = 2,
             BackColor = WindowColor,
+            Padding = new Padding(22, 0, 22, 2),
+            Margin = Padding.Empty,
             RightToLeft = RightToLeft.Yes
         };
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 322));
+        footer.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
         footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
+        progressFooter = new Panel { Dock = DockStyle.Fill, BackColor = WindowColor, Margin = Padding.Empty, Visible = false };
+        progressText.SetBounds(0, 0, 235, 22);
+        progressText.Font = new Font("Segoe UI", 8.5F, FontStyle.Regular);
+        progressText.ForeColor = ColorTranslator.FromHtml("#C3CDDA");
+        progressText.TextAlign = ContentAlignment.MiddleLeft;
+        progressText.RightToLeft = RightToLeft.No;
+        progressText.UseCompatibleTextRendering = false;
+        progressBar.SetBounds(245, 5, 630, 12);
+        progressBar.TrackColor = ColorTranslator.FromHtml("#171E29");
+        progressBar.FillColor = AccentColor;
+        progressFooter.Controls.Add(progressText);
+        progressFooter.Controls.Add(progressBar);
+        footer.Controls.Add(progressFooter, 0, 0);
+
+        var bottom = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = WindowColor,
+            Margin = Padding.Empty,
+            Padding = Padding.Empty,
+            RightToLeft = RightToLeft.Yes
+        };
+        bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 260));
+        bottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var siteLabel = new Label
         {
-            Text = "https://middleeastdefense.ir/middleeastdefense2",
+            Text = "© تمامی حقوق برای دفاع خاورمیانه ۲ محفوظ می‌باشد 2026",
             Dock = DockStyle.Fill,
             ForeColor = ColorTranslator.FromHtml("#718096"),
             Cursor = Cursors.Hand,
-            TextAlign = ContentAlignment.MiddleLeft,
-            Font = new Font("Segoe UI", 8.5F),
+            TextAlign = ContentAlignment.MiddleCenter,
+            Font = new Font("Segoe UI", 8F),
             RightToLeft = RightToLeft.No,
             UseCompatibleTextRendering = false
         };
         siteLabel.Click += (_, _) => OpenUrl(AccountPageUrl);
-        footer.Controls.Add(siteLabel, 0, 0);
-
-        var links = new FlowLayoutPanel
+        bottom.Controls.Add(siteLabel, 0, 0);
+        var account = new ModernButton("ساخت حساب / صفحهٔ بازی", ColorTranslator.FromHtml("#1A202C"), ColorTranslator.FromHtml("#263244"))
         {
             Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
-            Padding = Padding.Empty,
-            Margin = Padding.Empty,
-            BackColor = WindowColor,
-            RightToLeft = RightToLeft.Yes
-        };
-        var accountButton = new ModernButton("ساخت حساب / صفحهٔ بازی", ColorTranslator.FromHtml("#1A202C"), ColorTranslator.FromHtml("#263244"))
-        {
-            Size = new Size(196, 34),
+            Margin = new Padding(4, 0, 4, 1),
             CornerRadius = 9,
             Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
         };
-        accountButton.Click += (_, _) => OpenUrl(AccountPageUrl);
-        var websiteButton = new ModernButton("وب‌سایت رسمی", ColorTranslator.FromHtml("#1A202C"), ColorTranslator.FromHtml("#263244"))
-        {
-            Size = new Size(112, 34),
-            CornerRadius = 9,
-            Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
-        };
-        websiteButton.Click += (_, _) => OpenUrl(AccountPageUrl);
-        links.Controls.Add(accountButton);
-        links.Controls.Add(websiteButton);
-        footer.Controls.Add(links, 1, 0);
+        account.Click += (_, _) => OpenUrl(AccountPageUrl);
+        bottom.Controls.Add(account, 1, 0);
+        footer.Controls.Add(bottom, 0, 1);
         return footer;
+    }
+
+    private void ShowSettingsMenu()
+    {
+        var menu = new ContextMenuStrip { RightToLeft = RightToLeft.Yes, ShowImageMargin = false };
+        menu.Items.Add("تغییر محل نصب", null, async (_, _) => await ChangeInstallLocationAsync());
+        menu.Items.Add("بررسی و تعمیر فایل‌ها", null, async (_, _) => await DownloadAndInstallAsync(autoInstallExisting: true, forceRepair: true));
+        menu.Items.Add("بررسی نسخهٔ جدید", null, async (_, _) => await InitializeOnlineStateAsync());
+        menu.Items.Add("صفحهٔ بازی / ساخت حساب", null, (_, _) => OpenUrl(AccountPageUrl));
+        menu.Show(settingsButton, new Point(0, settingsButton.Height));
+    }
+
+    private static string GetLauncherVersionString()
+    {
+        return typeof(LauncherWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+    }
+
+    private async Task InitializeOnlineStateAsync()
+    {
+        if (isBusy) return;
+        startupVerified = false;
+        actionButton.Enabled = false;
+        updateButton.Enabled = false;
+        SetState("در حال بررسی نسخه و امنیت فایل‌ها...", "برای ورود به بازی، نسخهٔ رسمی و فایل اجرایی بررسی می‌شود.");
+        try
+        {
+            var release = await FetchReleaseInfoAsync(CancellationToken.None);
+            ValidateReleaseInfo(release);
+            patchNotesLabel.Text = string.IsNullOrWhiteSpace(release.notes)
+                ? "بهبودهای پایداری، اصلاحات فنی و آماده‌سازی برای نبردهای تازه."
+                : release.notes.Trim();
+            gameVersionLabel.Text = $"نسخهٔ بازی: {release.version}";
+
+            if (await TryScheduleLauncherUpdateAsync(release))
+            {
+                Close();
+                return;
+            }
+
+            await UpdateServerStatusAsync();
+            if (File.Exists(GameExecutable) && !await IsInstalledGameCurrentAsync(release))
+            {
+                startupVerified = false;
+                SetState("به‌روزرسانی اجباری بازی", "نسخه نصب‌شده قدیمی یا تغییریافته است؛ فایل رسمی جایگزین می‌شود.");
+                await DownloadAndInstallAsync(release, autoInstallExisting: true);
+                return;
+            }
+
+            startupVerified = true;
+            UpdateActionState();
+            SetState(File.Exists(GameExecutable) ? "نسخهٔ رسمی تأیید شد" : "آمادهٔ دریافت بازی",
+                File.Exists(GameExecutable) ? "فایل اجرایی و نسخه با انتشار رسمی مطابقت دارند." : "برای دریافت، ورود به نبرد را انتخاب کنید.");
+        }
+        catch (Exception ex)
+        {
+            startupVerified = false;
+            actionButton.Enabled = false;
+            updateButton.Enabled = false;
+            SetState("بررسی امنیتی انجام نشد", ex.Message);
+        }
+    }
+
+    private async Task UpdateServerStatusAsync()
+    {
+        try
+        {
+            const string api = "https://middleeastdefense.ir/middleeastdefense2/api/server_list_json";
+            using var response = await http.GetAsync(api, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+            await using var stream = await response.Content.ReadAsStreamAsync();
+            using var document = await JsonDocument.ParseAsync(stream);
+            var online = document.RootElement.ValueKind == JsonValueKind.Array && document.RootElement.GetArrayLength() > 0;
+            serverStatusLabel.Text = online ? "● سرور ایران: آنلاین" : "● سرور ایران: آفلاین";
+            serverStatusLabel.ForeColor = online ? AccentColor : ColorTranslator.FromHtml("#E5A65B");
+        }
+        catch
+        {
+            serverStatusLabel.Text = "● سرور ایران: وضعیت نامشخص";
+            serverStatusLabel.ForeColor = ColorTranslator.FromHtml("#E5A65B");
+        }
+    }
+
+    private async Task<bool> IsInstalledGameCurrentAsync(ReleaseInfo release)
+    {
+        if (string.IsNullOrWhiteSpace(GameExecutable) || !File.Exists(GameExecutable)) return false;
+        if (release.files is null || release.files.Count == 0)
+            throw new InvalidDataException("version.json فاقد فهرست کامل files است؛ اجرای بازی مسدود شد.");
+        var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "version.txt" };
+        foreach (var item in release.files)
+        {
+            var relative = SafeRelativePath(item.path);
+            if (item.sha256.Length != 64 || !item.sha256.All(Uri.IsHexDigit))
+                throw new InvalidDataException("هش یکی از فایل‌های manifest نامعتبر است.");
+            allowed.Add(relative);
+            var target = Path.GetFullPath(Path.Combine(installDirectory, relative));
+            if (!target.StartsWith(Path.GetFullPath(installDirectory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("مسیر فایل manifest از پوشه نصب خارج می‌شود.");
+            var valid = false;
+            if (File.Exists(target)) valid = string.Equals(await ComputeSha256Async(target, CancellationToken.None), item.sha256, StringComparison.OrdinalIgnoreCase);
+            if (!valid)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                var url = FileBaseUrl + string.Join("/", relative.Split(Path.DirectorySeparatorChar).Select(Uri.EscapeDataString));
+                using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+                response.EnsureSuccessStatusCode();
+                var temp = target + ".md2repair";
+                await using (var input = await response.Content.ReadAsStreamAsync())
+                await using (var output = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+                    await input.CopyToAsync(output);
+                if (!string.Equals(await ComputeSha256Async(temp, CancellationToken.None), item.sha256, StringComparison.OrdinalIgnoreCase))
+                { TryDelete(temp); throw new InvalidDataException("هش فایل دریافت‌شده معتبر نیست؛ فایل نصب جایگزین نشد."); }
+                File.Move(temp, target, overwrite: true);
+            }
+        }
+        foreach (var file in Directory.EnumerateFiles(installDirectory, "*", SearchOption.AllDirectories))
+        {
+            var relative = Path.GetRelativePath(installDirectory, file);
+            var firstPart = relative.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0];
+            if (firstPart.Equals("user", StringComparison.OrdinalIgnoreCase) || firstPart.Equals("logs", StringComparison.OrdinalIgnoreCase) || firstPart.Equals("cache", StringComparison.OrdinalIgnoreCase)) continue;
+            if (!allowed.Contains(relative)) TryDelete(file);
+        }
+        foreach (var directory in Directory.EnumerateDirectories(installDirectory, "*", SearchOption.AllDirectories).OrderByDescending(x => x.Length))
+            if (!Directory.EnumerateFileSystemEntries(directory).Any()) TryDeleteDirectory(directory);
+        var marker = Path.Combine(installDirectory, "version.txt");
+        await File.WriteAllTextAsync(marker, release.version);
+        return File.Exists(GameExecutable);
+    }
+
+    private async Task<bool> TryScheduleLauncherUpdateAsync(ReleaseInfo release)
+    {
+        if (!Version.TryParse(release.launcherVersion, out var offered) || offered is null) return false;
+        var currentText = GetLauncherVersionString();
+        if (!Version.TryParse(currentText, out var current) || current is null || offered <= current) return false;
+        if (string.IsNullOrWhiteSpace(release.launcherSha256) || release.launcherSha256.Length != 64 ||
+            !release.launcherSha256.All(Uri.IsHexDigit))
+            throw new InvalidDataException("نسخهٔ جدید لانچر منتشر شده، اما launcherSha256 معتبر نیست.");
+
+        var launcherPath = Application.ExecutablePath;
+        var updatePath = Path.Combine(Path.GetDirectoryName(launcherPath)!, "Launcher.update.exe");
+        var updateUrl = ResolveLauncherUrl(release.launcherUrl);
+        SetState("در حال به‌روزرسانی لانچر...", $"نسخهٔ {current} ← {offered}");
+        try
+        {
+            using var response = await http.GetAsync(updateUrl, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+            await using (var input = await response.Content.ReadAsStreamAsync())
+            await using (var output = new FileStream(updatePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                await input.CopyToAsync(output);
+
+            var hash = await ComputeSha256Async(updatePath, CancellationToken.None);
+            if (!hash.Equals(release.launcherSha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("هش لانچر جدید معتبر نیست.");
+
+            var scriptPath = Path.Combine(Path.GetTempPath(), "MD2_LauncherUpdate_" + Guid.NewGuid().ToString("N") + ".cmd");
+            var script = string.Join("\r\n", new[]
+            {
+                "@echo off",
+                "setlocal",
+                "set \"target=%~1\"",
+                "set \"replacement=%~2\"",
+                "set \"pid=%~3\"",
+                ":wait",
+                "tasklist /FI \"PID eq %pid%\" /NH 2>NUL | findstr /C:\"%pid%\" >NUL",
+                "if not errorlevel 1 (timeout /t 1 /nobreak >NUL & goto wait)",
+                "set /a tries=0",
+                ":replace",
+                "move /Y \"%replacement%\" \"%target%\" >NUL",
+                "if not errorlevel 1 goto replaced",
+                "set /a tries+=1",
+                "if %tries% LSS 20 goto retrywait",
+                "exit /b 1",
+                ":retrywait",
+                "timeout /t 1 /nobreak >NUL",
+                "goto replace",
+                ":replaced",
+                "start \"\" \"%target%\"",
+                "del \"%~f0\"",
+                ""
+            });
+            await File.WriteAllTextAsync(scriptPath, script, new System.Text.UTF8Encoding(false));
+            var start = new ProcessStartInfo("cmd.exe")
+            {
+                Arguments = $"/d /c \"\"{scriptPath}\" \"{launcherPath}\" \"{updatePath}\" {Environment.ProcessId}\"",
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                WindowStyle = ProcessWindowStyle.Hidden
+            };
+            if (Process.Start(start) is null)
+                throw new InvalidOperationException("فرایند جایگزینی لانچر شروع نشد.");
+            return true;
+        }
+        catch
+        {
+            TryDelete(updatePath);
+            throw;
+        }
+    }
+
+    private static string ResolveLauncherUrl(string? configuredUrl)
+    {
+        if (string.IsNullOrWhiteSpace(configuredUrl))
+            return DownloadsUrl + "Launcher.exe";
+        if (!Uri.TryCreate(configuredUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+            !uri.Host.Equals("middleeastdefense.ir", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("launcherUrl باید یک آدرس HTTPS معتبر روی middleeastdefense.ir باشد.");
+        if (uri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return uri.ToString();
+        return new Uri(new Uri(uri.ToString().TrimEnd('/') + "/"), "middleeastdefense2/downloads/Launcher.exe").ToString();
+    }
+
+    private async Task ChangeInstallLocationAsync()
+    {
+        using var dialog = new FolderBrowserDialog
+        {
+            Description = "پوشهٔ والد محل نصب بازی را انتخاب کنید؛ پوشهٔ middleeastdefense2 درون آن ساخته می‌شود.",
+            UseDescriptionForTitle = true,
+            ShowNewFolderButton = true
+        };
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        var newPath = Path.Combine(dialog.SelectedPath, "middleeastdefense2");
+        if (string.Equals(newPath, installDirectory, StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            if (Directory.Exists(installDirectory))
+                await Task.Run(() => CopyDirectoryContents(installDirectory, newPath));
+            installDirectory = newPath;
+            await SaveSettingsAsync();
+            if (File.Exists(GameExecutable)) await CreateDesktopShortcutAsync();
+            UpdateActionState();
+            SetState("محل نصب تغییر کرد", installDirectory);
+        }
+        catch (Exception ex) { SetState("تغییر محل نصب ناموفق بود", ex.Message); }
     }
 
     private static void ConfigureLabel(Label label, float size, FontStyle style, Color color, ContentAlignment alignment)
@@ -381,10 +721,11 @@ internal sealed class LauncherWindow : Form
 
     private async Task OnPrimaryActionAsync()
     {
-        if (isBusy) return;
+        if (isBusy || !startupVerified) return;
         if (File.Exists(GameExecutable))
         {
-            LaunchGame();
+            if (string.IsNullOrWhiteSpace(authenticatedUsername) && !await AuthenticatePlayerAsync()) return;
+            await VerifyAndLaunchAsync();
             return;
         }
 
@@ -394,7 +735,98 @@ internal sealed class LauncherWindow : Form
             await DownloadAndInstallAsync();
     }
 
-    private async Task DownloadAndInstallAsync()
+    private async Task<bool> AuthenticatePlayerAsync()
+    {
+        using var dialog = new Form
+        {
+            Text = "ورود به دفاع خاورمیانه ۲", ClientSize = new Size(390, 265),
+            FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent,
+            MaximizeBox = false, MinimizeBox = false, BackColor = WindowColor, ForeColor = TextColor,
+            Font = new Font("Segoe UI", 10F), RightToLeft = RightToLeft.Yes
+        };
+        var name = new TextBox { Bounds = new Rectangle(28, 48, 334, 32), Font = new Font("Segoe UI", 11F), RightToLeft = RightToLeft.No };
+        var pass = new TextBox { Bounds = new Rectangle(28, 112, 334, 32), Font = new Font("Segoe UI", 11F), UseSystemPasswordChar = true, RightToLeft = RightToLeft.No };
+        var l1 = new Label { Text = "نام کاربری", Bounds = new Rectangle(28, 20, 334, 24), ForeColor = TextColor, TextAlign = ContentAlignment.MiddleRight };
+        var l2 = new Label { Text = "کلمه عبور", Bounds = new Rectangle(28, 84, 334, 24), ForeColor = TextColor, TextAlign = ContentAlignment.MiddleRight };
+        var forgot = new LinkLabel { Text = "کلمه عبورم را فراموش کرده‌ام", Bounds = new Rectangle(28, 148, 220, 22), LinkColor = ColorTranslator.FromHtml("#D4AF37"), TextAlign = ContentAlignment.MiddleLeft };
+        forgot.Click += (_, _) => OpenUrl(AccountPageUrl);
+        var submit = new ModernButton("وارد شدن", ColorTranslator.FromHtml("#D4AF37"), ColorTranslator.FromHtml("#F59E0B")) { Bounds = new Rectangle(190, 184, 172, 42), ForeColor = Color.Black };
+        var register = new LinkLabel { Text = "ثبت نام", Bounds = new Rectangle(28, 190, 100, 30), LinkColor = ColorTranslator.FromHtml("#D4AF37"), TextAlign = ContentAlignment.MiddleLeft };
+        register.Click += (_, _) => OpenUrl("https://middleeastdefense.ir");
+        dialog.Controls.AddRange(new Control[] { l1, name, l2, pass, forgot, submit, register });
+        submit.Click += async (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(name.Text) || string.IsNullOrEmpty(pass.Text)) { MessageBox.Show(dialog, "نام کاربری و کلمه عبور را وارد کنید."); return; }
+            submit.Enabled = false;
+            try
+            {
+                using var response = await http.PostAsJsonAsync(LoginApiUrl, new { username = name.Text.Trim(), password = pass.Text });
+                using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                var root = json.RootElement;
+                if (response.IsSuccessStatusCode && root.TryGetProperty("ok", out var ok) && ok.GetBoolean() && root.TryGetProperty("account", out var account)
+                    && account.TryGetProperty("username", out var accountName)
+                    && (!account.TryGetProperty("isBanned", out var banned) || !banned.GetBoolean())
+                    && (!account.TryGetProperty("game", out var game) || game.GetString() == "med2"))
+                {
+                    authenticatedUsername = accountName.GetString() ?? name.Text.Trim();
+                    dialog.DialogResult = DialogResult.OK; dialog.Close(); return;
+                }
+                var message = root.TryGetProperty("message", out var msg) ? msg.GetString() : null;
+                if (response.StatusCode == HttpStatusCode.Forbidden && root.TryGetProperty("account", out var accountError) && accountError.TryGetProperty("banReason", out var reason)) message = reason.GetString() ?? message;
+                MessageBox.Show(dialog, message ?? $"ورود ناموفق بود ({(int)response.StatusCode}).", "ورود", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            catch (Exception ex) { MessageBox.Show(dialog, ex.Message, "خطای ارتباط"); }
+            finally { if (!dialog.IsDisposed) submit.Enabled = true; }
+        };
+        dialog.AcceptButton = submit;
+        return dialog.ShowDialog(this) == DialogResult.OK;
+    }
+
+    private async Task VerifyAndLaunchAsync()
+    {
+        if (isBusy) return;
+        actionButton.Enabled = false;
+        updateButton.Enabled = false;
+        try
+        {
+            SetState("در حال تأیید فایل بازی...", "نسخهٔ آنلاین و SHA-256 فایل اجرایی بررسی می‌شوند.");
+            var release = await FetchReleaseInfoAsync(CancellationToken.None);
+            ValidateReleaseInfo(release);
+            patchNotesLabel.Text = string.IsNullOrWhiteSpace(release.notes)
+                ? patchNotesLabel.Text
+                : release.notes.Trim();
+            if (await TryScheduleLauncherUpdateAsync(release))
+            {
+                Close();
+                return;
+            }
+            if (!await IsInstalledGameCurrentAsync(release))
+            {
+                startupVerified = false;
+                await DownloadAndInstallAsync(release, autoInstallExisting: true);
+                return;
+            }
+            startupVerified = true;
+            LaunchGame();
+            SetState("نسخهٔ رسمی تأیید شد", "فایل اجرایی با نسخهٔ آنلاین مطابقت دارد.");
+        }
+        catch (Exception ex)
+        {
+            startupVerified = false;
+            SetState("ورود مسدود شد", ex.Message);
+        }
+        finally
+        {
+            if (!IsDisposed && !Disposing)
+            {
+                UpdateActionState(updateStatus: false);
+                actionButton.Enabled = startupVerified && !isBusy;
+                updateButton.Enabled = startupVerified && !isBusy;
+            }
+        }
+    }
+
+    private async Task DownloadAndInstallAsync(ReleaseInfo? knownRelease = null, bool autoInstallExisting = false, bool forceRepair = false)
     {
         if (isBusy) return;
         isBusy = true;
@@ -406,16 +838,22 @@ internal sealed class LauncherWindow : Form
             Directory.CreateDirectory(tempDirectory);
             SetState("در حال دریافت اطلاعات نسخه...", "بستهٔ بازی پس از تکمیل دانلود آمادهٔ انتخاب محل نصب می‌شود.");
             var token = downloadCancellation.Token;
-            var release = await FetchReleaseInfoAsync(token);
+            var release = knownRelease ?? await FetchReleaseInfoAsync(token);
             ValidateReleaseInfo(release);
+            if (!forceRepair && File.Exists(GameExecutable) && await IsInstalledGameCurrentAsync(release))
+            {
+                startupVerified = true;
+                SetState("بازی به‌روز و تأییدشده است", $"نسخهٔ {release.version} آمادهٔ اجراست.");
+                return;
+            }
 
             var cachedRelease = await TryReadCachedReleaseAsync();
-            if (File.Exists(ZipPath) && cachedRelease?.version == release.version)
+            if (!forceRepair && File.Exists(ZipPath) && cachedRelease?.version == release.version)
             {
                 var cachedHash = await ComputeSha256Async(ZipPath, token);
                 if (cachedHash.Equals(release.sha256, StringComparison.OrdinalIgnoreCase))
                 {
-                    await PromptForInstallLocationAndInstallAsync(release, token);
+                    await PromptForInstallLocationAndInstallAsync(release, token, autoInstallExisting);
                     return;
                 }
                 TryDelete(ZipPath);
@@ -433,6 +871,7 @@ internal sealed class LauncherWindow : Form
             await File.WriteAllTextAsync(Path.Combine(tempDirectory, "download-version.txt"), release.version, token);
 
             SetState("در حال دانلود بازی", "می‌توانید دانلود را متوقف کنید؛ با ادامه، دریافت از همان بایت از سر گرفته می‌شود.");
+            SetDownloadProgressVisible(true);
             pauseButton.Visible = true;
             await DownloadGameZipAsync(release, token);
 
@@ -445,10 +884,11 @@ internal sealed class LauncherWindow : Form
 
             File.Move(PartialZipPath, ZipPath, overwrite: true);
             await File.WriteAllTextAsync(CachedReleasePath, JsonSerializer.Serialize(release), token);
+            SetDownloadProgressVisible(false);
             progressBar.Value = 100;
             progressText.Text = $"۱۰۰٪  •  {FormatBytes(new FileInfo(ZipPath).Length)}  •  آمادهٔ نصب";
             SetState("دانلود کامل شد", "اکنون پوشهٔ نصب را انتخاب کنید.");
-            await PromptForInstallLocationAndInstallAsync(release, token);
+            await PromptForInstallLocationAndInstallAsync(release, token, autoInstallExisting);
         }
         catch (OperationCanceledException)
         {
@@ -474,8 +914,9 @@ internal sealed class LauncherWindow : Form
             resumeSignal?.TrySetResult(true);
             resumeSignal = null;
             isBusy = false;
+            SetDownloadProgressVisible(false);
             SetBusyControls(false);
-            UpdateActionState();
+            UpdateActionState(updateStatus: false);
         }
     }
 
@@ -509,35 +950,46 @@ internal sealed class LauncherWindow : Form
             downloadCancellation?.Dispose();
             downloadCancellation = null;
             isBusy = false;
+            SetDownloadProgressVisible(false);
             SetBusyControls(false);
-            UpdateActionState();
+            UpdateActionState(updateStatus: false);
         }
     }
 
-    private async Task PromptForInstallLocationAndInstallAsync(ReleaseInfo release, CancellationToken token)
+    private async Task PromptForInstallLocationAndInstallAsync(ReleaseInfo release, CancellationToken token, bool autoInstallExisting = false)
     {
         token.ThrowIfCancellationRequested();
-        using var dialog = new FolderBrowserDialog
+        if (!(autoInstallExisting && File.Exists(GameExecutable)))
         {
-            Description = "درایو یا پوشهٔ والد را انتخاب کنید؛ پوشهٔ middleeastdefense2 درون آن ساخته می‌شود.",
-            UseDescriptionForTitle = true,
-            ShowNewFolderButton = true,
-            SelectedPath = GetInitialInstallParent()
-        };
-        if (dialog.ShowDialog(this) != DialogResult.OK)
-        {
-            SetState("بستهٔ بازی آمادهٔ نصب است", "هر زمان آماده بودید، «انتخاب محل نصب» را بزنید. فایل دانلودشده حفظ شده است.");
-            return;
-        }
+            using var dialog = new FolderBrowserDialog
+            {
+                Description = "درایو یا پوشهٔ والد را انتخاب کنید؛ پوشهٔ middleeastdefense2 درون آن ساخته می‌شود.",
+                UseDescriptionForTitle = true,
+                ShowNewFolderButton = true,
+                SelectedPath = GetInitialInstallParent()
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                SetState("بستهٔ بازی آمادهٔ نصب است", "هر زمان آماده بودید، «انتخاب محل نصب» را بزنید. فایل دانلودشده حفظ شده است.");
+                return;
+            }
 
-        installDirectory = Path.Combine(dialog.SelectedPath, "middleeastdefense2");
+            installDirectory = Path.Combine(dialog.SelectedPath, "middleeastdefense2");
+        }
         SetState("در حال نصب بازی...", installDirectory);
         detailLabel.Text = "در حال استخراج فایل‌ها؛ پنجره را نبندید.";
         await ExtractAndInstallAsync(ZipPath, token);
         token.ThrowIfCancellationRequested();
+        if (string.IsNullOrWhiteSpace(release.gameExeSha256))
+            throw new InvalidDataException("version.json فاقد gameExeSha256 است؛ نمی‌توان سلامت فایل اجرایی را تأیید کرد.");
+        var installedHash = await ComputeSha256Async(GameExecutable, token);
+        if (!installedHash.Equals(release.gameExeSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("فایل اجرایی نصب‌شده با SHA-256 رسمی مطابقت ندارد.");
         await File.WriteAllTextAsync(Path.Combine(installDirectory, "version.txt"), release.version, token);
         await SaveSettingsAsync();
         await CreateDesktopShortcutAsync();
+        startupVerified = true;
+        gameVersionLabel.Text = $"نسخهٔ بازی: {release.version}";
         CleanupTempFiles();
         progressBar.Value = 100;
         progressText.Text = $"نسخهٔ {release.version} نصب شد";
@@ -574,13 +1026,26 @@ internal sealed class LauncherWindow : Form
             ?? throw new InvalidDataException("فایل version.json خالی یا نامعتبر است.");
     }
 
+    private static string SafeRelativePath(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || Path.IsPathRooted(value) || value.Contains('\\') || value.Contains(':'))
+            throw new InvalidDataException("مسیر فایل در manifest ناامن است.");
+        var parts = value.Split('/');
+        if (parts.Any(p => p.Length == 0 || p == "." || p == "..")) throw new InvalidDataException("مسیر فایل در manifest نامعتبر است.");
+        return Path.Combine(parts);
+    }
+
     private static void ValidateReleaseInfo(ReleaseInfo release)
     {
         if (string.IsNullOrWhiteSpace(release.version)) throw new InvalidDataException("شمارهٔ نسخه در version.json موجود نیست.");
         if (string.IsNullOrWhiteSpace(release.sha256) || release.sha256.Length != 64 || !release.sha256.All(Uri.IsHexDigit))
-            throw new InvalidDataException("هش SHA-256 در version.json معتبر نیست.");
+            throw new InvalidDataException("هش SHA-256 بستهٔ بازی در version.json معتبر نیست.");
+        if (string.IsNullOrWhiteSpace(release.gameExeSha256) || release.gameExeSha256.Length != 64 || !release.gameExeSha256.All(Uri.IsHexDigit))
+            throw new InvalidDataException("version.json فاقد هش معتبر gameExeSha256 برای کنترل سلامت فایل اجرایی است.");
         if (string.IsNullOrWhiteSpace(release.gameZip) || Path.GetFileName(release.gameZip) != release.gameZip)
             throw new InvalidDataException("نام gameZip باید فقط نام فایل باشد.");
+        if (release.files is null || release.files.Count == 0)
+            throw new InvalidDataException("فهرست فایل‌های نسخه موجود نیست.");
     }
 
     private async Task DownloadGameZipAsync(ReleaseInfo release, CancellationToken token)
@@ -644,6 +1109,13 @@ internal sealed class LauncherWindow : Form
                 if (ReferenceEquals(activeRequestCancellation, requestCts)) activeRequestCancellation = null;
             }
         }
+    }
+
+    private void SetDownloadProgressVisible(bool visible)
+    {
+        if (progressFooter?.Parent is not TableLayoutPanel footer) return;
+        footer.RowStyles[0].Height = visible ? 24 : 0;
+        progressFooter.Visible = visible;
     }
 
     private void UpdateDownloadProgress(long received, long total)
@@ -771,13 +1243,25 @@ internal sealed class LauncherWindow : Form
 
     private void LaunchGame()
     {
+        if (!startupVerified)
+        {
+            SetState("ورود مسدود شد", "نسخه و سلامت فایل‌های بازی هنوز تأیید نشده‌اند.");
+            return;
+        }
         try
         {
-            Process.Start(new ProcessStartInfo(GameExecutable)
+            var launchTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
+            var launchProof = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(authenticatedUsername + launchTimestamp)));
+            var startInfo = new ProcessStartInfo(GameExecutable)
             {
                 WorkingDirectory = installDirectory,
-                UseShellExecute = true
-            });
+                UseShellExecute = false
+            };
+            startInfo.ArgumentList.Add("--md2-launcher");
+            startInfo.ArgumentList.Add(authenticatedUsername);
+            startInfo.ArgumentList.Add(launchTimestamp);
+            startInfo.ArgumentList.Add(launchProof);
+            Process.Start(startInfo);
         }
         catch (Exception ex) { SetState("اجرای بازی ناموفق بود", ex.Message); }
     }
@@ -785,8 +1269,10 @@ internal sealed class LauncherWindow : Form
     private void SetBusyControls(bool busy)
     {
         if (IsDisposed || Disposing) return;
-        actionButton.Enabled = !busy;
-        updateButton.Enabled = !busy;
+        actionButton.Enabled = !busy && startupVerified;
+        updateButton.Enabled = !busy && startupVerified;
+        settingsButton.Visible = !busy;
+        updateButton.Visible = !busy && File.Exists(GameExecutable);
         pauseButton.Visible = false;
         resumeButton.Visible = false;
         cancelButton.Visible = busy;
@@ -805,10 +1291,11 @@ internal sealed class LauncherWindow : Form
         if (IsDisposed || Disposing) return;
         var installed = File.Exists(GameExecutable);
         var cached = File.Exists(ZipPath) && File.Exists(CachedReleasePath);
-        actionButton.Text = installed ? "شروع بازی" : cached ? "انتخاب محل نصب" : "دانلود بازی";
-        actionButton.Enabled = !isBusy;
-        updateButton.Visible = installed;
-        updateButton.Enabled = !isBusy;
+        actionButton.Text = installed ? "▶  ورود به نبرد" : cached ? "انتخاب محل نصب" : "دانلود بازی";
+        actionButton.Enabled = !isBusy && startupVerified;
+        updateButton.Visible = installed && !isBusy;
+        updateButton.Enabled = !isBusy && startupVerified;
+        settingsButton.Visible = !isBusy;
         updateButton.Margin = new Padding(installed ? 5 : 0, 0, 5, 0);
         if (!updateStatus) return;
         if (installed)
@@ -907,6 +1394,60 @@ internal sealed class LauncherWindow : Form
     {
         http.Dispose();
         base.OnFormClosed(e);
+    }
+}
+
+internal sealed class HeroPanel : Panel
+{
+    private readonly Image heroImage;
+
+    public HeroPanel(Image image)
+    {
+        heroImage = image;
+        DoubleBuffered = true;
+        BackColor = ColorTranslator.FromHtml("#0B0E14");
+        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+    }
+
+    protected override void OnPaintBackground(PaintEventArgs e)
+    {
+        using var background = new LinearGradientBrush(ClientRectangle,
+            ColorTranslator.FromHtml("#0B0E14"), ColorTranslator.FromHtml("#131924"), LinearGradientMode.Horizontal);
+        e.Graphics.FillRectangle(background, ClientRectangle);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        var side = Math.Min(Width + 10, Height - 20);
+        var imageRect = new Rectangle(-20, Math.Max(30, (Height - side) / 2), side, side);
+        using (var attributes = new ImageAttributes())
+        {
+            var matrix = new ColorMatrix { Matrix33 = 0.46f };
+            attributes.SetColorMatrix(matrix, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
+            e.Graphics.DrawImage(heroImage, imageRect, 0, 0, heroImage.Width, heroImage.Height, GraphicsUnit.Pixel, attributes);
+        }
+        using var fade = new LinearGradientBrush(new Rectangle(Math.Max(0, Width / 3), 0, Math.Max(1, Width * 2 / 3), Height),
+            Color.FromArgb(0, 11, 14, 20), Color.FromArgb(250, 19, 25, 36), LinearGradientMode.Horizontal);
+        e.Graphics.FillRectangle(fade, new Rectangle(Width / 3, 0, Width * 2 / 3, Height));
+        using var border = new Pen(Color.FromArgb(75, 0, 180, 216), 1.0f);
+        e.Graphics.DrawRectangle(border, 0, 0, Width - 1, Height - 1);
+    }
+
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (Width <= 0 || Height <= 0) return;
+        using var path = new GraphicsPath();
+        const int radius = 18;
+        path.AddArc(0, 0, radius * 2, radius * 2, 180, 90);
+        path.AddArc(Width - radius * 2, 0, radius * 2, radius * 2, 270, 90);
+        path.AddArc(Width - radius * 2, Height - radius * 2, radius * 2, radius * 2, 0, 90);
+        path.AddArc(0, Height - radius * 2, radius * 2, radius * 2, 90, 90);
+        path.CloseFigure();
+        Region?.Dispose();
+        Region = new Region(path);
     }
 }
 

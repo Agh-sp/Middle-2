@@ -144,11 +144,31 @@ jobs:
       run: |
         New-Item -ItemType Directory -Force publish | Out-Null
         Copy-Item Hypersomnia-for-Windows.zip publish/game.zip
-        dotnet publish launcher/Launcher.csproj -c Release -r win-x64 -o publish/launcher
+        $launcherVersion = "1.${{ github.run_number }}.0"
+        $fileVersion = "$launcherVersion.0"
+        dotnet publish launcher/Launcher.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:Version=$launcherVersion -p:FileVersion=$fileVersion -o publish/launcher
         Copy-Item publish/launcher/Launcher.exe publish/Launcher.exe
-        $hash = (Get-FileHash publish/game.zip -Algorithm SHA256).Hash.ToLower()
-        $version = "${{ github.sha }}"
-        @{ version = $version; sha256 = $hash; gameZip = "game.zip" } | ConvertTo-Json | Set-Content publish/version.json -Encoding utf8
+        $gameZipHash = (Get-FileHash publish/game.zip -Algorithm SHA256).Hash.ToLower()
+        $gameExeHash = (Get-FileHash hypersomnia/middleeastdefense2.exe -Algorithm SHA256).Hash.ToLower()
+        $launcherHash = (Get-FileHash publish/Launcher.exe -Algorithm SHA256).Hash.ToLower()
+        $gameVersion = "${{ github.sha }}"
+        $notes = if (Test-Path hypersomnia/release_notes.txt) { (Get-Content hypersomnia/release_notes.txt -Raw).Trim() } else { "بهبودها و اصلاحات نسخهٔ جدید" }
+        $files = @(Get-ChildItem hypersomnia -File -Recurse | ForEach-Object {
+          $relative = $_.FullName.Substring((Resolve-Path hypersomnia).Path.Length + 1).Replace('\', '/')
+          [ordered]@{ path = $relative; sha256 = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() }
+        })
+        $manifest = [ordered]@{
+          version = $gameVersion
+          sha256 = $gameZipHash
+          gameExeSha256 = $gameExeHash
+          files = $files
+          gameZip = "game.zip"
+          launcherVersion = $launcherVersion
+          launcherUrl = "https://middleeastdefense.ir/middleeastdefense2/downloads/Launcher.exe"
+          launcherSha256 = $launcherHash
+          notes = $notes
+        }
+        $manifest | ConvertTo-Json -Depth 5 | Set-Content publish/version.json -Encoding utf8
 
     - name: Publish stable latest release assets
       uses: softprops/action-gh-release@v2
