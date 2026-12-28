@@ -839,28 +839,6 @@ internal sealed class LauncherWindow : Form
         detailLabel.Text = detail;
     }
 
-    private void LoadSettings()
-    {
-        try
-        {
-            if (!File.Exists(settingsPath)) return;
-            var settings = JsonSerializer.Deserialize<LauncherSettings>(File.ReadAllText(settingsPath), JsonOptions);
-            if (!string.IsNullOrWhiteSpace(settings?.InstallDirectory))
-                installDirectory = settings.InstallDirectory;
-        }
-        catch { installDirectory = ""; }
-    }
-
-    private async Task<ReleaseInfo?> TryReadCachedReleaseAsync()
-    {
-        try
-        {
-            if (!File.Exists(CachedReleasePath)) return null;
-            return JsonSerializer.Deserialize<ReleaseInfo>(await File.ReadAllTextAsync(CachedReleasePath), JsonOptions);
-        }
-        catch { return null; }
-    }
-
     private void CleanupTempFiles()
     {
         TryDelete(ZipPath);
