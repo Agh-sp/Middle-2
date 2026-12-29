@@ -1,7 +1,14 @@
 #include <iostream>
 #include <clocale>
 #include <mutex>
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
 #include <string_view>
+#include <ctime>
+#if PLATFORM_WINDOWS
+#include <sodium.h>
+#endif
 
 #include "augs/log.h"
 #include "augs/log_path_getters.h"
@@ -172,11 +179,33 @@ int main(const int argc, const char* const * const argv) {
 	if (params.type == app_type::GAME_CLIENT && !params.unit_tests_only && !params.help_only && !params.version_only && !params.version_line_only) {
 		bool launcher_handshake = false;
 		for (int i = 1; i + 3 < argc; ++i) {
-			if (std::string_view(argv[i]) == "--md2-launcher" && argv[i + 1][0] != '\0'
-				&& std::string_view(argv[i + 2]).size() >= 10 && std::string_view(argv[i + 3]).size() == 64) {
-				launcher_handshake = true;
-				break;
+			if (std::string_view(argv[i]) != "--md2-launcher" || argv[i + 1][0] == '\0') continue;
+			const std::string username(argv[i + 1]);
+			const std::string timestamp(argv[i + 2]);
+			const std::string supplied_hash(argv[i + 3]);
+			if (timestamp.empty() || timestamp.find_first_not_of("0123456789") != std::string::npos || supplied_hash.size() != 64) continue;
+			try {
+				const auto issued_at = static_cast<std::time_t>(std::stoll(timestamp));
+				const auto now = std::time(nullptr);
+				if (issued_at <= 0 || std::llabs(static_cast<long long>(now - issued_at)) > 120) continue;
+				const auto handshake_data = username + timestamp;
+				unsigned char digest[crypto_hash_sha256_BYTES] = {};
+				if (crypto_hash_sha256(digest, reinterpret_cast<const unsigned char*>(handshake_data.data()), handshake_data.size()) != 0) continue;
+				static constexpr char hex[] = "0123456789abcdef";
+				std::string expected_hash;
+				expected_hash.reserve(crypto_hash_sha256_BYTES * 2);
+				for (const auto byte : digest) {
+					expected_hash.push_back(hex[byte >> 4]);
+					expected_hash.push_back(hex[byte & 0x0f]);
+				}
+				if (std::equal(expected_hash.begin(), expected_hash.end(), supplied_hash.begin(), [](const char a, const char b) {
+					return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+				})) {
+					launcher_handshake = true;
+					break;
+				}
 			}
+			catch (...) { continue; }
 		}
 		if (!launcher_handshake) {
 			MessageBoxW(nullptr, L"لطفاً بازی را از لانچر دفاع خاورمیانه ۲ اجرا کنید.", L"Middle East Defense 2", MB_OK | MB_ICONWARNING);

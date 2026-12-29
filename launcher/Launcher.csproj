@@ -8,18 +8,28 @@
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <DebugType>none</DebugType>
     <DebugSymbols>false</DebugSymbols>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>Launcher</AssemblyName>
     <RootNamespace>MiddleEastDefense2.Launcher</RootNamespace>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
     <Product>Middle East Defense 2 Launcher</Product>
     <ApplicationIcon>logo.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="logo.png" LogicalName="MiddleEastDefense2.LauncherLogo.png" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="logo.png" LogicalName="MiddleEastDefense2.Launcher.logo.png" />
+    <EmbeddedResource Include="ui\launcher.html" LogicalName="MiddleEastDefense2.Launcher.ui.launcher.html" />
+    <EmbeddedResource Include="ui\launcher.css" LogicalName="MiddleEastDefense2.Launcher.ui.launcher.css" />
+    <EmbeddedResource Include="ui\launcher.js" LogicalName="MiddleEastDefense2.Launcher.ui.launcher.js" />
+    <EmbeddedResource Include="ui\fonts\vazirmatn-arabic.woff2" LogicalName="MiddleEastDefense2.Launcher.ui.fonts.arabic.woff2" />
+    <EmbeddedResource Include="ui\fonts\vazirmatn-latin.woff2" LogicalName="MiddleEastDefense2.Launcher.ui.fonts.latin.woff2" />
+    <EmbeddedResource Include="ui\fonts\OFL.txt" LogicalName="MiddleEastDefense2.Launcher.ui.fonts.OFL.txt" />
   </ItemGroup>
 </Project>
