@@ -629,15 +629,23 @@ internal sealed class LauncherWindow : Form
         try
         {
             const string api = "https://middleeastdefense.ir/middleeastdefense2/api/server_list_json";
-            using var response = await http.GetAsync(api, HttpCompletionOption.ResponseHeadersRead);
+            using var requestCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var response = await http.GetAsync(api, HttpCompletionOption.ResponseHeadersRead, requestCts.Token);
             response.EnsureSuccessStatusCode();
-            await using var stream = await response.Content.ReadAsStreamAsync();
-            using var document = await JsonDocument.ParseAsync(stream);
+            await using var stream = await response.Content.ReadAsStreamAsync(requestCts.Token);
+            using var document = await JsonDocument.ParseAsync(stream, cancellationToken: requestCts.Token);
             var online = document.RootElement.ValueKind == JsonValueKind.Array && document.RootElement.GetArrayLength() > 0;
             serverOnline = online;
             serverStatusLabel.Text = online ? "● سرور ایران: آنلاین" : "● سرور ایران: آفلاین";
             SendUiState();
             serverStatusLabel.ForeColor = online ? AccentColor : ColorTranslator.FromHtml("#E5A65B");
+        }
+        catch (OperationCanceledException)
+        {
+            serverOnline = false;
+            serverStatusLabel.Text = "● سرور ایران: پاسخ نداد (مهلت ۱۵ ثانیه)";
+            SendUiState("پاسخ وضعیت سرور در ۱۵ ثانیه نرسید؛ اتصال شبکه را بررسی کنید.");
+            serverStatusLabel.ForeColor = ColorTranslator.FromHtml("#E5A65B");
         }
         catch
         {
@@ -893,7 +901,8 @@ internal sealed class LauncherWindow : Form
         }
         try
         {
-            using var response = await http.PostAsJsonAsync(LoginApiUrl, new { username = username.Trim(), password });
+            using var requestCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var response = await http.PostAsJsonAsync(LoginApiUrl, new { username = username.Trim(), password }, requestCts.Token);
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             var root = json.RootElement;
             if (response.IsSuccessStatusCode && root.TryGetProperty("ok", out var ok) && ok.GetBoolean()
@@ -912,6 +921,7 @@ internal sealed class LauncherWindow : Form
                 && accountError.TryGetProperty("banReason", out var reason)) message = reason.GetString() ?? message;
             PostUi(new { message = message ?? $"ورود ناموفق بود ({(int)response.StatusCode})." });
         }
+        catch (OperationCanceledException) { PostUi(new { message = "درخواست ورود بیش از ۱۵ ثانیه طول کشید؛ اتصال اینترنت را بررسی و دوباره تلاش کنید." }); }
         catch (Exception ex) { PostUi(new { message = ex.Message }); }
     }
 
@@ -1159,11 +1169,20 @@ internal sealed class LauncherWindow : Form
 
     private async Task<ReleaseInfo> FetchReleaseInfoAsync(CancellationToken token)
     {
-        using var response = await http.GetAsync(DownloadsUrl + "version.json", HttpCompletionOption.ResponseHeadersRead, token);
-        response.EnsureSuccessStatusCode();
-        await using var stream = await response.Content.ReadAsStreamAsync(token);
-        return await JsonSerializer.DeserializeAsync<ReleaseInfo>(stream, JsonOptions, token)
-            ?? throw new InvalidDataException("فایل version.json خالی یا نامعتبر است.");
+        using var requestCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        requestCts.CancelAfter(TimeSpan.FromSeconds(15));
+        try
+        {
+            using var response = await http.GetAsync(DownloadsUrl + "version.json", HttpCompletionOption.ResponseHeadersRead, requestCts.Token);
+            response.EnsureSuccessStatusCode();
+            await using var stream = await response.Content.ReadAsStreamAsync(requestCts.Token);
+            return await JsonSerializer.DeserializeAsync<ReleaseInfo>(stream, JsonOptions, requestCts.Token)
+                ?? throw new InvalidDataException("فایل version.json خالی یا نامعتبر است.");
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            throw new TimeoutException("دریافت اطلاعات نسخه بیش از ۱۵ ثانیه طول کشید؛ اتصال شبکه را بررسی کنید.");
+        }
     }
 
     private static void EnsureNoReparseParents(string installRoot, string relative)
