@@ -4,7 +4,8 @@ param(
     [string]$GameDirectory = (Join-Path $PSScriptRoot '..\hypersomnia'),
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\publish_new'),
     [string]$GameVersion = '',
-    [string]$ReleaseNotesPath = ''
+    [string]$ReleaseNotesPath = '',
+    [switch]$SkipZip
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -13,8 +14,10 @@ $launcherProject = Join-Path $PSScriptRoot 'Launcher.csproj'
 $gameRoot = (Resolve-Path $GameDirectory).Path
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory)
 if ([string]::IsNullOrWhiteSpace($GameVersion)) {
-    $GameVersion = (& git -C $PSScriptRoot rev-parse --short=12 HEAD 2>$null).Trim()
-    if ([string]::IsNullOrWhiteSpace($GameVersion)) { $GameVersion = 'local-' + (Get-Date -Format 'yyyyMMddHHmmss') }
+    $gitVersion = & git -C $PSScriptRoot rev-parse '--short=12' HEAD 2>$null
+    if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace([string]$gitVersion)) {
+        $GameVersion = ([string]$gitVersion).Trim()
+    } else { $GameVersion = 'local-' + (Get-Date -Format 'yyyyMMddHHmmss') }
 }
 if ([string]::IsNullOrWhiteSpace($ReleaseNotesPath)) {
     $ReleaseNotesPath = Join-Path $gameRoot 'release_notes.txt'
@@ -38,12 +41,12 @@ try {
     Write-Host 'Staging game payload and excluding mutable runtime data…'
     $excludedRoots = @('user', 'logs', 'cache', '.git')
     $sourceFiles = Get-ChildItem -LiteralPath $gameRoot -File -Recurse -Force | Where-Object {
-        $relative = $_.FullName.Substring($gameRoot.Length).TrimStart([char[]]@('\', '/'))
+            $relative = $_.FullName.Substring($gameStage.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
         $first = ($relative -split '[\\/]')[0]
         $excludedRoots -notcontains $first
     }
     foreach ($source in $sourceFiles) {
-        $relative = $source.FullName.Substring($gameRoot.Length).TrimStart([char[]]@('\', '/'))
+        $relative = $_.FullName.Substring($gameRoot.Length).TrimStart([char[]]@('\', '/'))
         $destination = Join-Path $gameStage $relative
         New-Item -ItemType Directory -Force (Split-Path -Parent $destination) | Out-Null
         Copy-Item -LiteralPath $source.FullName -Destination $destination -Force
@@ -54,30 +57,44 @@ try {
     if (-not (Test-Path (Join-Path $gameStage 'content'))) { throw 'content directory missing from game payload.' }
 
     $gameZip = Join-Path $outputRoot 'game.zip'
-    Remove-Item -LiteralPath $gameZip -Force -ErrorAction SilentlyContinue
-    $sevenZip = Get-Command 7z -ErrorAction SilentlyContinue
-    if ($sevenZip) {
-        Push-Location $staging
-        try {
-            & $sevenZip.Source a -tzip $gameZip 'hypersomnia' -mx=7 | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "7z packaging failed with exit code $LASTEXITCODE" }
+    if ($SkipZip) {
+        if (-not (Test-Path -LiteralPath $gameZip)) {
+            throw '-SkipZip requires an existing baseline game.zip in OutputDirectory; seed it from the currently deployed archive first.'
         }
-        finally { Pop-Location }
+        Write-Host 'SkipZip is set: keeping the baseline game.zip for a delta deployment.'
     }
     else {
-        Compress-Archive -LiteralPath $gameStage -DestinationPath $gameZip -CompressionLevel Optimal
+        Remove-Item -LiteralPath $gameZip -Force -ErrorAction SilentlyContinue
+        $sevenZip = Get-Command 7z -ErrorAction SilentlyContinue
+        if ($sevenZip) {
+            Push-Location $staging
+            try {
+                & $sevenZip.Source a -tzip $gameZip 'hypersomnia' '-mx=7' | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "7z packaging failed with exit code $LASTEXITCODE" }
+            }
+            finally { Pop-Location }
+        }
+        else {
+            Compress-Archive -LiteralPath $gameStage -DestinationPath $gameZip -CompressionLevel Optimal
+        }
     }
 
-    Copy-Item -LiteralPath $builtLauncher -Destination (Join-Path $outputRoot 'Launcher.exe') -Force
-    Copy-Item -LiteralPath $gameExe -Destination (Join-Path $outputRoot 'middleeastdefense2.exe') -Force
+    $filesRoot = Join-Path $outputRoot 'files'
+    Remove-Item -LiteralPath $filesRoot -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $filesRoot | Out-Null
     $fileEntries = @(
         Get-ChildItem -LiteralPath $gameStage -File -Recurse | Sort-Object FullName | ForEach-Object {
             $relative = $_.FullName.Substring($gameStage.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
+            $destination = Join-Path $filesRoot ($relative.Replace('/', [IO.Path]::DirectorySeparatorChar))
+            New-Item -ItemType Directory -Force (Split-Path -Parent $destination) | Out-Null
+            Copy-Item -LiteralPath $_.FullName -Destination $destination -Force
             [ordered]@{ path = $relative; sha256 = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
         }
     )
     if ($fileEntries.Count -eq 0) { throw 'Refusing to publish an empty files list.' }
 
+    Copy-Item -LiteralPath $builtLauncher -Destination (Join-Path $outputRoot 'Launcher.exe') -Force
+    Copy-Item -LiteralPath $gameExe -Destination (Join-Path $outputRoot 'middleeastdefense2.exe') -Force
     [xml]$launcherProjectXml = Get-Content -LiteralPath $launcherProject -Raw
     $launcherVersion = $launcherProjectXml.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1 -ExpandProperty Version
     if ([string]::IsNullOrWhiteSpace($launcherVersion)) { throw 'Could not read <Version> from Launcher.csproj.' }

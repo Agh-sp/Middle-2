@@ -604,10 +604,8 @@ internal sealed class LauncherWindow : Form
             }
 
             await UpdateServerStatusAsync();
-            if (File.Exists(GameExecutable) && !await IsInstalledGameCurrentAsync(release))
+            if (Directory.Exists(installDirectory))
             {
-                startupVerified = false;
-                SetState("به‌روزرسانی اجباری بازی", "نسخه نصب‌شده قدیمی یا تغییریافته است؛ فایل رسمی جایگزین می‌شود.");
                 await DownloadAndInstallAsync(release, autoInstallExisting: true);
                 return;
             }
@@ -650,24 +648,23 @@ internal sealed class LauncherWindow : Form
         }
     }
 
-    private async Task<bool> IsInstalledGameCurrentAsync(ReleaseInfo release)
+    private async Task<bool> IsInstalledGameCurrentAsync(ReleaseInfo release, CancellationToken token = default)
     {
-        if (string.IsNullOrWhiteSpace(GameExecutable) || !File.Exists(GameExecutable)) return false;
-        if ((File.GetAttributes(Path.GetFullPath(installDirectory)) & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidDataException("پوشهٔ اصلی نصب نمی‌تواند symbolic link یا junction باشد.");
-        if (release.files is null || release.files.Count == 0)
-            throw new InvalidDataException("version.json فاقد فهرست کامل files است؛ اجرای بازی مسدود شد.");
+        if (string.IsNullOrWhiteSpace(installDirectory) || !Directory.Exists(installDirectory)) return false;
         var installRoot = Path.GetFullPath(installDirectory);
+        if ((File.GetAttributes(installRoot) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("پوشهٔ اصلی نصب نمی‌تواند symbolic link یا junction باشد.");
+        ValidateReleaseInfo(release);
         var rootPrefix = installRoot.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "version.txt" };
         var manifestPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var checkedFiles = new List<(ReleaseFile Item, string Relative, string Target, bool Valid)>();
         foreach (var item in release.files)
         {
+            token.ThrowIfCancellationRequested();
             var relative = SafeRelativePath(item.path);
             if (relative.Equals("version.txt", StringComparison.OrdinalIgnoreCase) || !manifestPaths.Add(relative))
                 throw new InvalidDataException("مسیر تکراری یا رزروشده در version.json وجود دارد.");
-            if (item.sha256.Length != 64 || !item.sha256.All(Uri.IsHexDigit))
-                throw new InvalidDataException("هش یکی از فایل‌های manifest نامعتبر است.");
             allowed.Add(relative);
             var target = Path.GetFullPath(Path.Combine(installRoot, relative));
             if (!target.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
@@ -676,36 +673,43 @@ internal sealed class LauncherWindow : Form
             var valid = false;
             if (File.Exists(target))
             {
-                if ((File.GetAttributes(target) & FileAttributes.ReparsePoint) != 0) File.Delete(target);
-                else valid = string.Equals(await ComputeSha256Async(target, CancellationToken.None), item.sha256, StringComparison.OrdinalIgnoreCase);
+                if ((File.GetAttributes(target) & FileAttributes.ReparsePoint) == 0)
+                    valid = string.Equals(await ComputeSha256Async(target, token), item.sha256, StringComparison.OrdinalIgnoreCase);
             }
             else if (Directory.Exists(target))
                 throw new InvalidDataException("یک پوشه با مسیر فایل مورد انتظار برخورد دارد: " + relative);
-            if (!valid)
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                var url = FileBaseUrl + string.Join("/", relative.Split(Path.DirectorySeparatorChar).Select(Uri.EscapeDataString));
-                using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
-                response.EnsureSuccessStatusCode();
-                var temp = target + ".md2repair-" + Guid.NewGuid().ToString("N");
-                await using (var input = await response.Content.ReadAsStreamAsync())
-                await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                    await input.CopyToAsync(output);
-                if (!string.Equals(await ComputeSha256Async(temp, CancellationToken.None), item.sha256, StringComparison.OrdinalIgnoreCase))
-                { TryDelete(temp); throw new InvalidDataException("هش فایل دریافت‌شده معتبر نیست؛ فایل نصب جایگزین نشد."); }
-                File.Move(temp, target, overwrite: true);
-            }
+            checkedFiles.Add((item, relative, target, valid));
         }
-        var executableEntry = release.files.FirstOrDefault(f => f.path.Equals("middleeastdefense2.exe", StringComparison.OrdinalIgnoreCase));
-        if (executableEntry is null || !executableEntry.sha256.Equals(release.gameExeSha256, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("فهرست files باید فایل اجرایی را با gameExeSha256 برابر داشته باشد.");
-        if (!manifestPaths.Contains("default_config.json") || !manifestPaths.Any(p => p.StartsWith("content" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidDataException("فهرست files باید default_config.json و دارایی‌های content را پوشش دهد.");
+
+        var invalidCount = checkedFiles.Count(f => !f.Valid);
+        if (invalidCount * 2 > checkedFiles.Count)
+        {
+            SetState("نیازمند بستهٔ کامل", $"{invalidCount} از {checkedFiles.Count} فایل نیازمند بازیابی‌اند؛ دانلود کامل برای این نصب بهینه‌تر است.");
+            return false;
+        }
+
+        foreach (var file in checkedFiles.Where(f => !f.Valid))
+        {
+            token.ThrowIfCancellationRequested();
+            Directory.CreateDirectory(Path.GetDirectoryName(file.Target)!);
+            if (File.Exists(file.Target) && (File.GetAttributes(file.Target) & FileAttributes.ReparsePoint) != 0)
+                File.Delete(file.Target);
+            var url = FileBaseUrl + string.Join("/", file.Relative.Split(Path.DirectorySeparatorChar).Select(Uri.EscapeDataString));
+            using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
+            response.EnsureSuccessStatusCode();
+            var temp = file.Target + ".md2repair-" + Guid.NewGuid().ToString("N");
+            await using (var input = await response.Content.ReadAsStreamAsync(token))
+            await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.WriteThrough))
+                await input.CopyToAsync(output, token);
+            if (!string.Equals(await ComputeSha256Async(temp, token), file.Item.sha256, StringComparison.OrdinalIgnoreCase))
+            { TryDelete(temp); throw new InvalidDataException("هش فایل دریافت‌شده معتبر نیست؛ فایل نصب جایگزین نشد: " + file.Relative); }
+            File.Move(temp, file.Target, overwrite: true);
+        }
 
         RemoveUnexpectedInstallFiles(installRoot, allowed);
-        var marker = Path.Combine(installDirectory, "version.txt");
-        await File.WriteAllTextAsync(marker, release.version);
-        return File.Exists(GameExecutable);
+        await File.WriteAllTextAsync(Path.Combine(installRoot, "version.txt"), release.version, token);
+        return File.Exists(GameExecutable) &&
+            string.Equals(await ComputeSha256Async(GameExecutable, token), release.gameExeSha256, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task<bool> TryScheduleLauncherUpdateAsync(ReleaseInfo release)
@@ -869,6 +873,11 @@ internal sealed class LauncherWindow : Form
             await VerifyAndLaunchAsync();
             return;
         }
+        if (Directory.Exists(installDirectory))
+        {
+            await DownloadAndInstallAsync(autoInstallExisting: true);
+            return;
+        }
         if (File.Exists(ZipPath) && File.Exists(CachedReleasePath))
             await InstallCachedPackageAsync();
         else
@@ -929,7 +938,7 @@ internal sealed class LauncherWindow : Form
             if (!await IsInstalledGameCurrentAsync(release))
             {
                 startupVerified = false;
-                await DownloadAndInstallAsync(release, autoInstallExisting: true);
+                await DownloadAndInstallAsync(release, autoInstallExisting: true, integrityAlreadyChecked: true);
                 return;
             }
             startupVerified = true;
@@ -952,7 +961,7 @@ internal sealed class LauncherWindow : Form
         }
     }
 
-    private async Task DownloadAndInstallAsync(ReleaseInfo? knownRelease = null, bool autoInstallExisting = false, bool forceRepair = false)
+    private async Task DownloadAndInstallAsync(ReleaseInfo? knownRelease = null, bool autoInstallExisting = false, bool forceRepair = false, bool integrityAlreadyChecked = false)
     {
         if (isBusy) return;
         isBusy = true;
@@ -968,7 +977,7 @@ internal sealed class LauncherWindow : Form
             currentRelease = release;
             ValidateReleaseInfo(release);
             SendUiState();
-            if (!forceRepair && File.Exists(GameExecutable) && await IsInstalledGameCurrentAsync(release))
+            if (Directory.Exists(installDirectory) && !integrityAlreadyChecked && await IsInstalledGameCurrentAsync(release, token))
             {
                 startupVerified = true;
                 SetState("بازی به‌روز و تأییدشده است", $"نسخهٔ {release.version} آمادهٔ اجراست.");
@@ -1088,7 +1097,7 @@ internal sealed class LauncherWindow : Form
     private async Task PromptForInstallLocationAndInstallAsync(ReleaseInfo release, CancellationToken token, bool autoInstallExisting = false)
     {
         token.ThrowIfCancellationRequested();
-        if (!(autoInstallExisting && File.Exists(GameExecutable)))
+        if (!(autoInstallExisting && Directory.Exists(installDirectory)))
         {
             using var dialog = new FolderBrowserDialog
             {
