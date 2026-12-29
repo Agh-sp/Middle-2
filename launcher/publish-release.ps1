@@ -11,7 +11,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $launcherProject = Join-Path $PSScriptRoot 'Launcher.csproj'
-$gameRoot = (Resolve-Path $GameDirectory).Path
+$gameRoot = (Resolve-Path $GameDirectory).ProviderPath
 $outputRoot = [IO.Path]::GetFullPath($OutputDirectory)
 if ([string]::IsNullOrWhiteSpace($GameVersion)) {
     $gitVersion = & git -C $PSScriptRoot rev-parse '--short=12' HEAD 2>$null
@@ -41,12 +41,12 @@ try {
     Write-Host 'Staging game payload and excluding mutable runtime data…'
     $excludedRoots = @('user', 'logs', 'cache', '.git')
     $sourceFiles = Get-ChildItem -LiteralPath $gameRoot -File -Recurse -Force | Where-Object {
-            $relative = $_.FullName.Substring($gameStage.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
+            $relative = $_.FullName.Substring($gameRoot.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
         $first = ($relative -split '[\\/]')[0]
         $excludedRoots -notcontains $first
     }
     foreach ($source in $sourceFiles) {
-        $relative = $_.FullName.Substring($gameRoot.Length).TrimStart([char[]]@('\', '/'))
+        $relative = $source.FullName.Substring($gameRoot.Length).TrimStart([char[]]@('\', '/'))
         $destination = Join-Path $gameStage $relative
         New-Item -ItemType Directory -Force (Split-Path -Parent $destination) | Out-Null
         Copy-Item -LiteralPath $source.FullName -Destination $destination -Force

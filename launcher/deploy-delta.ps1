@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$PublishDirectory = (Join-Path $PSScriptRoot '..\publish_new'),
     [string]$DownloadsDirectory = '/srv/middleeastdefense2/downloads',
@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $publishRoot = (Resolve-Path $PublishDirectory).Path
 $newManifestPath = Join-Path $publishRoot 'version.json'
-$newManifest = Get-Content -LiteralPath $newManifestPath -Raw | ConvertFrom-Json -AsHashtable
+$newManifest = Get-Content -LiteralPath $newManifestPath -Raw | ConvertFrom-Json
 if (-not $newManifest.files -or -not (Test-Path (Join-Path $publishRoot 'Launcher.exe'))) { throw 'publish_new is missing version.json, files/, or Launcher.exe.' }
 if (-not (Test-Path (Join-Path $publishRoot 'files'))) { throw 'publish_new/files is missing.' }
 
@@ -144,7 +144,7 @@ mv -f -- "`$downloads/version.json.delta" "`$downloads/version.json"
 rm -rf -- "`$work"
 "@
     $remoteScriptPath = Join-Path $work 'deploy.sh'
-    [IO.File]::WriteAllText($remoteScriptPath, $remoteScript, [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($remoteScriptPath, ($remoteScript -replace "`r`n", "`n"), [Text.UTF8Encoding]::new($false))
     $tarPath = Join-Path $work 'delta.tar.gz'
     $tar = Get-Command tar -ErrorAction Stop
     Invoke-Checked $tar.Source @('-czf', $tarPath, '-C', $payloadRoot, '.')
