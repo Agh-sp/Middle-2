@@ -1,6 +1,14 @@
 #include <unordered_set>
 #include <cstdint>
 #include <cstdlib>
+#include <algorithm>
+#include <array>
+#include <string>
+#include <mutex>
+#include <thread>
+#include <atomic>
+#include "3rdparty/include_httplib.h"
+#include <nlohmann/json.hpp>
 /*
 	BEFORE YOU CONTINUE:
 
@@ -887,6 +895,25 @@ work_result work(
 #endif
 
 	WEBSTATIC auto& config = *config_ptr;
+
+	WEBSTATIC bool md2_nickname_pending = false;
+#if PLATFORM_WINDOWS
+	WEBSTATIC const std::string md2_username = std::getenv("MD2_ACCOUNT_USERNAME") ? std::getenv("MD2_ACCOUNT_USERNAME") : "";
+	WEBSTATIC const std::string md2_password = std::getenv("MD2_ACCOUNT_PASSWORD") ? std::getenv("MD2_ACCOUNT_PASSWORD") : "";
+	WEBSTATIC std::string md2_nickname = std::getenv("MD2_ACCOUNT_NICKNAME") ? std::getenv("MD2_ACCOUNT_NICKNAME") : "";
+	md2_nickname_pending = !md2_username.empty() && md2_nickname.empty();
+	WEBSTATIC std::array<char, 128> md2_nickname_input = {};
+	WEBSTATIC std::mutex md2_nickname_mutex;
+	WEBSTATIC std::thread md2_nickname_worker;
+	WEBSTATIC std::atomic<bool> md2_nickname_request_running = false;
+	WEBSTATIC std::string md2_nickname_error;
+	WEBSTATIC std::string md2_nickname_result;
+	WEBSTATIC bool md2_nickname_popup_opened = false;
+	if (!md2_nickname.empty()) {
+		config.client.nickname = md2_nickname;
+		config.client.signed_in.nickname = md2_nickname;
+	}
+#endif
 
 	/*
 		A ranked instance's vars: the given "server" vars with each config file's "instance_vars": { "ranked": ... }
@@ -5836,6 +5863,92 @@ work_result work(
 				perform_quick_play();
 #endif
 
+#if PLATFORM_WINDOWS
+				if (!md2_nickname.empty()) {
+					config.client.nickname = md2_nickname;
+					config.client.signed_in.nickname = md2_nickname;
+					last_saved_config.client.nickname = md2_nickname;
+					last_saved_config.client.signed_in.nickname = md2_nickname;
+				}
+				if (md2_nickname_pending) {
+					if (!md2_nickname_popup_opened) {
+						ImGui::OpenPopup("انتخاب نام مستعار بازیکن");
+						md2_nickname_popup_opened = true;
+					}
+					augs::imgui::center_next_window(vec2(0.42f, 0.34f), ImGuiCond_Always);
+					if (ImGui::BeginPopupModal("انتخاب نام مستعار بازیکن", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) {
+						ImGui::TextUnformatted("یک نام مستعار ۳ تا ۲۰ نویسه‌ای انتخاب کنید.");
+						ImGui::SetNextItemWidth(360.0f);
+						ImGui::InputText("##md2_nickname", md2_nickname_input.data(), md2_nickname_input.size());
+						const std::string nickname_text(md2_nickname_input.data());
+						auto utf8_characters = [](const std::string& text) {
+							return std::count_if(text.begin(), text.end(), [](unsigned char ch) { return (ch & 0xc0) != 0x80; });
+						};
+						{
+							std::lock_guard<std::mutex> lock(md2_nickname_mutex);
+							if (!md2_nickname_error.empty()) {
+								ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.25f, 0.25f, 1.0f));
+								ImGui::TextWrapped("%s", md2_nickname_error.c_str());
+								ImGui::PopStyleColor();
+							}
+						}
+						if (md2_nickname_request_running.load()) ImGui::TextUnformatted("در حال ثبت نام مستعار...");
+						const bool valid_length = utf8_characters(nickname_text) >= 3 && utf8_characters(nickname_text) <= 20;
+						if (!md2_nickname_request_running.load() && valid_length && ImGui::Button("ثبت و ورود به بازی")) {
+							md2_nickname_error.clear();
+							md2_nickname_request_running = true;
+							if (md2_nickname_worker.joinable()) md2_nickname_worker.join();
+							md2_nickname_worker = std::thread([nickname_text]() {
+								std::string error;
+								std::string accepted;
+#if BUILD_OPENSSL
+								try {
+									httplib::SSLClient client("middleeastdefense.ir");
+									client.set_connection_timeout(10, 0);
+									client.set_read_timeout(15, 0);
+									client.set_write_timeout(10, 0);
+									nlohmann::json body = {{"username", md2_username}, {"password", md2_password}, {"nickname", nickname_text}};
+									auto response = client.Post("/", body.dump(), "application/json");
+									if (response) {
+										auto data = nlohmann::json::parse(response->body, nullptr, false);
+										if (response->status == 200 && data.is_object() && data.value("ok", false) && data.contains("account") && data["account"].is_object())
+											accepted = data["account"].value("nickname", nickname_text);
+										else if (data.is_object()) error = data.value("message", "ثبت نام مستعار انجام نشد.");
+										else error = "پاسخ سرور قابل خواندن نیست.";
+									}
+									else error = "اتصال به سرور برقرار نشد؛ اینترنت را بررسی کنید.";
+								}
+								catch (const std::exception&) { error = "ارتباط با سرور ناموفق بود؛ دوباره تلاش کنید."; }
+#else
+								error = "در این نسخه، اتصال امن به سرور در دسترس نیست.";
+#endif
+								std::lock_guard<std::mutex> lock(md2_nickname_mutex);
+								md2_nickname_error = std::move(error);
+								md2_nickname_result = std::move(accepted);
+								md2_nickname_request_running = false;
+							});
+						}
+						{
+							std::lock_guard<std::mutex> lock(md2_nickname_mutex);
+							if (!md2_nickname_result.empty()) {
+								if (md2_nickname_worker.joinable()) md2_nickname_worker.join();
+								md2_nickname = md2_nickname_result;
+								_putenv_s("MD2_ACCOUNT_NICKNAME", md2_nickname.c_str());
+								config.client.nickname = md2_nickname;
+								config.client.signed_in.nickname = md2_nickname;
+								last_saved_config.client.nickname = md2_nickname;
+								last_saved_config.client.signed_in.nickname = md2_nickname;
+								save_runtime_prefs();
+								md2_nickname_result.clear();
+								md2_nickname_pending = false;
+								ImGui::CloseCurrentPopup();
+							}
+						}
+						config.client.nickname = md2_nickname;
+						ImGui::EndPopup();
+					}
+				}
+#endif
 				streaming.display_loading_progress();
 			},
 
@@ -7428,7 +7541,7 @@ work_result work(
 
 								const bool modal_open = ImGui::GetTopMostAndVisiblePopupModal() != nullptr;
 
-								if (main_menu_gui.show && !settings_gui.key_damaged && !modal_open) {
+								if (main_menu_gui.show && !settings_gui.key_damaged && !modal_open && !md2_nickname_pending) {
 									main_menu_gui.control(create_menu_context(main_menu_gui), e, do_main_menu_option);
 								}
 

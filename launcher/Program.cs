@@ -111,6 +111,8 @@ internal sealed class LauncherWindow : Form
     private Panel? progressFooter;
     private bool startupVerified;
     private string authenticatedUsername = "";
+    private string authenticatedPassword = "";
+    private string authenticatedNickname = "";
     private readonly TextBox usernameInput = new();
     private readonly TextBox passwordInput = new();
     private readonly ModernButton pauseButton = new("توقف", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
@@ -296,6 +298,7 @@ internal sealed class LauncherWindow : Form
         {
             loggedIn = !string.IsNullOrWhiteSpace(authenticatedUsername),
             username = authenticatedUsername,
+            nickname = authenticatedNickname,
             busy = isBusy,
             ready = startupVerified,
             installed = File.Exists(GameExecutable),
@@ -1017,6 +1020,10 @@ internal sealed class LauncherWindow : Form
                 && (!account.TryGetProperty("game", out var game) || game.GetString() == "med2"))
             {
                 authenticatedUsername = accountName.GetString() ?? username.Trim();
+                authenticatedPassword = password;
+                authenticatedNickname = account.TryGetProperty("nickname", out var nicknameNode) && nicknameNode.ValueKind == JsonValueKind.String
+                    ? nicknameNode.GetString()?.Trim() ?? ""
+                    : "";
                 currentStatus = "خوش آمدید";
                 currentDetail = "برای اجرای بازی، یکپارچگی فایل‌ها بررسی خواهد شد.";
                 SendUiState();
@@ -1650,6 +1657,9 @@ internal sealed class LauncherWindow : Form
             startInfo.ArgumentList.Add(authenticatedUsername);
             startInfo.ArgumentList.Add(launchTimestamp);
             startInfo.ArgumentList.Add(launchProof);
+            startInfo.Environment["MD2_ACCOUNT_USERNAME"] = authenticatedUsername;
+            startInfo.Environment["MD2_ACCOUNT_PASSWORD"] = authenticatedPassword;
+            startInfo.Environment["MD2_ACCOUNT_NICKNAME"] = authenticatedNickname;
             Process.Start(startInfo);
         }
         catch (Exception ex) { SetState("اجرای بازی ناموفق بود", ex.Message); }
