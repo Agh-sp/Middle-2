@@ -767,33 +767,35 @@ internal sealed class LauncherWindow : Form
             try
             {
                 await using var input = await response.Content.ReadAsStreamAsync(token);
-                await using var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.WriteThrough);
                 var buffer = new byte[81920];
                 long fileReceived = 0;
                 int read;
-                while (true)
                 {
-                    if (isPaused)
+                    await using var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.WriteThrough);
+                    while (true)
                     {
-                        repairClock.Stop();
-                        await (resumeSignal?.Task ?? Task.CompletedTask).WaitAsync(token);
-                        repairClock.Start();
+                        if (isPaused)
+                        {
+                            repairClock.Stop();
+                            await (resumeSignal?.Task ?? Task.CompletedTask).WaitAsync(token);
+                            repairClock.Start();
+                        }
+                        read = await input.ReadAsync(buffer.AsMemory(), token);
+                        if (read == 0) break;
+                        await output.WriteAsync(buffer.AsMemory(0, read), token);
+                        fileReceived += read;
+                        repairBytes += read;
+                        var fileFraction = fileLength > 0 ? Math.Clamp(fileReceived / (double)fileLength, 0, 1) : 0;
+                        currentProgress = (repairIndex + fileFraction) * 100d / repairFiles.Count;
+                        currentSpeed = repairClock.Elapsed.TotalSeconds > 0 ? repairBytes / repairClock.Elapsed.TotalSeconds : 0;
+                        progressIndeterminate = fileLength <= 0;
+                        currentProgressLabel = fileLength > 0
+                            ? $"{currentProgress:0}% · {currentSpeed / 1024d / 1024d:0.0} MB/s"
+                            : $"{FormatBytes(repairBytes)} · {FormatBytesPerSecond(currentSpeed)}";
+                        PostUi(new { progress = currentProgress, speed = currentSpeed / 1024d / 1024d, progressLabel = currentProgressLabel, indeterminate = progressIndeterminate, busy = isBusy });
                     }
-                    read = await input.ReadAsync(buffer.AsMemory(), token);
-                    if (read == 0) break;
-                    await output.WriteAsync(buffer.AsMemory(0, read), token);
-                    fileReceived += read;
-                    repairBytes += read;
-                    var fileFraction = fileLength > 0 ? Math.Clamp(fileReceived / (double)fileLength, 0, 1) : 0;
-                    currentProgress = (repairIndex + fileFraction) * 100d / repairFiles.Count;
-                    currentSpeed = repairClock.Elapsed.TotalSeconds > 0 ? repairBytes / repairClock.Elapsed.TotalSeconds : 0;
-                    progressIndeterminate = fileLength <= 0;
-                    currentProgressLabel = fileLength > 0
-                        ? $"{currentProgress:0}% · {currentSpeed / 1024d / 1024d:0.0} MB/s"
-                        : $"{FormatBytes(repairBytes)} · {FormatBytesPerSecond(currentSpeed)}";
-                    PostUi(new { progress = currentProgress, speed = currentSpeed / 1024d / 1024d, progressLabel = currentProgressLabel, indeterminate = progressIndeterminate, busy = isBusy });
+                    await output.FlushAsync(token);
                 }
-                await output.FlushAsync(token);
                 if (!string.Equals(await ComputeSha256Async(temp, token), file.Item.sha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("هش فایل دریافت‌شده معتبر نیست؛ فایل نصب جایگزین نشد: " + file.Relative);
                 File.Move(temp, file.Target, overwrite: true);
