@@ -53,6 +53,26 @@ try {
         New-Item -ItemType Directory -Force (Split-Path -Parent $destination) | Out-Null
         Copy-Item -LiteralPath $source.FullName -Destination $destination -Force
     }
+    Write-Host 'Encrypting staged JSON configuration and assets…'
+    $jsonKey = [Text.Encoding]::UTF8.GetBytes('MD2-json-obfuscation-key-v1')
+    $jsonMagic = [byte[]]@(0x4D, 0x44, 0x32, 0x45, 0x4E, 0x43, 0x01)
+    foreach ($jsonFile in (Get-ChildItem -LiteralPath $gameStage -Filter '*.json' -File -Recurse -Force)) {
+        $plain = [IO.File]::ReadAllBytes($jsonFile.FullName)
+        $hmac = [Security.Cryptography.HMACSHA256]::new($jsonKey)
+        try { $mac = $hmac.ComputeHash($plain) } finally { $hmac.Dispose() }
+        $cipher = New-Object byte[] $plain.Length
+        for ($i = 0; $i -lt $plain.Length; $i++) {
+            $positionMask = (($i * 31 + 0x5A) -band 0xFF)
+            $blockMask = (($i -shr 3) -band 0xFF)
+            $cipher[$i] = [byte]($plain[$i] -bxor $jsonKey[$i % $jsonKey.Length] -bxor $positionMask -bxor $blockMask)
+        }
+        $packed = New-Object byte[] ($jsonMagic.Length + $mac.Length + $cipher.Length)
+        [Array]::Copy($jsonMagic, 0, $packed, 0, $jsonMagic.Length)
+        [Array]::Copy($mac, 0, $packed, $jsonMagic.Length, $mac.Length)
+        [Array]::Copy($cipher, 0, $packed, $jsonMagic.Length + $mac.Length, $cipher.Length)
+        [IO.File]::WriteAllBytes($jsonFile.FullName, $packed)
+        [Array]::Clear($plain, 0, $plain.Length)
+    }
     $gameExe = Join-Path $gameStage 'middleeastdefense2.exe'
     if (-not (Test-Path $gameExe)) { throw "Required game executable missing: $gameExe" }
     if (-not (Test-Path (Join-Path $gameStage 'default_config.json'))) { throw 'default_config.json missing from game payload.' }

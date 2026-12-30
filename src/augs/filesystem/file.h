@@ -8,6 +8,7 @@
 #include <filesystem>
 
 #include "augs/filesystem/path.h"
+#include "augs/filesystem/md2_json_encryption.h"
 #if PLATFORM_WEB
 #include "augs/log.h"
 #endif
@@ -113,22 +114,16 @@ namespace augs {
 
 	inline auto file_to_string(const path_type& path) {
 		auto t = with_exceptions<std::ifstream>();
-		t.open(path);
+		t.open(path, std::ios::in | std::ios::binary);
 
 		std::stringstream buffer;
 		buffer << t.rdbuf();
 
-		return buffer.str();
+		return md2_json_encryption::decode(buffer.str());
 	}
 
 	inline auto file_to_string_crlf_to_lf(const path_type& path) {
-		auto t = with_exceptions<std::ifstream>();
-		t.open(path);
-
-		std::stringstream buffer;
-		buffer << t.rdbuf();
-
-		auto out = buffer.str();
+		auto out = file_to_string(path);
 		crlf_to_lf(out);
 		return out;
 	}
