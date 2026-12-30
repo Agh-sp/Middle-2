@@ -43,7 +43,9 @@ try {
     $sourceFiles = Get-ChildItem -LiteralPath $gameRoot -File -Recurse -Force | Where-Object {
             $relative = $_.FullName.Substring($gameRoot.Length).TrimStart([char[]]@('\', '/')).Replace('\', '/')
         $first = ($relative -split '[\\/]')[0]
-        $excludedRoots -notcontains $first
+        $excludedRoots -notcontains $first -and
+            $_.Extension -notin @('.md', '.markdown') -and
+            $_.Name -notmatch '^(CHANGELOG|CONTRIBUTING|README)(\.|$)'
     }
     foreach ($source in $sourceFiles) {
         $relative = $source.FullName.Substring($gameRoot.Length).TrimStart([char[]]@('\', '/'))

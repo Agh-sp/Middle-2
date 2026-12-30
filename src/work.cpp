@@ -5908,7 +5908,7 @@ work_result work(
 									client.set_read_timeout(15, 0);
 									client.set_write_timeout(10, 0);
 									nlohmann::json body = {{"username", md2_username}, {"password", md2_password}, {"nickname", nickname_text}};
-									auto response = client.Post("/", body.dump(), "application/json");
+									auto response = client.Post("/api/med2/nickname", body.dump(), "application/json");
 									if (response) {
 										auto data = nlohmann::json::parse(response->body, nullptr, false);
 										if (response->status == 200 && data.is_object() && data.value("ok", false) && data.contains("account") && data["account"].is_object())
