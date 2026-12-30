@@ -1,6 +1,7 @@
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <thread>
 #include <algorithm>
@@ -4232,6 +4233,11 @@ void settings_gui_state::perform(
 								auto scope = maybe_disabled_cols({}, true);
 								input_text(label, shown, ImGuiInputTextFlags_ReadOnly);
 								tooltip_on_hover(typesafe_sprintf(augs::localization::tr("settings.use_profile_tip", "Uncheck \"Use my %x name and avatar\" to use your own."), signed_in.provider_label));
+							}
+							else if (const auto* const account_nickname = std::getenv("MD2_ACCOUNT_NICKNAME"); account_nickname != nullptr && *account_nickname != '\0') {
+								auto shown = std::string(account_nickname);
+								auto scope = maybe_disabled_cols({}, true);
+								input_text(label, shown, ImGuiInputTextFlags_ReadOnly);
 							}
 							else {
 								revertable_input_text(label, scope_cfg.nickname);

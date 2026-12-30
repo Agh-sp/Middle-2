@@ -85,9 +85,11 @@ internal sealed class LauncherWindow : Form
     private bool serverStatusCheckInProgress;
     private readonly WebView2 browser = new() { Dock = DockStyle.Fill };
     private ReleaseInfo? currentRelease;
-    private string currentStatus = "در حال آماده‌سازی لانچر…";
-    private string currentDetail = "";
+    private string currentStatus = "در حال بررسی فایل‌ها...";
+    private string currentDetail = "نسخه و فایل‌های بازی بررسی می‌شوند.";
     private double currentProgress;
+    private bool progressIndeterminate;
+    private string currentProgressLabel = "0% · 0.0 MB/s";
     private bool serverOnline;
     private readonly string tempDirectory = Path.Combine(Path.GetTempPath(), "MD2_Setup");
     private readonly string settingsPath = Path.Combine(
@@ -101,7 +103,7 @@ internal sealed class LauncherWindow : Form
     private readonly Label serverStatusLabel = new();
     private readonly Label gameVersionLabel = new();
     private readonly SmoothProgressBar progressBar = new();
-    private readonly ModernButton actionButton = new("ورود به نبرد", AccentColor, ColorTranslator.FromHtml("#0794B2"));
+    private readonly ModernButton actionButton = new("شروع بازی", AccentColor, ColorTranslator.FromHtml("#0794B2"));
     private readonly ModernButton updateButton = new("به‌روزرسانی", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private readonly ModernButton settingsButton = new("⚙", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private HeroPanel? heroPanel;
@@ -109,6 +111,8 @@ internal sealed class LauncherWindow : Form
     private Panel? progressFooter;
     private bool startupVerified;
     private string authenticatedUsername = "";
+    private string authenticatedPassword = "";
+    private string authenticatedNickname = "";
     private readonly TextBox usernameInput = new();
     private readonly TextBox passwordInput = new();
     private readonly ModernButton pauseButton = new("توقف", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
@@ -166,8 +170,8 @@ internal sealed class LauncherWindow : Form
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "راه‌اندازی WebView2 ناموفق بود. Microsoft Edge WebView2 Runtime را نصب کنید.\n" + ex.Message,
-                    "خطای اجرای لانچر", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "لانچر شروع نشد. بررسی کنید WebView2 Runtime نصب باشد.\n" + ex.Message,
+                    "خطای لانچر", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
             }
         };
@@ -294,6 +298,7 @@ internal sealed class LauncherWindow : Form
         {
             loggedIn = !string.IsNullOrWhiteSpace(authenticatedUsername),
             username = authenticatedUsername,
+            nickname = authenticatedNickname,
             busy = isBusy,
             ready = startupVerified,
             installed = File.Exists(GameExecutable),
@@ -305,7 +310,9 @@ internal sealed class LauncherWindow : Form
             status = currentStatus,
             detail = currentDetail,
             progress = currentProgress,
-            speed = currentSpeed,
+            speed = currentSpeed / 1024d / 1024d,
+            progressLabel = currentProgressLabel,
+            indeterminate = progressIndeterminate,
             paused = isPaused,
             message
         });
@@ -328,7 +335,7 @@ internal sealed class LauncherWindow : Form
 
         var tagline = new Label
         {
-            Text = "TACTICAL COMBAT  •  OFFICIAL CLIENT",
+            Text = "نسخه رسمی بازی",
             Bounds = new Rectangle(31, 126, 292, 25),
             Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
             ForeColor = ColorTranslator.FromHtml("#A7B4C5"),
@@ -446,7 +453,7 @@ internal sealed class LauncherWindow : Form
         patchNotesLabel.RightToLeft = RightToLeft.Yes;
         patchNotesLabel.UseCompatibleTextRendering = false;
         patchNotesLabel.AutoEllipsis = true;
-        patchNotesLabel.Text = "بهبودهای پایداری، اصلاحات فنی و آماده‌سازی برای نبردهای تازه.";
+        patchNotesLabel.Text = "آخرین تغییرات بازی در این بخش نمایش داده می‌شود.";
         notesCard.Controls.Add(patchNotesLabel);
         layout.Controls.Add(notesCard, 0, 1);
 
@@ -481,7 +488,7 @@ internal sealed class LauncherWindow : Form
             RightToLeft = RightToLeft.Yes
         };
         ConfigureActionButton(actionButton, 224, 52, 10.5F, FontStyle.Bold);
-        actionButton.Text = "▶  ورود به نبرد";
+        actionButton.Text = "ورود به حساب";
         actionButton.Click += async (_, _) => await OnPrimaryActionAsync();
         ConfigureActionButton(updateButton, 126, 52, 9F, FontStyle.Bold);
         updateButton.Click += async (_, _) => await DownloadAndInstallAsync(autoInstallExisting: true);
@@ -596,16 +603,20 @@ internal sealed class LauncherWindow : Form
     {
         if (isBusy) return;
         startupVerified = false;
+        currentProgress = 0;
+        currentSpeed = 0;
+        progressIndeterminate = false;
+        currentProgressLabel = "0% · 0.0 MB/s";
         actionButton.Enabled = false;
         updateButton.Enabled = false;
-        SetState("در حال بررسی نسخه و امنیت فایل‌ها...", "برای ورود به بازی، نسخهٔ رسمی و فایل اجرایی بررسی می‌شود.");
+        SetState("در حال بررسی فایل‌ها...", "در حال بررسی نسخه و سلامت فایل‌های بازی.");
         try
         {
             var release = await FetchReleaseInfoAsync(CancellationToken.None);
             currentRelease = release;
             ValidateReleaseInfo(release);
             patchNotesLabel.Text = string.IsNullOrWhiteSpace(release.notes)
-                ? "بهبودهای پایداری، اصلاحات فنی و آماده‌سازی برای نبردهای تازه."
+                ? "آخرین تغییرات بازی در این بخش نمایش داده می‌شود."
                 : release.notes.Trim();
             gameVersionLabel.Text = $"نسخهٔ بازی: {release.version}";
 
@@ -616,29 +627,31 @@ internal sealed class LauncherWindow : Form
             }
 
             await UpdateServerStatusAsync();
+            SetState("در حال بررسی فایل‌ها...", "نسخهٔ بازی و فایل‌های نصب‌شده بررسی می‌شوند.");
             if (Directory.Exists(installDirectory))
-            {
                 await DownloadAndInstallAsync(release, autoInstallExisting: true);
-                if (startupVerified)
-                {
-                    startupVerified = true;
-                    UpdateActionState();
-                    SendUiState();
-                }
-                return;
-            }
+            else
+                await DownloadAndInstallAsync(release);
 
-            startupVerified = true;
-            UpdateActionState();
-            SetState(File.Exists(GameExecutable) ? "نسخهٔ رسمی تأیید شد" : "آمادهٔ دریافت بازی",
-                File.Exists(GameExecutable) ? "فایل اجرایی و نسخه با انتشار رسمی مطابقت دارند." : "برای دریافت، ورود به نبرد را انتخاب کنید.");
+            if (startupVerified && File.Exists(GameExecutable))
+            {
+                startupVerified = true;
+                UpdateActionState(updateStatus: false);
+                SetState("آماده اجرا", $"نسخهٔ {release.version} نصب و تأیید شد.");
+                SendUiState();
+            }
         }
         catch (Exception ex)
         {
             startupVerified = false;
+            currentProgress = 0;
+            currentSpeed = 0;
+            progressIndeterminate = false;
+            currentProgressLabel = "ناموفق";
             actionButton.Enabled = false;
             updateButton.Enabled = false;
-            SetState("بررسی امنیتی انجام نشد", ex.Message);
+            SetState("خطا در بررسی فایل‌ها", ex.Message);
+            SendUiState();
         }
     }
 
@@ -691,9 +704,17 @@ internal sealed class LauncherWindow : Form
         var allowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "version.txt" };
         var manifestPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var checkedFiles = new List<(ReleaseFile Item, string Relative, string Target, bool Valid)>();
+        var verificationIndex = 0;
         foreach (var item in release.files)
         {
             token.ThrowIfCancellationRequested();
+            if (isPaused)
+                await (resumeSignal?.Task ?? Task.CompletedTask).WaitAsync(token);
+            currentProgress = verificationIndex * 100d / release.files.Count;
+            progressIndeterminate = false;
+            currentProgressLabel = $"بررسی فایل {verificationIndex + 1} از {release.files.Count}";
+            SetState("در حال بررسی فایل‌ها...", currentProgressLabel);
+
             var relative = SafeRelativePath(item.path);
             if (relative.Equals("version.txt", StringComparison.OrdinalIgnoreCase) || !manifestPaths.Add(relative))
                 throw new InvalidDataException("مسیر تکراری یا رزروشده در version.json وجود دارد.");
@@ -711,33 +732,92 @@ internal sealed class LauncherWindow : Form
             else if (Directory.Exists(target))
                 throw new InvalidDataException("یک پوشه با مسیر فایل مورد انتظار برخورد دارد: " + relative);
             checkedFiles.Add((item, relative, target, valid));
+            verificationIndex++;
+            currentProgress = verificationIndex * 100d / release.files.Count;
+            currentProgressLabel = $"بررسی فایل {verificationIndex} از {release.files.Count}";
+            PostUi(new { progress = currentProgress, speed = 0d, progressLabel = currentProgressLabel, indeterminate = false, busy = isBusy });
         }
 
         var invalidCount = checkedFiles.Count(f => !f.Valid);
         if (invalidCount * 2 > checkedFiles.Count)
         {
-            SetState("نیازمند بستهٔ کامل", $"{invalidCount} از {checkedFiles.Count} فایل نیازمند بازیابی‌اند؛ دانلود کامل برای این نصب بهینه‌تر است.");
+            SetState("در حال دریافت بستهٔ کامل", $"{invalidCount} از {checkedFiles.Count} فایل نیازمند بازیابی‌اند؛ دانلود کامل برای این نصب بهینه‌تر است.");
             return false;
         }
 
-        foreach (var file in checkedFiles.Where(f => !f.Valid))
+        var repairFiles = checkedFiles.Where(f => !f.Valid).ToList();
+        if (repairFiles.Count > 0)
+        {
+            currentProgress = 0;
+            currentSpeed = 0;
+            currentProgressLabel = $"بازیابی ۰ از {repairFiles.Count} فایل";
+        }
+        var repairClock = Stopwatch.StartNew();
+        long repairBytes = 0;
+        for (var repairIndex = 0; repairIndex < repairFiles.Count; repairIndex++)
         {
             token.ThrowIfCancellationRequested();
+            var file = repairFiles[repairIndex];
+            SetState("در حال دریافت فایل‌های ناقص...", $"فایل {repairIndex + 1} از {repairFiles.Count}: {file.Relative}");
             Directory.CreateDirectory(Path.GetDirectoryName(file.Target)!);
             if (File.Exists(file.Target) && (File.GetAttributes(file.Target) & FileAttributes.ReparsePoint) != 0)
                 File.Delete(file.Target);
             var url = FileBaseUrl + string.Join("/", file.Relative.Split(Path.DirectorySeparatorChar).Select(Uri.EscapeDataString));
             using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
             response.EnsureSuccessStatusCode();
+            var fileLength = response.Content.Headers.ContentLength ?? -1;
             var temp = file.Target + ".md2repair-" + Guid.NewGuid().ToString("N");
-            await using (var input = await response.Content.ReadAsStreamAsync(token))
-            await using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.WriteThrough))
-                await input.CopyToAsync(output, token);
-            if (!string.Equals(await ComputeSha256Async(temp, token), file.Item.sha256, StringComparison.OrdinalIgnoreCase))
-            { TryDelete(temp); throw new InvalidDataException("هش فایل دریافت‌شده معتبر نیست؛ فایل نصب جایگزین نشد: " + file.Relative); }
-            File.Move(temp, file.Target, overwrite: true);
+            try
+            {
+                await using var input = await response.Content.ReadAsStreamAsync(token);
+                var buffer = new byte[81920];
+                long fileReceived = 0;
+                int read;
+                {
+                    await using var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous | FileOptions.WriteThrough);
+                    while (true)
+                    {
+                        if (isPaused)
+                        {
+                            repairClock.Stop();
+                            await (resumeSignal?.Task ?? Task.CompletedTask).WaitAsync(token);
+                            repairClock.Start();
+                        }
+                        read = await input.ReadAsync(buffer.AsMemory(), token);
+                        if (read == 0) break;
+                        await output.WriteAsync(buffer.AsMemory(0, read), token);
+                        fileReceived += read;
+                        repairBytes += read;
+                        var fileFraction = fileLength > 0 ? Math.Clamp(fileReceived / (double)fileLength, 0, 1) : 0;
+                        currentProgress = (repairIndex + fileFraction) * 100d / repairFiles.Count;
+                        currentSpeed = repairClock.Elapsed.TotalSeconds > 0 ? repairBytes / repairClock.Elapsed.TotalSeconds : 0;
+                        progressIndeterminate = fileLength <= 0;
+                        currentProgressLabel = fileLength > 0
+                            ? $"{currentProgress:0}% · {currentSpeed / 1024d / 1024d:0.0} MB/s"
+                            : $"{FormatBytes(repairBytes)} · {FormatBytesPerSecond(currentSpeed)}";
+                        PostUi(new { progress = currentProgress, speed = currentSpeed / 1024d / 1024d, progressLabel = currentProgressLabel, indeterminate = progressIndeterminate, busy = isBusy });
+                    }
+                    await output.FlushAsync(token);
+                }
+                if (!string.Equals(await ComputeSha256Async(temp, token), file.Item.sha256, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("هش فایل دریافت‌شده معتبر نیست؛ فایل نصب جایگزین نشد: " + file.Relative);
+                File.Move(temp, file.Target, overwrite: true);
+            }
+            catch
+            {
+                TryDelete(temp);
+                throw;
+            }
         }
 
+        if (repairFiles.Count > 0)
+        {
+            currentProgress = 100;
+            currentSpeed = 0;
+            progressIndeterminate = false;
+            currentProgressLabel = "100% · 0.0 MB/s";
+            PostUi(new { progress = 100d, speed = 0d, progressLabel = currentProgressLabel, indeterminate = false, busy = isBusy });
+        }
         RemoveUnexpectedInstallFiles(installRoot, allowed);
         await File.WriteAllTextAsync(Path.Combine(installRoot, "version.txt"), release.version, token);
         return File.Exists(GameExecutable) &&
@@ -918,6 +998,11 @@ internal sealed class LauncherWindow : Form
 
     private async Task AuthenticatePlayerAsync(string username, string password)
     {
+        if (!startupVerified || isBusy || !File.Exists(GameExecutable))
+        {
+            PostUi(new { message = "ابتدا دانلود و بررسی فایل‌های بازی باید کامل شود." });
+            return;
+        }
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
         {
             PostUi(new { message = "نام کاربری و کلمه عبور را وارد کنید." });
@@ -935,6 +1020,10 @@ internal sealed class LauncherWindow : Form
                 && (!account.TryGetProperty("game", out var game) || game.GetString() == "med2"))
             {
                 authenticatedUsername = accountName.GetString() ?? username.Trim();
+                authenticatedPassword = password;
+                authenticatedNickname = account.TryGetProperty("nickname", out var nicknameNode) && nicknameNode.ValueKind == JsonValueKind.String
+                    ? nicknameNode.GetString()?.Trim() ?? ""
+                    : "";
                 currentStatus = "خوش آمدید";
                 currentDetail = "برای اجرای بازی، یکپارچگی فایل‌ها بررسی خواهد شد.";
                 SendUiState();
@@ -956,7 +1045,7 @@ internal sealed class LauncherWindow : Form
         updateButton.Enabled = false;
         try
         {
-            SetState("در حال تأیید فایل بازی...", "نسخهٔ آنلاین و SHA-256 فایل اجرایی بررسی می‌شوند.");
+            SetState("در حال بررسی فایل‌ها...", "نسخه و فایل‌های بازی بررسی می‌شوند.");
             var release = await FetchReleaseInfoAsync(CancellationToken.None);
             currentRelease = release;
             ValidateReleaseInfo(release);
@@ -977,7 +1066,7 @@ internal sealed class LauncherWindow : Form
             }
             startupVerified = true;
             LaunchGame();
-            SetState("نسخهٔ رسمی تأیید شد", "فایل اجرایی با نسخهٔ آنلاین مطابقت دارد.");
+            SetState("آماده اجرا", "فایل اجرایی با نسخهٔ آنلاین مطابقت دارد.");
         }
         catch (Exception ex)
         {
@@ -1000,12 +1089,16 @@ internal sealed class LauncherWindow : Form
         if (isBusy) return;
         isBusy = true;
         userCancelled = false;
+        currentProgress = 0;
+        currentSpeed = 0;
+        progressIndeterminate = false;
+        currentProgressLabel = "0% · 0.0 MB/s";
         downloadCancellation = new CancellationTokenSource();
         SetBusyControls(true);
         try
         {
             Directory.CreateDirectory(tempDirectory);
-            SetState("در حال دریافت اطلاعات نسخه...", "بستهٔ بازی پس از تکمیل دانلود آمادهٔ انتخاب محل نصب می‌شود.");
+            SetState("در حال دریافت اطلاعات نسخه...", "پس از دانلود، محل نصب بازی را انتخاب کنید.");
             var token = downloadCancellation.Token;
             var release = knownRelease ?? await FetchReleaseInfoAsync(token);
             currentRelease = release;
@@ -1014,7 +1107,7 @@ internal sealed class LauncherWindow : Form
             if (Directory.Exists(installDirectory) && !integrityAlreadyChecked && await IsInstalledGameCurrentAsync(release, token))
             {
                 startupVerified = true;
-                SetState("بازی به‌روز و تأییدشده است", $"نسخهٔ {release.version} آمادهٔ اجراست.");
+                SetState("فایل‌های بازی تأیید شدند", $"نسخهٔ {release.version} آمادهٔ اجراست.");
                 return;
             }
 
@@ -1041,7 +1134,11 @@ internal sealed class LauncherWindow : Form
                 TryDelete(PartialZipPath);
             await File.WriteAllTextAsync(Path.Combine(tempDirectory, "download-version.txt"), release.version, token);
 
-            SetState("در حال دانلود بازی", "می‌توانید دانلود را متوقف کنید؛ با ادامه، دریافت از همان بایت از سر گرفته می‌شود.");
+            SetState("در حال دانلود بازی...", "دانلود را می‌توانید متوقف یا لغو کنید.");
+            currentProgress = 0;
+            currentSpeed = 0;
+            progressIndeterminate = false;
+            currentProgressLabel = "0% · 0.0 MB/s";
             SetDownloadProgressVisible(true);
             pauseButton.Visible = true;
             await DownloadGameZipAsync(release, token);
@@ -1058,7 +1155,7 @@ internal sealed class LauncherWindow : Form
             SetDownloadProgressVisible(false);
             progressBar.Value = 100;
             progressText.Text = $"۱۰۰٪  •  {FormatBytes(new FileInfo(ZipPath).Length)}  •  آمادهٔ نصب";
-            SetState("دانلود کامل شد", "اکنون پوشهٔ نصب را انتخاب کنید.");
+            SetState("دانلود کامل شد", "محل نصب بازی را انتخاب کنید.");
             await PromptForInstallLocationAndInstallAsync(release, token, autoInstallExisting);
         }
         catch (OperationCanceledException)
@@ -1066,14 +1163,27 @@ internal sealed class LauncherWindow : Form
             if (userCancelled)
             {
                 CleanupTempFiles();
+                currentProgress = 0;
                 progressBar.Value = 0;
                 progressText.Text = "دانلود لغو شد";
-                SetState("دانلود لغو شد", "فایل‌های موقت پاک شدند.");
+                SetState("دانلود لغو شد", "برای شروع دوباره، بررسی نسخه را انتخاب کنید.");
+            }
+            else
+            {
+                currentProgress = 0;
+                currentSpeed = 0;
+                progressIndeterminate = false;
+                currentProgressLabel = "ناموفق";
+                SetState("دانلود متوقف شد", "ارتباط با سرور قطع شد؛ اتصال اینترنت را بررسی و دوباره تلاش کنید.");
             }
         }
         catch (Exception ex)
         {
-            SetState("عملیات ناموفق بود", ex.Message);
+            currentProgress = 0;
+            currentSpeed = 0;
+            progressIndeterminate = false;
+            currentProgressLabel = "ناموفق";
+            SetState("خطا در دریافت یا نصب بازی", ex.Message);
         }
         finally
         {
@@ -1163,6 +1273,10 @@ internal sealed class LauncherWindow : Form
         await SaveSettingsAsync();
         await CreateDesktopShortcutAsync();
         startupVerified = true;
+        currentProgress = 100;
+        currentSpeed = 0;
+        progressIndeterminate = false;
+        currentProgressLabel = "100% · 0.0 MB/s";
         gameVersionLabel.Text = $"نسخهٔ بازی: {release.version}";
         CleanupTempFiles();
         progressBar.Value = 100;
@@ -1355,7 +1469,13 @@ internal sealed class LauncherWindow : Form
 
     private void SetDownloadProgressVisible(bool visible)
     {
-        if (!visible) currentProgress = 0;
+        if (!visible)
+        {
+            currentProgress = 0;
+            currentSpeed = 0;
+            progressIndeterminate = false;
+            currentProgressLabel = "0% · 0.0 MB/s";
+        }
         SendUiState();
     }
 
@@ -1376,22 +1496,25 @@ internal sealed class LauncherWindow : Form
             lastSpeedBytes = received;
             lastSpeedTick = tick;
         }
+        progressIndeterminate = total <= 0;
         if (total > 0)
         {
             var percent = Math.Clamp(received * 100d / total, 0, 100);
             currentProgress = percent;
             progressBar.Value = (int)percent;
+            currentProgressLabel = $"{percent:0}% · {currentSpeed / 1024d / 1024d:0.0} MB/s";
             progressText.Text = $"{percent:0.0}%   •   {FormatBytes(received)} / {FormatBytes(total)}   •   {FormatBytesPerSecond(currentSpeed)}";
         }
         else
         {
             currentProgress = 0;
+            currentProgressLabel = $"{FormatBytes(received)} · {FormatBytesPerSecond(currentSpeed)}";
             progressText.Text = $"{FormatBytes(received)} دریافت‌شده   •   {FormatBytesPerSecond(currentSpeed)}";
         }
         if (tick - lastUiProgressTick >= Stopwatch.Frequency / 5 || (total > 0 && received >= total))
         {
             lastUiProgressTick = tick;
-            PostUi(new { progress = currentProgress, speed = currentSpeed / 1024d / 1024d, busy = isBusy, paused = isPaused });
+            PostUi(new { progress = currentProgress, speed = currentSpeed / 1024d / 1024d, progressLabel = currentProgressLabel, indeterminate = progressIndeterminate, busy = isBusy, paused = isPaused });
         }
     }
 
@@ -1425,6 +1548,10 @@ internal sealed class LauncherWindow : Form
 
     private async Task ExtractAndInstallAsync(string zipPath, CancellationToken token)
     {
+        currentProgress = 0;
+        progressIndeterminate = true;
+        currentProgressLabel = "در حال نصب...";
+        SetState("در حال نصب بازی...", "فایل‌ها در پوشهٔ نصب استخراج می‌شوند.");
         if (File.Exists(installDirectory)) throw new InvalidDataException("مسیر نصب با یک فایل موجود تداخل دارد.");
         if (Directory.Exists(installDirectory)) ValidateNoReparseTree(Path.GetFullPath(installDirectory));
         var staging = installDirectory + ".staging-" + Guid.NewGuid().ToString("N");
@@ -1485,7 +1612,7 @@ internal sealed class LauncherWindow : Form
         pauseButton.Visible = false;
         resumeButton.Visible = true;
         activeRequestCancellation?.Cancel();
-        SetState("در حال توقف دانلود...", "فایل ناقص حفظ می‌شود تا ادامه از همان بایت انجام شود.");
+        SetState("در حال توقف...", "درخواست در نقطهٔ امن متوقف می‌شود.");
     }
 
     private void ResumeDownload()
@@ -1514,7 +1641,7 @@ internal sealed class LauncherWindow : Form
     {
         if (!startupVerified || string.IsNullOrWhiteSpace(authenticatedUsername))
         {
-            SetState("ورود مسدود شد", "ابتدا وارد حساب شوید و نسخه و سلامت فایل‌ها را تأیید کنید.");
+            SetState("ورود به حساب", "ابتدا فایل‌های بازی را بررسی و تأیید کنید.");
             return;
         }
         try
@@ -1530,6 +1657,9 @@ internal sealed class LauncherWindow : Form
             startInfo.ArgumentList.Add(authenticatedUsername);
             startInfo.ArgumentList.Add(launchTimestamp);
             startInfo.ArgumentList.Add(launchProof);
+            startInfo.Environment["MD2_ACCOUNT_USERNAME"] = authenticatedUsername;
+            startInfo.Environment["MD2_ACCOUNT_PASSWORD"] = authenticatedPassword;
+            startInfo.Environment["MD2_ACCOUNT_NICKNAME"] = authenticatedNickname;
             Process.Start(startInfo);
         }
         catch (Exception ex) { SetState("اجرای بازی ناموفق بود", ex.Message); }
@@ -1561,7 +1691,7 @@ internal sealed class LauncherWindow : Form
         if (IsDisposed || Disposing) return;
         var installed = File.Exists(GameExecutable);
         var cached = File.Exists(ZipPath) && File.Exists(CachedReleasePath);
-        actionButton.Text = installed ? "▶  ورود به نبرد" : cached ? "انتخاب محل نصب" : "دانلود بازی";
+        actionButton.Text = installed ? "شروع بازی" : cached ? "انتخاب محل نصب" : "در حال آماده‌سازی";
         actionButton.Enabled = !isBusy && startupVerified;
         updateButton.Visible = installed && !isBusy;
         updateButton.Enabled = !isBusy && startupVerified;
@@ -1573,7 +1703,7 @@ internal sealed class LauncherWindow : Form
         {
             var versionPath = Path.Combine(installDirectory, "version.txt");
             var version = File.Exists(versionPath) ? File.ReadAllText(versionPath).Trim() : "نصب‌شده";
-            SetState($"بازی آمادهٔ اجرا است  •  {version}", $"محل نصب: {installDirectory}");
+            SetState($"آماده اجرا · {version}", $"محل نصب: {installDirectory}");
         }
         else if (cached)
         {
@@ -1581,7 +1711,7 @@ internal sealed class LauncherWindow : Form
         }
         else
         {
-            SetState("آمادهٔ ورود به میدان؟", "دانلود را شروع کنید؛ پس از تکمیل، محل نصب را انتخاب خواهید کرد.");
+            SetState("در حال آماده‌سازی بازی...", "نسخهٔ بازی دریافت و بررسی می‌شود.");
         }
     }
 

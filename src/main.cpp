@@ -178,6 +178,7 @@ int main(const int argc, const char* const * const argv) {
 #if PLATFORM_WINDOWS
 	if (params.type == app_type::GAME_CLIENT && !params.unit_tests_only && !params.help_only && !params.version_only && !params.version_line_only) {
 		bool launcher_handshake = false;
+		std::string launcher_username;
 		for (int i = 1; i + 3 < argc; ++i) {
 			if (std::string_view(argv[i]) != "--md2-launcher" || argv[i + 1][0] == '\0') continue;
 			const std::string username(argv[i + 1]);
@@ -202,6 +203,7 @@ int main(const int argc, const char* const * const argv) {
 					return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
 				})) {
 					launcher_handshake = true;
+					launcher_username = username;
 					break;
 				}
 			}
@@ -209,6 +211,12 @@ int main(const int argc, const char* const * const argv) {
 		}
 		if (!launcher_handshake) {
 			MessageBoxW(nullptr, L"لطفاً بازی را از لانچر دفاع خاورمیانه ۲ اجرا کنید.", L"Middle East Defense 2", MB_OK | MB_ICONWARNING);
+			return EXIT_FAILURE;
+		}
+		const auto* const account_username = std::getenv("MD2_ACCOUNT_USERNAME");
+		const auto* const account_password = std::getenv("MD2_ACCOUNT_PASSWORD");
+		if (account_username == nullptr || account_password == nullptr || launcher_username != account_username || *account_password == '\0') {
+			MessageBoxW(nullptr, L"اطلاعات ورود از لانچر دریافت نشد. دوباره وارد حساب شوید.", L"Middle East Defense 2", MB_OK | MB_ICONWARNING);
 			return EXIT_FAILURE;
 		}
 	}
