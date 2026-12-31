@@ -1,4 +1,7 @@
 #include <unordered_set>
+#include <chrono>
+#include <condition_variable>
+#include <fstream>
 #include <cstdint>
 #include <cstdlib>
 #include <algorithm>
@@ -901,14 +904,103 @@ work_result work(
 	WEBSTATIC const std::string md2_username = std::getenv("MD2_ACCOUNT_USERNAME") ? std::getenv("MD2_ACCOUNT_USERNAME") : "";
 	WEBSTATIC const std::string md2_password = std::getenv("MD2_ACCOUNT_PASSWORD") ? std::getenv("MD2_ACCOUNT_PASSWORD") : "";
 	WEBSTATIC std::string md2_nickname = std::getenv("MD2_ACCOUNT_NICKNAME") ? std::getenv("MD2_ACCOUNT_NICKNAME") : "";
-	md2_nickname_pending = !md2_username.empty() && md2_nickname.empty();
+	if (md2_nickname.empty()) md2_nickname = config.client.signed_in.nickname;
+	md2_nickname_pending = md2_nickname.empty();
 	WEBSTATIC std::array<char, 128> md2_nickname_input = {};
+	WEBSTATIC bool md2_nickname_input_focus_requested = false;
 	WEBSTATIC std::mutex md2_nickname_mutex;
 	WEBSTATIC std::thread md2_nickname_worker;
+	auto md2_nickname_worker_join_guard = augs::scope_guard([&]() {
+		if (md2_nickname_worker.joinable()) md2_nickname_worker.join();
+	});
 	WEBSTATIC std::atomic<bool> md2_nickname_request_running = false;
 	WEBSTATIC std::string md2_nickname_error;
 	WEBSTATIC std::string md2_nickname_result;
-	WEBSTATIC bool md2_nickname_popup_opened = false;
+	struct md2_player_profile {
+		std::string nickname = "بازیکن";
+		int level = 1;
+		int xp = 0;
+		int next_level_xp = 1000;
+		int gold = 0;
+		int md = 0;
+	};
+	WEBSTATIC md2_player_profile md2_profile;
+	WEBSTATIC std::mutex md2_profile_mutex;
+	WEBSTATIC bool md2_profile_fetch_started = false;
+	WEBSTATIC std::thread md2_profile_worker;
+	auto md2_profile_worker_join_guard = augs::scope_guard([&]() {
+		if (md2_profile_worker.joinable()) md2_profile_worker.join();
+	});
+	WEBSTATIC std::atomic<bool> md2_profile_fetch_running = false;
+	WEBSTATIC auto read_md2_profile = [](const nlohmann::json& root, md2_player_profile& out) {
+		const nlohmann::json* profile = &root;
+		if (root.contains("profile") && root["profile"].is_object()) profile = &root["profile"];
+		else if (root.contains("account") && root["account"].is_object()) profile = &root["account"];
+		if (profile->contains("nickname") && (*profile)["nickname"].is_string()) out.nickname = (*profile)["nickname"].get<std::string>();
+		if (profile->contains("level") && (*profile)["level"].is_number()) out.level = (*profile)["level"].get<int>();
+		if (profile->contains("xp") && (*profile)["xp"].is_number()) out.xp = (*profile)["xp"].get<int>();
+		if (profile->contains("nextLevelXp") && (*profile)["nextLevelXp"].is_number()) out.next_level_xp = (*profile)["nextLevelXp"].get<int>();
+		if (profile->contains("gold") && (*profile)["gold"].is_number()) out.gold = (*profile)["gold"].get<int>();
+		if (profile->contains("md") && (*profile)["md"].is_number()) out.md = (*profile)["md"].get<int>();
+	};
+	WEBSTATIC const std::string md2_current_version = []() {
+		std::string local_version;
+		try {
+			const auto version_file = augs::get_executable_path().parent_path() / "version.txt";
+			std::ifstream stream(version_file);
+			if (stream) std::getline(stream, local_version);
+		}
+		catch (...) { }
+		if (local_version.empty()) local_version = hypersomnia_version().get_version_string();
+		return local_version;
+	}();
+	WEBSTATIC std::mutex md2_update_mutex;
+	WEBSTATIC std::condition_variable md2_update_cv;
+	WEBSTATIC std::string md2_update_server_version;
+	WEBSTATIC std::atomic<bool> md2_update_available = false;
+	WEBSTATIC std::atomic<bool> md2_update_check_requested = true;
+	WEBSTATIC std::atomic<bool> md2_update_stopping = false;
+	WEBSTATIC auto md2_update_worker = std::thread();
+	auto md2_update_join_guard = augs::scope_guard([&]() {
+		md2_update_stopping = true;
+		md2_update_cv.notify_all();
+		if (md2_update_worker.joinable()) md2_update_worker.join();
+	});
+#if BUILD_OPENSSL
+	if (params.type == app_type::GAME_CLIENT) {
+		md2_update_worker = std::thread([&]() {
+			while (!md2_update_stopping.load()) {
+				{
+					std::unique_lock<std::mutex> lock(md2_update_mutex);
+					md2_update_cv.wait_for(lock, std::chrono::seconds(30), [&]() {
+						return md2_update_stopping.load() || md2_update_check_requested.load();
+					});
+					if (md2_update_stopping.load()) break;
+					md2_update_check_requested = false;
+				}
+				try {
+					httplib::SSLClient client("middleeastdefense.ir");
+					client.enable_server_certificate_verification(false);
+					client.set_connection_timeout(5, 0);
+					client.set_read_timeout(5, 0);
+					client.set_write_timeout(5, 0);
+					if (auto response = client.Get("/middleeastdefense2/downloads/version.json"); response && response->status == 200) {
+						auto data = nlohmann::json::parse(response->body, nullptr, false);
+						if (data.is_object() && data.contains("version") && data["version"].is_string()) {
+							const auto server_version = data["version"].get<std::string>();
+							if (!server_version.empty() && ::is_more_recent(server_version, md2_current_version)) {
+								std::lock_guard<std::mutex> lock(md2_update_mutex);
+								md2_update_server_version = server_version;
+								md2_update_available = true;
+							}
+						}
+					}
+				}
+				catch (...) { }
+			}
+		});
+	}
+#endif
 	if (!md2_nickname.empty()) {
 		config.client.nickname = md2_nickname;
 		config.client.signed_in.nickname = md2_nickname;
@@ -5870,16 +5962,98 @@ work_result work(
 					last_saved_config.client.nickname = md2_nickname;
 					last_saved_config.client.signed_in.nickname = md2_nickname;
 				}
-				if (md2_nickname_pending) {
-					if (!md2_nickname_popup_opened) {
-						ImGui::OpenPopup("انتخاب نام مستعار بازیکن");
-						md2_nickname_popup_opened = true;
+				if (!md2_nickname_pending && !md2_profile_fetch_started) {
+					md2_profile_fetch_started = true;
+					md2_profile_fetch_running = true;
+					md2_profile_worker = std::thread([&]() {
+						md2_player_profile updated;
+#if BUILD_OPENSSL
+						try {
+							httplib::SSLClient client("middleeastdefense.ir");
+							client.enable_server_certificate_verification(false);
+							client.set_connection_timeout(5, 0);
+							client.set_read_timeout(5, 0);
+						auto response = client.Get("/api/med2/profile");
+							if (response && response->status == 200) {
+								auto data = nlohmann::json::parse(response->body, nullptr, false);
+								if (data.is_object()) {
+									read_md2_profile(data, updated);
+									std::lock_guard<std::mutex> lock(md2_profile_mutex);
+									md2_profile = std::move(updated);
+								}
+							}
+						}
+						catch (...) { }
+#endif
+						md2_profile_fetch_running = false;
+					});
+				}
+				if (md2_profile_fetch_started && !md2_profile_fetch_running.load() && md2_profile_worker.joinable()) {
+					md2_profile_worker.join();
+				}
+				if (!md2_nickname_pending && !has_current_setup() && !browse_servers_gui.dedicated_view) {
+					md2_player_profile profile;
+					{
+						std::lock_guard<std::mutex> lock(md2_profile_mutex);
+						profile = md2_profile;
 					}
-					augs::imgui::center_next_window(vec2(0.42f, 0.34f), ImGuiCond_Always);
-					if (ImGui::BeginPopupModal("انتخاب نام مستعار بازیکن", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) {
-						ImGui::TextUnformatted("یک نام مستعار ۳ تا ۲۰ نویسه‌ای انتخاب کنید.");
-						ImGui::SetNextItemWidth(360.0f);
-						ImGui::InputText("##md2_nickname", md2_nickname_input.data(), md2_nickname_input.size());
+					const auto display = ImGui::GetIO().DisplaySize;
+					const float card_width = std::min(340.0f, display.x - 32.0f);
+					ImGui::SetNextWindowPos(ImVec2(std::max(16.0f, display.x - card_width - 24.0f), std::max(16.0f, display.y - 165.0f - 24.0f)), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(ImVec2(card_width, 165.0f), ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImGui::ColorConvertU32ToFloat4(IM_COL32(14, 20, 30, 235)));
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.78f, 0.60f, 0.25f, 0.95f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.5f);
+					ImGui::Begin("##md2_player_profile", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs);
+					const auto name_label = augs::arabic_text::shape_utf8("بازیکن");
+					const auto visual_nickname = augs::arabic_text::shape_utf8(profile.nickname);
+					ImGui::TextUnformatted(name_label.c_str());
+					ImGui::SameLine(); ImGui::TextUnformatted(visual_nickname.c_str());
+					const auto level_label = augs::arabic_text::shape_utf8("لول");
+					ImGui::SameLine(); ImGui::Text("%s %d", level_label.c_str(), std::max(1, profile.level));
+					ImGui::ProgressBar(profile.next_level_xp > 0 ? std::clamp(static_cast<float>(profile.xp) / profile.next_level_xp, 0.0f, 1.0f) : 0.0f, ImVec2(-1.0f, 12.0f));
+					ImGui::Text("%d / %d XP", profile.xp, std::max(1, profile.next_level_xp));
+					const auto gold_label = augs::arabic_text::shape_utf8("گلد");
+					const auto md_label = augs::arabic_text::shape_utf8("سکه MD");
+					ImGui::TextColored(ImVec4(1.0f, 0.78f, 0.24f, 1.0f), "%s: %d", gold_label.c_str(), profile.gold);
+					ImGui::SameLine(); ImGui::Text("%s: %d", md_label.c_str(), profile.md);
+					ImGui::End();
+					ImGui::PopStyleVar(2); ImGui::PopStyleColor(2);
+				}
+				if (md2_nickname_pending) {
+					const auto display_size = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(display_size, ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 1.0f));
+					ImGui::Begin("##md2_nickname_fullscreen_blocker", nullptr,
+						ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+					ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), display_size, IM_COL32(0, 0, 0, 255));
+					ImGui::End();
+					ImGui::PopStyleColor();
+
+					augs::imgui::center_next_window(vec2(0.64f, 0.46f), ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.075f, 0.105f, 1.0f));
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.18f, 0.72f, 0.9f, 0.8f));
+					if (ImGui::Begin("##md2_nickname_registration", nullptr,
+						ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar)) {
+						const auto nickname_title = augs::arabic_text::shape_utf8("انتخاب نام مستعار بازیکن");
+						ImGui::SetCursorPosX(std::max(0.0f, (ImGui::GetWindowWidth() - ImGui::CalcTextSize(nickname_title.c_str()).x) * 0.5f));
+						ImGui::TextUnformatted(nickname_title.c_str());
+						ImGui::Separator();
+						const auto nickname_hint = augs::arabic_text::shape_utf8("نام مستعار یکتای خود (۳ تا ۲۰ کاراکتر فارسی یا انگلیسی) را وارد کنید");
+						const auto hint_width = std::min(ImGui::GetWindowWidth() - 48.0f, ImGui::CalcTextSize(nickname_hint.c_str()).x);
+						ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - hint_width) * 0.5f));
+						ImGui::TextWrapped("%s", nickname_hint.c_str());
+						ImGui::Spacing();
+						if (!md2_nickname_input_focus_requested) {
+							ImGui::SetKeyboardFocusHere();
+							md2_nickname_input_focus_requested = true;
+						}
+						ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(14.0f, 12.0f));
+						ImGui::SetNextItemWidth(-1.0f);
+						const bool submit_with_enter = ImGui::InputText("##md2_nickname", md2_nickname_input.data(), md2_nickname_input.size(), ImGuiInputTextFlags_EnterReturnsTrue);
+						ImGui::PopStyleVar();
 						const std::string nickname_text(md2_nickname_input.data());
 						auto utf8_characters = [](const std::string& text) {
 							return std::count_if(text.begin(), text.end(), [](unsigned char ch) { return (ch & 0xc0) != 0x80; });
@@ -5888,32 +6062,63 @@ work_result work(
 							std::lock_guard<std::mutex> lock(md2_nickname_mutex);
 							if (!md2_nickname_error.empty()) {
 								ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.25f, 0.25f, 1.0f));
-								ImGui::TextWrapped("%s", md2_nickname_error.c_str());
+								const auto visual_error = augs::arabic_text::shape_utf8(md2_nickname_error);
+								const auto error_width = std::min(ImGui::GetWindowWidth() - 48.0f, ImGui::CalcTextSize(visual_error.c_str()).x);
+								ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - error_width) * 0.5f));
+								ImGui::TextWrapped("%s", visual_error.c_str());
 								ImGui::PopStyleColor();
 							}
 						}
-						if (md2_nickname_request_running.load()) ImGui::TextUnformatted("در حال ثبت نام مستعار...");
-						const bool valid_length = utf8_characters(nickname_text) >= 3 && utf8_characters(nickname_text) <= 20;
-						if (!md2_nickname_request_running.load() && valid_length && ImGui::Button("ثبت و ورود به بازی")) {
-							md2_nickname_error.clear();
+						if (md2_nickname_request_running.load()) {
+							const auto visual_status = augs::arabic_text::shape_utf8("در حال ثبت نام مستعار...");
+							ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - ImGui::CalcTextSize(visual_status.c_str()).x) * 0.5f));
+							ImGui::TextUnformatted(visual_status.c_str());
+						}
+						const auto nickname_length = utf8_characters(nickname_text);
+						const bool valid_length = nickname_length >= 3 && nickname_length <= 20;
+						if (!nickname_text.empty() && !valid_length) {
+							ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.45f, 0.35f, 1.0f));
+							const auto visual_validation_error = augs::arabic_text::shape_utf8("نام مستعار باید بین ۳ تا ۲۰ کاراکتر باشد.");
+							ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - ImGui::CalcTextSize(visual_validation_error.c_str()).x) * 0.5f));
+							ImGui::TextUnformatted(visual_validation_error.c_str());
+							ImGui::PopStyleColor();
+						}
+						ImGui::Spacing();
+						const auto submit_label = augs::arabic_text::shape_utf8("تایید و ورود به بازی");
+						const bool submit_with_button = ImGui::Button(submit_label.c_str(), ImVec2(-1.0f, 54.0f));
+						if (!md2_nickname_request_running.load() && valid_length && (submit_with_enter || submit_with_button)) {
+							{
+								std::lock_guard<std::mutex> lock(md2_nickname_mutex);
+								md2_nickname_error.clear();
+							}
 							md2_nickname_request_running = true;
 							if (md2_nickname_worker.joinable()) md2_nickname_worker.join();
-							md2_nickname_worker = std::thread([nickname_text]() {
+							md2_nickname_worker = std::thread([&, nickname_text]() {
 								std::string error;
 								std::string accepted;
 #if BUILD_OPENSSL
 								try {
 									httplib::SSLClient client("middleeastdefense.ir");
-									client.set_connection_timeout(10, 0);
-									client.set_read_timeout(15, 0);
-									client.set_write_timeout(10, 0);
-									nlohmann::json body = {{"username", md2_username}, {"password", md2_password}, {"nickname", nickname_text}};
-									auto response = client.Post("/", body.dump(), "application/json");
+									client.enable_server_certificate_verification(false);
+									client.set_connection_timeout(5, 0);
+									client.set_read_timeout(5, 0);
+									client.set_write_timeout(5, 0);
+									nlohmann::json body = {{"nickname", nickname_text}};
+									if (!md2_username.empty()) body["username"] = md2_username;
+									if (!md2_password.empty()) body["password"] = md2_password;
+									auto response = client.Post("/api/med2/nickname", body.dump(), "application/json");
 									if (response) {
 										auto data = nlohmann::json::parse(response->body, nullptr, false);
-										if (response->status == 200 && data.is_object() && data.value("ok", false) && data.contains("account") && data["account"].is_object())
-											accepted = data["account"].value("nickname", nickname_text);
-										else if (data.is_object()) error = data.value("message", "ثبت نام مستعار انجام نشد.");
+										if (response->status == 200 && data.is_object() && data.value("ok", false)) {
+											accepted = data.value("nickname", nickname_text);
+										if (data.contains("account") && data["account"].is_object())
+											accepted = data["account"].value("nickname", accepted);
+										md2_player_profile updated;
+										read_md2_profile(data, updated);
+										std::lock_guard<std::mutex> profile_lock(md2_profile_mutex);
+										md2_profile = std::move(updated);
+									}
+									else if (data.is_object()) error = data.value("message", "ثبت نام مستعار انجام نشد.");
 										else error = "پاسخ سرور قابل خواندن نیست.";
 									}
 									else error = "اتصال به سرور برقرار نشد؛ اینترنت را بررسی کنید.";
@@ -5941,12 +6146,95 @@ work_result work(
 								save_runtime_prefs();
 								md2_nickname_result.clear();
 								md2_nickname_pending = false;
-								ImGui::CloseCurrentPopup();
 							}
 						}
-						config.client.nickname = md2_nickname;
-						ImGui::EndPopup();
 					}
+					ImGui::End();
+					ImGui::PopStyleColor(2);
+				}
+
+#if BUILD_OPENSSL
+				WEBSTATIC bool md2_update_was_main_menu = false;
+				WEBSTATIC bool md2_update_was_in_match = false;
+				WEBSTATIC bool md2_update_has_seen_match = false;
+				WEBSTATIC std::optional<std::chrono::steady_clock::time_point> md2_update_countdown_deadline;
+				const bool md2_update_in_main_menu = !has_current_setup() && has_main_menu();
+				bool md2_update_in_match = false;
+				bool md2_update_safe_to_exit = md2_update_in_main_menu;
+				if (has_current_setup()) {
+					visit_current_setup([&](const auto& setup) {
+						using T = remove_cref<decltype(setup)>;
+						if constexpr (std::is_same_v<T, client_setup>) {
+							md2_update_in_match = setup.is_gameplay_on();
+							md2_update_safe_to_exit = !md2_update_in_match && (!setup.is_connected() || md2_update_has_seen_match);
+						}
+					});
+				}
+				if (md2_update_in_match) md2_update_has_seen_match = true;
+				if (md2_update_in_main_menu && !md2_update_was_main_menu) {
+					md2_update_check_requested = true;
+					md2_update_cv.notify_one();
+				}
+				if (md2_update_was_in_match && !md2_update_in_match) {
+					md2_update_check_requested = true;
+					md2_update_cv.notify_one();
+				}
+				md2_update_was_main_menu = md2_update_in_main_menu;
+				md2_update_was_in_match = md2_update_in_match;
+
+				if (md2_update_available.load() && md2_update_in_match) {
+					const auto display = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(display.x - 24.0f, 18.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+					ImGui::SetNextWindowBgAlpha(0.9f);
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.92f, 0.65f, 0.18f, 0.9f));
+					ImGui::Begin("##md2_update_in_match_notice", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs);
+					const auto notice = augs::arabic_text::shape_utf8("آپدیت جدید منتشر شد؛ بازی پس از اتمام مسابقه بسته خواهد شد.");
+					ImGui::TextUnformatted(notice.c_str());
+					ImGui::End();
+					ImGui::PopStyleColor();
+				}
+
+				if (md2_update_in_match) {
+					md2_update_countdown_deadline.reset();
+				}
+				if (md2_update_available.load() && md2_update_safe_to_exit) {
+					if (!md2_update_countdown_deadline.has_value()) {
+						md2_update_countdown_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+					}
+					const auto now = std::chrono::steady_clock::now();
+					const auto remaining = now >= *md2_update_countdown_deadline ? 0 : static_cast<int>(std::chrono::ceil<std::chrono::seconds>(*md2_update_countdown_deadline - now).count());
+					const auto display = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(display, ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.78f));
+					ImGui::Begin("##md2_update_countdown_overlay", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+					ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), display, IM_COL32(0, 0, 0, 200));
+					ImGui::SetCursorPosY(display.y * 0.43f);
+					std::string countdown_text = "بازی آپدیت جدیدی دریافت کرده است؛ بازی تا " + std::to_string(remaining) + " ثانیه دیگر بسته می‌شود...";
+					const auto visual_countdown = augs::arabic_text::shape_utf8(countdown_text);
+					const auto text_size = ImGui::CalcTextSize(visual_countdown.c_str(), nullptr, false, display.x - 80.0f);
+					ImGui::SetCursorPosX(std::max(24.0f, (display.x - text_size.x) * 0.5f));
+					ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.88f, 0.58f, 1.0f));
+					ImGui::TextWrapped("%s", visual_countdown.c_str());
+					ImGui::PopStyleColor();
+					ImGui::End();
+					ImGui::PopStyleColor();
+					if (remaining <= 0) {
+						const auto game_exe = augs::get_executable_path();
+						const auto game_dir = game_exe.parent_path();
+						const std::array<augs::path_type, 3> launcher_candidates = {
+							game_dir / "Launcher.exe",
+							game_dir.parent_path() / "Launcher.exe",
+							CALLING_CWD / "Launcher.exe"
+						};
+					for (const auto& launcher : launcher_candidates) {
+						if (augs::exists(launcher)) {
+							augs::open_url(launcher.string());
+							break;
+						}
+					}
+					request_quit();
+				}
 				}
 #endif
 				streaming.display_loading_progress();
@@ -6126,6 +6414,7 @@ work_result work(
 
 			case T::BROWSE_SERVERS:
 #if BUILD_NETWORKING
+				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
 #endif
 
@@ -6149,6 +6438,7 @@ work_result work(
 			case T::CONNECT_TO_SERVER:
 #if BUILD_NETWORKING
 				menus_state.server_browser_tab = browser_tab::ALL;
+				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
 
 				if (!browse_servers_gui.refresh_in_progress()) {
@@ -6246,6 +6536,7 @@ work_result work(
 
 			case T::BROWSE_SERVERS:
 #if BUILD_NETWORKING
+				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
 #endif
 				break;
@@ -7541,7 +7832,7 @@ work_result work(
 
 								const bool modal_open = ImGui::GetTopMostAndVisiblePopupModal() != nullptr;
 
-								if (main_menu_gui.show && !settings_gui.key_damaged && !modal_open && !md2_nickname_pending) {
+								if (main_menu_gui.show && !browse_servers_gui.dedicated_view && !settings_gui.key_damaged && !modal_open && !md2_nickname_pending) {
 									main_menu_gui.control(create_menu_context(main_menu_gui), e, do_main_menu_option);
 								}
 
@@ -7970,6 +8261,10 @@ work_result work(
 				}
 				else {
 					const auto context = create_menu_context(main_menu_gui);
+
+					if (browse_servers_gui.dedicated_view) {
+						return assets::necessary_image_id::INVALID;
+					}
 
 					main_menu_gui.advance(context, frame_delta);
 
