@@ -54,9 +54,8 @@ function applyFlow() {
   $('username').disabled = !verified || loggedIn || busy || authenticating;
   $('password').disabled = !verified || loggedIn || busy || authenticating;
   $('primaryButton').classList.toggle('hidden', !verified || busy);
-  $('primaryButton').disabled = !verified || busy || authenticating || (!loggedIn && (!$('username').value.trim() || !$('password').value));
-  $('primaryText').textContent = authenticating ? 'در حال ورود...' : loggedIn ? 'لانچ' : 'ورود به حساب';
-  $('primarySub').textContent = loggedIn ? 'شروع بازی' : 'ورود امن';
+  $('primaryButton').disabled = !verified || busy || authenticating;
+  $('primaryText').textContent = 'لانچ';
   $('downloadButtons').classList.toggle('hidden', !busy);
 }
 function primaryAction() {
@@ -67,7 +66,10 @@ function primaryAction() {
   }
   const username = $('username').value.trim();
   const password = $('password').value;
-  if (!username || !password) return;
+  if (!username || !password) {
+    toast('لطفاً نام کاربری و رمز عبور را وارد کنید.');
+    return;
+  }
   authenticating = true;
   applyFlow();
   send('login', { username, password });

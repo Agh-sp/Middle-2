@@ -982,14 +982,18 @@ internal sealed class LauncherWindow : Form
         try
         {
             using var requestCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            using var response = await http.PostAsJsonAsync(LoginApiUrl, new { username = username.Trim(), password }, requestCts.Token);
+            var payload = JsonSerializer.Serialize(new { username = username.Trim(), password });
+            using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+            using var response = await http.PostAsync(LoginApiUrl, content, requestCts.Token);
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(requestCts.Token));
             var root = json.RootElement;
             var account = root.TryGetProperty("account", out var accountNode) && accountNode.ValueKind == JsonValueKind.Object
                 ? accountNode : root;
+            JsonElement okNode = default;
+            JsonElement accountNameNode = default;
             var valid = response.IsSuccessStatusCode
-                && root.TryGetProperty("ok", out var okNode) && okNode.ValueKind == JsonValueKind.True
-                && account.TryGetProperty("username", out var accountNameNode)
+                && root.TryGetProperty("ok", out okNode) && okNode.ValueKind == JsonValueKind.True
+                && account.TryGetProperty("username", out accountNameNode) && accountNameNode.ValueKind == JsonValueKind.String
                 && (!account.TryGetProperty("isBanned", out var bannedNode) || bannedNode.ValueKind != JsonValueKind.True)
                 && (!account.TryGetProperty("game", out var gameNode) || gameNode.GetString() == "med2");
             if (!valid)
@@ -1007,6 +1011,11 @@ internal sealed class LauncherWindow : Form
                 : account.TryGetProperty("accessToken", out var accessTokenNode) && accessTokenNode.ValueKind == JsonValueKind.String
                     ? accessTokenNode.GetString() ?? ""
                     : root.TryGetProperty("token", out var rootToken) && rootToken.ValueKind == JsonValueKind.String ? rootToken.GetString() ?? "" : "";
+            if (LaunchGame())
+            {
+                Close();
+                return;
+            }
             SendUiState();
         }
         catch (OperationCanceledException) { PostUi(new { message = "درخواست ورود بیش از ۱۵ ثانیه طول کشید؛ دوباره تلاش کنید." }); }
