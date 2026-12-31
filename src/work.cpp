@@ -5874,9 +5874,10 @@ work_result work(
 					const auto display_size = ImGui::GetIO().DisplaySize;
 					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
 					ImGui::SetNextWindowSize(display_size, ImGuiCond_Always);
-					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.015f, 0.025f, 0.045f, 0.94f));
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 1.0f));
 					ImGui::Begin("##md2_nickname_fullscreen_blocker", nullptr,
 						ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+					ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), display_size, IM_COL32(0, 0, 0, 255));
 					ImGui::End();
 					ImGui::PopStyleColor();
 
@@ -5885,9 +5886,14 @@ work_result work(
 					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.18f, 0.72f, 0.9f, 0.8f));
 					if (ImGui::Begin("##md2_nickname_registration", nullptr,
 						ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar)) {
-						ImGui::TextUnformatted("انتخاب نام مستعار بازیکن (Nickname)");
+						const auto nickname_title = augs::arabic_text::shape_utf8("انتخاب نام مستعار بازیکن");
+						ImGui::SetCursorPosX(std::max(0.0f, (ImGui::GetWindowWidth() - ImGui::CalcTextSize(nickname_title.c_str()).x) * 0.5f));
+						ImGui::TextUnformatted(nickname_title.c_str());
 						ImGui::Separator();
-						ImGui::TextWrapped("یک نام مستعار یکتا (۳ تا ۲۰ کاراکتر فارسی یا انگلیسی) برای نمایش در بازی انتخاب کنید. این نام پس از ثبت قابل تغییر نیست.");
+						const auto nickname_hint = augs::arabic_text::shape_utf8("نام مستعار یکتای خود (۳ تا ۲۰ کاراکتر فارسی یا انگلیسی) را وارد کنید");
+						const auto hint_width = std::min(ImGui::GetWindowWidth() - 48.0f, ImGui::CalcTextSize(nickname_hint.c_str()).x);
+						ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - hint_width) * 0.5f));
+						ImGui::TextWrapped("%s", nickname_hint.c_str());
 						ImGui::Spacing();
 						if (!md2_nickname_input_focus_requested) {
 							ImGui::SetKeyboardFocusHere();
@@ -5905,20 +5911,30 @@ work_result work(
 							std::lock_guard<std::mutex> lock(md2_nickname_mutex);
 							if (!md2_nickname_error.empty()) {
 								ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.25f, 0.25f, 1.0f));
-								ImGui::TextWrapped("%s", md2_nickname_error.c_str());
+								const auto visual_error = augs::arabic_text::shape_utf8(md2_nickname_error);
+								const auto error_width = std::min(ImGui::GetWindowWidth() - 48.0f, ImGui::CalcTextSize(visual_error.c_str()).x);
+								ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - error_width) * 0.5f));
+								ImGui::TextWrapped("%s", visual_error.c_str());
 								ImGui::PopStyleColor();
 							}
 						}
-						if (md2_nickname_request_running.load()) ImGui::TextUnformatted("در حال ثبت نام مستعار...");
+						if (md2_nickname_request_running.load()) {
+							const auto visual_status = augs::arabic_text::shape_utf8("در حال ثبت نام مستعار...");
+							ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - ImGui::CalcTextSize(visual_status.c_str()).x) * 0.5f));
+							ImGui::TextUnformatted(visual_status.c_str());
+						}
 						const auto nickname_length = utf8_characters(nickname_text);
 						const bool valid_length = nickname_length >= 3 && nickname_length <= 20;
 						if (!nickname_text.empty() && !valid_length) {
 							ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.45f, 0.35f, 1.0f));
-							ImGui::TextUnformatted("نام مستعار باید بین ۳ تا ۲۰ کاراکتر باشد.");
+							const auto visual_validation_error = augs::arabic_text::shape_utf8("نام مستعار باید بین ۳ تا ۲۰ کاراکتر باشد.");
+							ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - ImGui::CalcTextSize(visual_validation_error.c_str()).x) * 0.5f));
+							ImGui::TextUnformatted(visual_validation_error.c_str());
 							ImGui::PopStyleColor();
 						}
 						ImGui::Spacing();
-						const bool submit_with_button = ImGui::Button("تایید و ثبت نام مستعار", ImVec2(-1.0f, 54.0f));
+						const auto submit_label = augs::arabic_text::shape_utf8("تایید و ورود به بازی");
+						const bool submit_with_button = ImGui::Button(submit_label.c_str(), ImVec2(-1.0f, 54.0f));
 						if (!md2_nickname_request_running.load() && valid_length && (submit_with_enter || submit_with_button)) {
 							{
 								std::lock_guard<std::mutex> lock(md2_nickname_mutex);
