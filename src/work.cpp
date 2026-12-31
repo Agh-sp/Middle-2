@@ -903,6 +903,7 @@ work_result work(
 	WEBSTATIC std::string md2_nickname = std::getenv("MD2_ACCOUNT_NICKNAME") ? std::getenv("MD2_ACCOUNT_NICKNAME") : "";
 	md2_nickname_pending = !md2_username.empty() && md2_nickname.empty();
 	WEBSTATIC std::array<char, 128> md2_nickname_input = {};
+	WEBSTATIC bool md2_nickname_input_focus_requested = false;
 	WEBSTATIC std::mutex md2_nickname_mutex;
 	WEBSTATIC std::thread md2_nickname_worker;
 	WEBSTATIC std::atomic<bool> md2_nickname_request_running = false;
@@ -5870,12 +5871,32 @@ work_result work(
 					last_saved_config.client.signed_in.nickname = md2_nickname;
 				}
 				if (md2_nickname_pending) {
-					ImGui::OpenPopup("انتخاب نام مستعار بازیکن");
-					augs::imgui::center_next_window(vec2(0.42f, 0.34f), ImGuiCond_Always);
-					if (ImGui::BeginPopupModal("انتخاب نام مستعار بازیکن", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) {
-						ImGui::TextUnformatted("یک نام مستعار ۳ تا ۲۰ نویسه‌ای انتخاب کنید.");
-						ImGui::SetNextItemWidth(360.0f);
-						ImGui::InputText("##md2_nickname", md2_nickname_input.data(), md2_nickname_input.size());
+					const auto display_size = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(display_size, ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.015f, 0.025f, 0.045f, 0.94f));
+					ImGui::Begin("##md2_nickname_fullscreen_blocker", nullptr,
+						ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+					ImGui::End();
+					ImGui::PopStyleColor();
+
+					augs::imgui::center_next_window(vec2(0.64f, 0.46f), ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.075f, 0.105f, 1.0f));
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.18f, 0.72f, 0.9f, 0.8f));
+					if (ImGui::Begin("##md2_nickname_registration", nullptr,
+						ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar)) {
+						ImGui::TextUnformatted("انتخاب نام مستعار بازیکن (Nickname)");
+						ImGui::Separator();
+						ImGui::TextWrapped("یک نام مستعار یکتا (۳ تا ۲۰ کاراکتر فارسی یا انگلیسی) برای نمایش در بازی انتخاب کنید. این نام پس از ثبت قابل تغییر نیست.");
+						ImGui::Spacing();
+						if (!md2_nickname_input_focus_requested) {
+							ImGui::SetKeyboardFocusHere();
+							md2_nickname_input_focus_requested = true;
+						}
+						ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(14.0f, 12.0f));
+						ImGui::SetNextItemWidth(-1.0f);
+						const bool submit_with_enter = ImGui::InputText("##md2_nickname", md2_nickname_input.data(), md2_nickname_input.size(), ImGuiInputTextFlags_EnterReturnsTrue);
+						ImGui::PopStyleVar();
 						const std::string nickname_text(md2_nickname_input.data());
 						auto utf8_characters = [](const std::string& text) {
 							return std::count_if(text.begin(), text.end(), [](unsigned char ch) { return (ch & 0xc0) != 0x80; });
@@ -5889,9 +5910,20 @@ work_result work(
 							}
 						}
 						if (md2_nickname_request_running.load()) ImGui::TextUnformatted("در حال ثبت نام مستعار...");
-						const bool valid_length = utf8_characters(nickname_text) >= 3 && utf8_characters(nickname_text) <= 20;
-						if (!md2_nickname_request_running.load() && valid_length && ImGui::Button("ثبت و ورود به بازی")) {
-							md2_nickname_error.clear();
+						const auto nickname_length = utf8_characters(nickname_text);
+						const bool valid_length = nickname_length >= 3 && nickname_length <= 20;
+						if (!nickname_text.empty() && !valid_length) {
+							ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.45f, 0.35f, 1.0f));
+							ImGui::TextUnformatted("نام مستعار باید بین ۳ تا ۲۰ کاراکتر باشد.");
+							ImGui::PopStyleColor();
+						}
+						ImGui::Spacing();
+						const bool submit_with_button = ImGui::Button("تایید و ثبت نام مستعار", ImVec2(-1.0f, 54.0f));
+						if (!md2_nickname_request_running.load() && valid_length && (submit_with_enter || submit_with_button)) {
+							{
+								std::lock_guard<std::mutex> lock(md2_nickname_mutex);
+								md2_nickname_error.clear();
+							}
 							md2_nickname_request_running = true;
 							if (md2_nickname_worker.joinable()) md2_nickname_worker.join();
 							md2_nickname_worker = std::thread([nickname_text]() {
@@ -5937,12 +5969,11 @@ work_result work(
 								save_runtime_prefs();
 								md2_nickname_result.clear();
 								md2_nickname_pending = false;
-								ImGui::CloseCurrentPopup();
 							}
 						}
-						config.client.nickname = md2_nickname;
-						ImGui::EndPopup();
 					}
+					ImGui::End();
+					ImGui::PopStyleColor(2);
 				}
 #endif
 				streaming.display_loading_progress();
