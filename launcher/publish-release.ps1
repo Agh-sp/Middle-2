@@ -54,7 +54,7 @@ try {
         Copy-Item -LiteralPath $source.FullName -Destination $destination -Force
     }
     Write-Host 'Encrypting staged JSON configuration and assets…'
-    $jsonKey = [Text.Encoding]::UTF8.GetBytes('MD2-json-obfuscation-key-v1')
+    $jsonKey = [Text.Encoding]::UTF8.GetBytes('MD2-json-obfuscation-key-v1-32b!')
     $jsonMagic = [byte[]]@(0x4D, 0x44, 0x32, 0x45, 0x4E, 0x43, 0x01)
     foreach ($jsonFile in (Get-ChildItem -LiteralPath $gameStage -Filter '*.json' -File -Recurse -Force)) {
         $plain = [IO.File]::ReadAllBytes($jsonFile.FullName)
