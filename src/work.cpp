@@ -1,4 +1,7 @@
 #include <unordered_set>
+#include <chrono>
+#include <condition_variable>
+#include <fstream>
 #include <cstdint>
 #include <cstdlib>
 #include <algorithm>
@@ -937,6 +940,64 @@ work_result work(
 		if (profile->contains("gold") && (*profile)["gold"].is_number()) out.gold = (*profile)["gold"].get<int>();
 		if (profile->contains("md") && (*profile)["md"].is_number()) out.md = (*profile)["md"].get<int>();
 	};
+	WEBSTATIC const std::string md2_current_version = []() {
+		std::string local_version;
+		try {
+			const auto version_file = augs::get_executable_path().parent_path() / "version.txt";
+			std::ifstream stream(version_file);
+			if (stream) std::getline(stream, local_version);
+		}
+		catch (...) { }
+		if (local_version.empty()) local_version = hypersomnia_version().get_version_string();
+		return local_version;
+	}();
+	WEBSTATIC std::mutex md2_update_mutex;
+	WEBSTATIC std::condition_variable md2_update_cv;
+	WEBSTATIC std::string md2_update_server_version;
+	WEBSTATIC std::atomic<bool> md2_update_available = false;
+	WEBSTATIC std::atomic<bool> md2_update_check_requested = true;
+	WEBSTATIC std::atomic<bool> md2_update_stopping = false;
+	WEBSTATIC auto md2_update_worker = std::thread();
+	auto md2_update_join_guard = augs::scope_guard([&]() {
+		md2_update_stopping = true;
+		md2_update_cv.notify_all();
+		if (md2_update_worker.joinable()) md2_update_worker.join();
+	});
+#if BUILD_OPENSSL
+	if (params.type == app_type::GAME_CLIENT) {
+		md2_update_worker = std::thread([&]() {
+			while (!md2_update_stopping.load()) {
+				{
+					std::unique_lock<std::mutex> lock(md2_update_mutex);
+					md2_update_cv.wait_for(lock, std::chrono::seconds(30), [&]() {
+						return md2_update_stopping.load() || md2_update_check_requested.load();
+					});
+					if (md2_update_stopping.load()) break;
+					md2_update_check_requested = false;
+				}
+				try {
+					httplib::SSLClient client("middleeastdefense.ir");
+					client.enable_server_certificate_verification(false);
+					client.set_connection_timeout(5, 0);
+					client.set_read_timeout(5, 0);
+					client.set_write_timeout(5, 0);
+					if (auto response = client.Get("/middleeastdefense2/downloads/version.json"); response && response->status == 200) {
+						auto data = nlohmann::json::parse(response->body, nullptr, false);
+						if (data.is_object() && data.contains("version") && data["version"].is_string()) {
+							const auto server_version = data["version"].get<std::string>();
+							if (!server_version.empty() && ::is_more_recent(server_version, md2_current_version)) {
+								std::lock_guard<std::mutex> lock(md2_update_mutex);
+								md2_update_server_version = server_version;
+								md2_update_available = true;
+							}
+						}
+					}
+				}
+				catch (...) { }
+			}
+		});
+	}
+#endif
 	if (!md2_nickname.empty()) {
 		config.client.nickname = md2_nickname;
 		config.client.signed_in.nickname = md2_nickname;
@@ -6086,6 +6147,90 @@ work_result work(
 					}
 					ImGui::End();
 					ImGui::PopStyleColor(2);
+				}
+
+#if BUILD_OPENSSL
+				WEBSTATIC bool md2_update_was_main_menu = false;
+				WEBSTATIC bool md2_update_was_in_match = false;
+				WEBSTATIC bool md2_update_has_seen_match = false;
+				WEBSTATIC std::optional<std::chrono::steady_clock::time_point> md2_update_countdown_deadline;
+				const bool md2_update_in_main_menu = !has_current_setup() && has_main_menu();
+				bool md2_update_in_match = false;
+				bool md2_update_safe_to_exit = md2_update_in_main_menu;
+				if (has_current_setup()) {
+					visit_current_setup([&](const auto& setup) {
+						using T = remove_cref<decltype(setup)>;
+						if constexpr (std::is_same_v<T, client_setup>) {
+							md2_update_in_match = setup.is_gameplay_on();
+							md2_update_safe_to_exit = !md2_update_in_match && (!setup.is_connected() || md2_update_has_seen_match);
+						}
+					});
+				}
+				if (md2_update_in_match) md2_update_has_seen_match = true;
+				if (md2_update_in_main_menu && !md2_update_was_main_menu) {
+					md2_update_check_requested = true;
+					md2_update_cv.notify_one();
+				}
+				if (md2_update_was_in_match && !md2_update_in_match) {
+					md2_update_check_requested = true;
+					md2_update_cv.notify_one();
+				}
+				md2_update_was_main_menu = md2_update_in_main_menu;
+				md2_update_was_in_match = md2_update_in_match;
+
+				if (md2_update_available.load() && md2_update_in_match) {
+					const auto display = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(display.x - 24.0f, 18.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+					ImGui::SetNextWindowBgAlpha(0.9f);
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.92f, 0.65f, 0.18f, 0.9f));
+					ImGui::Begin("##md2_update_in_match_notice", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs);
+					const auto notice = augs::arabic_text::shape_utf8("آپدیت جدید منتشر شد؛ بازی پس از اتمام مسابقه بسته خواهد شد.");
+					ImGui::TextUnformatted(notice.c_str());
+					ImGui::End();
+					ImGui::PopStyleColor();
+				}
+
+				if (md2_update_in_match) {
+					md2_update_countdown_deadline.reset();
+				}
+				if (md2_update_available.load() && md2_update_safe_to_exit) {
+					if (!md2_update_countdown_deadline.has_value()) {
+						md2_update_countdown_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+					}
+					const auto now = std::chrono::steady_clock::now();
+					const auto remaining = now >= *md2_update_countdown_deadline ? 0 : static_cast<int>(std::chrono::ceil<std::chrono::seconds>(*md2_update_countdown_deadline - now).count());
+					const auto display = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(display, ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.78f));
+					ImGui::Begin("##md2_update_countdown_overlay", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+					ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), display, IM_COL32(0, 0, 0, 200));
+					ImGui::SetCursorPosY(display.y * 0.43f);
+					std::string countdown_text = "بازی آپدیت جدیدی دریافت کرده است؛ بازی تا " + std::to_string(remaining) + " ثانیه دیگر بسته می‌شود...";
+					const auto visual_countdown = augs::arabic_text::shape_utf8(countdown_text);
+					const auto text_size = ImGui::CalcTextSize(visual_countdown.c_str(), nullptr, false, display.x - 80.0f);
+					ImGui::SetCursorPosX(std::max(24.0f, (display.x - text_size.x) * 0.5f));
+					ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.88f, 0.58f, 1.0f));
+					ImGui::TextWrapped("%s", visual_countdown.c_str());
+					ImGui::PopStyleColor();
+					ImGui::End();
+					ImGui::PopStyleColor();
+					if (remaining <= 0) {
+						const auto game_exe = augs::get_executable_path();
+						const auto game_dir = game_exe.parent_path();
+						const std::array<augs::path_type, 3> launcher_candidates = {
+							game_dir / "Launcher.exe",
+							game_dir.parent_path() / "Launcher.exe",
+							CALLING_CWD / "Launcher.exe"
+						};
+					for (const auto& launcher : launcher_candidates) {
+						if (augs::exists(launcher)) {
+							augs::open_url(launcher.string());
+							break;
+						}
+					}
+					request_quit();
+				}
 				}
 #endif
 				streaming.display_loading_progress();
