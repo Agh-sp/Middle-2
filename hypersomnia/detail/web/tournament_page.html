@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tournament - Hypersomnia</title>
+<title>مسابقات - دفاع خاورمیانه ۲</title>
 <!--
 	A tournament's live page, served by the tournament's server itself (run_tournament.cpp) - the bracket from
-	/tournament.json, read again every second. The look of hypersomnia.io/tournament (the site's main.css, "Tournament"),
+	/tournament.json, read again every second. The look of middleeastdefense.ir/middleeastdefense2/tournament (the site's main.css, "Tournament"),
 	with the live score of a match being played in the middle.
 -->
 <style>
 	/*
-		The look of the first hypersomnia.io/tournament: glowing rounded cards, the shimmering WINNER -
-		in hypersomnia.io's amber instead of its purple. Calibri everywhere (Carlito on Linux - the same metrics).
+		The look of the first middleeastdefense.ir/middleeastdefense2/tournament: glowing rounded cards, the shimmering WINNER -
+		in Middle East Defense 2's amber instead of its purple. Calibri everywhere (Carlito on Linux - the same metrics).
 	*/
 
 	:root {
@@ -833,8 +833,8 @@
 	<div id="tournament-root"><p class="tournament-empty">Loading the tournament...</p></div>
 </main>
 <footer class="site-footer">
-	<a class="footer-logo" href="https://hypersomnia.io" target="_blank" rel="noopener"><img src="logo.png" srcset="logo.png 1x, logo@2x.png 2x" width="169" height="30" alt="Hypersomnia"></a>
-	<span>Host your own tournament: <a href="https://hypersomnia.io/generator" target="_blank" rel="noopener">hypersomnia.io/generator</a></span>
+	<a class="footer-logo" href="https://middleeastdefense.ir/middleeastdefense2" target="_blank" rel="noopener"><img src="logo.png" srcset="logo.png 1x, logo@2x.png 2x" width="169" height="30" alt="دفاع خاورمیانه ۲"></a>
+	<span><a href="https://middleeastdefense.ir/middleeastdefense2" target="_blank" rel="noopener">وب‌سایت دفاع خاورمیانه ۲</a></span>
 	<a href="tournament.json" target="_blank">tournament.json</a>
 </footer>
 <script>
@@ -917,7 +917,7 @@
 	}
 
 	/*
-		The winners on a frame drawn as hypersomnia.io's menu buttons (menu_buttons.js) - the game's own menu buttons:
+		The winners on a frame drawn as Middle East Defense 2's menu buttons (menu_buttons.js) - the game's own menu buttons:
 		the corners cut top left and bottom right, small inner corners, a faint fill - in amber, three pixels per game pixel.
 		Drawn again whenever the box changes size (the avatars arriving, the window).
 	*/
@@ -1090,7 +1090,7 @@
 	}
 
 	/*
-		As on hypersomnia.io/tournament: a decided match with its winner on the left, the loser struck through
+		As on middleeastdefense.ir/middleeastdefense2/tournament: a decided match with its winner on the left, the loser struck through
 		on the right, the score between them - a match being played with its live score there.
 	*/
 
@@ -1151,12 +1151,12 @@
 	function render(t) {
 		root.innerHTML = '';
 
-		document.title = `${t.name || 'My Tournament'} - Hypersomnia`;
+		document.title = `${t.name || 'مسابقات دفاع خاورمیانه ۲'} - دفاع خاورمیانه ۲`;
 
 		const heading = document.getElementById('tournament-name');
 
 		if (heading) {
-			heading.textContent = t.name || 'My Tournament';
+			heading.textContent = t.name || 'مسابقات دفاع خاورمیانه ۲';
 		}
 
 		const finished = t.state === 'FINISHED';

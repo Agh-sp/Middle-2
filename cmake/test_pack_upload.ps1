@@ -7,7 +7,7 @@ ls
 
 $target_exe = ".\middleeastdefense2.exe"
 
-$base_path = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Hypersomnia\logs"
+$base_path = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\MiddleEastDefense2\logs"
 
 $good_log = Join-Path $base_path "exit_success_debug_log.txt"
 $error_log = Join-Path $base_path "error_log.txt"

@@ -36,9 +36,9 @@
     "window": {
         "name": "Middle East Defense 2",
         "app_icon_path": "content/gfx/necessary/app.ico",
-        "fullscreen": true,
-        "border": true,
-        "position": [40, 40],
+        "fullscreen": false,
+        "border": false,
+        "position": [0, 0],
         "bpp": 32,
         "size": [1200, 700],
         "draw_own_cursor_in_fullscreen": true,

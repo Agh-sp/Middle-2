@@ -24,6 +24,8 @@
 #include "augs/misc/date_time.h"
 #include "application/nat/nat_detection_settings.h"
 #include "application/masterserver/masterserver_requests.h"
+#include "application/masterserver/server_list_entry_json.h"
+#include "augs/readwrite/json_readwrite.h"
 #include "application/masterserver/gameserver_command_readwrite.h"
 #include "application/masterserver/heartbeat_on_ping.h"
 #include "application/gui/lan_servers.h"
@@ -34,6 +36,7 @@
 #include "hypersomnia_version.h"
 
 #include "application/network/address_utils.h"
+#include "application/network/host_with_default_port.h"
 #include "augs/templates/main_thread_queue.h"
 #include "augs/misc/async_get.h"
 
@@ -225,6 +228,93 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
     const auto& bytes = response.body;
 
     LOG("Server list response bytes: %x", bytes.size());
+
+	const auto first_content = bytes.find_first_not_of(" \t\r\n");
+	if (first_content != std::string::npos && bytes[first_content] == '[') {
+		try {
+			auto document = augs::json_document_from(bytes);
+			if (!document.IsArray()) {
+				throw std::runtime_error("JSON server list root must be an array.");
+			}
+
+			std::vector<server_list_entry_json> json_entries;
+			augs::read_json(document, json_entries);
+			std::vector<server_list_entry> parsed;
+			parsed.reserve(json_entries.size());
+
+			for (const auto& source : json_entries) {
+				host_with_default_port address_input;
+				address_input.address = source.ip;
+				address_input.default_port = DEFAULT_GAME_PORT_V;
+				const auto address = ::find_netcode_addr(address_input);
+				if (!address) {
+					LOG("Ignoring server-list JSON entry with an invalid address: %x", source.ip);
+					continue;
+				}
+
+				server_list_entry entry;
+				entry.address = *address;
+				auto& meta = entry.meta;
+				meta.time_hosted = source.time_hosted;
+				meta.is_official = source.is_official;
+				meta.domain = source.domain;
+				meta.webrtc_id = source.webrtc_id;
+				meta.type = source.is_web_server ? server_type::WEB : server_type::NATIVE;
+				if (const auto key = augs::hex_to_array<32>(source.server_public_key)) {
+					meta.server_public_key = *key;
+				}
+
+				auto& heartbeat = entry.heartbeat;
+				heartbeat.server_name = source.name;
+				heartbeat.current_arena = source.arena;
+				heartbeat.game_mode = source.game_mode;
+				heartbeat.server_version = source.server_version;
+				heartbeat.num_online_humans = source.num_online_humans;
+				heartbeat.num_online = static_cast<uint8_t>(source.num_playing + source.num_spectating);
+				heartbeat.server_slots = source.slots;
+				heartbeat.nat.type = source.nat;
+				heartbeat.require_password = source.require_password;
+				heartbeat.listed_players_only = source.listed_players_only;
+				heartbeat.is_editor_playtesting_server = source.is_editor_playtesting_server.value_or(false);
+				heartbeat.score_resistance = source.score_resistance;
+				heartbeat.score_metropolis = source.score_metropolis;
+				heartbeat.speed_hundredths = server_heartbeat::to_hundredths(static_cast<real32>(source.speed));
+				heartbeat.bullet_speed_hundredths = server_heartbeat::to_hundredths(static_cast<real32>(source.bullet_speed));
+				heartbeat.zoom_hundredths = server_heartbeat::to_hundredths(static_cast<real32>(source.zoom));
+				heartbeat.players_resistance = source.players_resistance;
+				heartbeat.players_metropolis = source.players_metropolis;
+				heartbeat.players_spectating = source.players_spectating;
+				heartbeat.set_ranked_type(source.is_ranked ? ranked_server_type::LIVE : ranked_server_type::NONE);
+				heartbeat.tournament_name = source.tournament_name;
+				heartbeat.tournament_stage = static_cast<int8_t>(source.tournament_stage);
+				heartbeat.finished = source.finished;
+				heartbeat.instance_label = source.instance_label;
+				heartbeat.instance_first_port = source.instance_first_port;
+				heartbeat.instance_num_ports = source.instance_num_ports;
+				heartbeat.next_event_at = -1.0;
+				if (source.internal_network_address) {
+					host_with_default_port internal_address;
+					internal_address.address = *source.internal_network_address;
+					internal_address.default_port = address->port;
+					heartbeat.internal_network_address = ::find_netcode_addr(internal_address);
+				}
+
+				parsed.push_back(std::move(entry));
+			}
+
+			LOG("Parsed %x server entries from the JSON list.", parsed.size());
+			return parsed;
+		}
+		catch (const std::exception& e) {
+			error_message = "پاسخ JSON فهرست سرورها نامعتبر است: " + std::string(e.what());
+			return {};
+		}
+	}
+
+	if (first_content != std::string::npos && bytes[first_content] == '<') {
+		error_message = "به‌جای فهرست سرورها، صفحهٔ HTML دریافت شد. نشانی میزبان فهرست را بررسی کنید.";
+		return {};
+	}
 
     auto stream = augs::make_ptr_read_stream(bytes.data(), bytes.size());
 
@@ -464,7 +554,11 @@ void browse_servers_gui_state::refresh_server_list(const browse_servers_input in
 
 	data->future_response = augs::async_get(
 		list_url.get_base_url(),
-		list_path
+		list_path,
+		{},
+		nullptr,
+		true,
+		1024 * 1024
 	);
 
 	LOG("refresh_server_list returns.");
@@ -987,7 +1081,8 @@ static void host_server_invitation_row() {
 		const auto window_rb = ImVec2(window_lt.x + ImGui::GetWindowWidth(), window_lt.y + ImGui::GetWindowHeight());
 		ImGui::PushClipRect(window_lt, window_rb, false);
 
-		ImGui::TextUnformatted("می‌خواهید سرور اختصاصی و شبانه‌روزی میزبانی کنید؟");
+		const auto visual_hosting_prompt = augs::arabic_text::shape_utf8("می‌خواهید سرور اختصاصی و شبانه‌روزی میزبانی کنید؟");
+		ImGui::TextUnformatted(visual_hosting_prompt.c_str());
 
 		ImGui::PopClipRect();
 	});
@@ -1563,7 +1658,8 @@ void browse_servers_gui_state::show_server_list(
 			return "مسابقهٔ " + ip;
 		}();
 
-		const auto row_clicked = ImGui::Selectable(name.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowItemOverlap);
+		const auto visual_name = augs::arabic_text::shape_utf8(name);
+		const auto row_clicked = ImGui::Selectable(visual_name.c_str(), false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowItemOverlap);
 		const bool row_hovered = ImGui::IsItemHovered();
 
 		ImGui::NextColumn();
@@ -1814,6 +1910,20 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 	if (!imgui_window) {
 		return false;
+	}
+
+	if (dedicated_view) {
+		const auto display = ImGui::GetIO().DisplaySize;
+		ImGui::SetWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+		ImGui::SetWindowSize(display, ImGuiCond_Always);
+		const auto back_label = augs::arabic_text::shape_utf8("بازگشت به منوی اصلی");
+		if (ImGui::Button(back_label.c_str())) {
+			close();
+			dedicated_view = false;
+			request_return_to_main_menu = true;
+			return false;
+		}
+		ImGui::Separator();
 	}
 
 	/*
@@ -2196,7 +2306,8 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 		next_columns(2);
 
-		if (ImGui::Selectable("افزودن سرور فهرست‌نشده", false, ImGuiSelectableFlags_SpanAllColumns)) {
+		const auto visual_add_unlisted = augs::arabic_text::shape_utf8("افزودن سرور فهرست‌نشده");
+		if (ImGui::Selectable(visual_add_unlisted.c_str(), false, ImGuiSelectableFlags_SpanAllColumns)) {
 			add_server_open = true;
 			editing_unlisted.reset();
 

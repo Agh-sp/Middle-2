@@ -29,7 +29,7 @@ namespace augs {
 		std::string name = "example";
 		augs::path_type app_icon_path = "content/gfx/necessary/app.ico";
 		bool fullscreen = false;
-		bool border = true;
+		bool border = false;
 		vec2i position = vec2i(100, 10);
 		unsigned bpp = 24;
 		vec2i size = vec2i(1280, 768);

@@ -1,11 +1,12 @@
 const slides = [
-  ['دفاع خاورمیانه ۲', 'نسخه رسمی آنلاین — آماده ورود به سرور'],
-  ['نقشه‌ها و سلاح‌های جدید', 'آخرین تغییرات و آپدیت‌های بازی را در بخش اخبار دنبال کنید.'],
-  ['حساب کاربری اختصاصی', 'با حساب دفاع خاورمیانه ۲ وارد شوید و به سرورهای رسمی متصل شوید.']
+  ['دفاع خاورمیانه ۲', 'نسخه رسمی آنلاین — آماده اجرا'],
+  ['نقشه‌ها و سلاح‌های جدید', 'آخرین تغییرات بازی را در بخش اطلاعیه‌ها دنبال کنید.'],
+  ['ورود به میدان', 'فایل‌های بازی را بررسی کنید و برای شروع روی لانچ بزنید.']
 ];
 let slide = 0;
-let loggedIn = false;
 let busy = false;
+let loggedIn = false;
+let authenticating = false;
 let ready = false;
 let installed = false;
 let online = false;
@@ -37,7 +38,7 @@ function setSlide(index) {
   slide = (index + slides.length) % slides.length;
   $('slideTitle').textContent = slides[slide][0];
   $('slideText').textContent = slides[slide][1];
-  document.querySelector('.hero-index').innerHTML = `${String(slide + 1).padStart(2, '0')} <span>/ 03</span>`;
+  document.querySelector('.hero-index').textContent = `${String(slide + 1).padStart(2, '0')} / 03`;
   renderDots();
 }
 function changeSlide(amount) { setSlide(slide + amount); }
@@ -50,16 +51,15 @@ function applyFlow() {
   $('preparationPanel').classList.toggle('hidden', verified && !busy);
   $('loginPanel').classList.toggle('hidden', !verified || loggedIn || busy);
   $('signedPanel').classList.toggle('hidden', !loggedIn);
-  $('username').disabled = !verified || loggedIn || busy;
-  $('password').disabled = !verified || loggedIn || busy;
+  $('username').disabled = !verified || loggedIn || busy || authenticating;
+  $('password').disabled = !verified || loggedIn || busy || authenticating;
   $('primaryButton').classList.toggle('hidden', !verified || busy);
-  $('primaryButton').disabled = loggedIn && (!verified || busy);
-  $('primaryText').textContent = loggedIn ? 'شروع بازی' : 'ورود به حساب';
-  $('primarySub').textContent = loggedIn ? 'شروع بازی' : 'ورود به حساب';
+  $('primaryButton').disabled = !verified || busy || authenticating;
+  $('primaryText').textContent = 'لانچ';
   $('downloadButtons').classList.toggle('hidden', !busy);
 }
 function primaryAction() {
-  if (!ready || !installed || busy) return;
+  if (!ready || !installed || busy || authenticating) return;
   if (loggedIn) {
     send('launch');
     return;
@@ -67,11 +67,12 @@ function primaryAction() {
   const username = $('username').value.trim();
   const password = $('password').value;
   if (!username || !password) {
-    toast('نام کاربری و کلمهٔ عبور را وارد کنید.');
+    toast('لطفاً نام کاربری و رمز عبور را وارد کنید.');
     return;
   }
+  authenticating = true;
+  applyFlow();
   send('login', { username, password });
-  $('primaryText').textContent = 'در حال ورود...';
 }
 function receive(state) {
   if (state.server !== undefined) {
@@ -88,8 +89,9 @@ function receive(state) {
   if (state.installPath !== undefined) $('installPath').textContent = state.installPath || 'مسیر نصب انتخاب نشده';
   if (state.loggedIn !== undefined) {
     loggedIn = !!state.loggedIn;
+    authenticating = false;
     if (loggedIn) {
-      $('playerName').textContent = state.username || 'بازیکن';
+      $('playerName').textContent = state.nickname || state.username || 'بازیکن';
       $('avatar').textContent = (state.username || 'MD').slice(0, 2).toUpperCase();
       $('password').value = '';
       $('username').value = '';
@@ -113,6 +115,7 @@ function receive(state) {
   }
   if (state.detail) $('statusDetail').textContent = state.detail;
   if (state.message) {
+    authenticating = false;
     toast(state.message);
     if (!loggedIn) $('password').value = '';
   }
@@ -125,11 +128,16 @@ function receive(state) {
 
 window.md2Receive = receive;
 window.chrome.webview.addEventListener('message', event => receive(event.data));
-setInterval(() => changeSlide(1), 8500);
 renderDots();
 document.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && !loggedIn && ready && installed && !busy) primaryAction();
+  if (event.key === 'Enter' && ready && installed && !busy && (loggedIn || (document.activeElement === $('username') || document.activeElement === $('password')))) {
+    event.preventDefault();
+    primaryAction();
+  }
   if (event.key === 'Escape') $('settingsMenu').classList.add('hidden');
+});
+document.addEventListener('input', event => {
+  if (event.target === $('username') || event.target === $('password')) applyFlow();
 });
 document.addEventListener('mousedown', event => {
   if (event.target.closest('#dragbar') && !event.target.closest('.window-actions')) send('drag');
