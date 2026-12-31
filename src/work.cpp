@@ -910,6 +910,33 @@ work_result work(
 	WEBSTATIC std::atomic<bool> md2_nickname_request_running = false;
 	WEBSTATIC std::string md2_nickname_error;
 	WEBSTATIC std::string md2_nickname_result;
+	struct md2_player_profile {
+		std::string nickname = "بازیکن";
+		int level = 1;
+		int xp = 0;
+		int next_level_xp = 1000;
+		int gold = 0;
+		int md = 0;
+	};
+	WEBSTATIC md2_player_profile md2_profile;
+	WEBSTATIC std::mutex md2_profile_mutex;
+	WEBSTATIC bool md2_profile_fetch_started = false;
+	WEBSTATIC std::thread md2_profile_worker;
+	auto md2_profile_worker_join_guard = augs::scope_guard([&]() {
+		if (md2_profile_worker.joinable()) md2_profile_worker.join();
+	});
+	WEBSTATIC std::atomic<bool> md2_profile_fetch_running = false;
+	WEBSTATIC auto read_md2_profile = [](const nlohmann::json& root, md2_player_profile& out) {
+		const nlohmann::json* profile = &root;
+		if (root.contains("profile") && root["profile"].is_object()) profile = &root["profile"];
+		else if (root.contains("account") && root["account"].is_object()) profile = &root["account"];
+		if (profile->contains("nickname") && (*profile)["nickname"].is_string()) out.nickname = (*profile)["nickname"].get<std::string>();
+		if (profile->contains("level") && (*profile)["level"].is_number()) out.level = (*profile)["level"].get<int>();
+		if (profile->contains("xp") && (*profile)["xp"].is_number()) out.xp = (*profile)["xp"].get<int>();
+		if (profile->contains("nextLevelXp") && (*profile)["nextLevelXp"].is_number()) out.next_level_xp = (*profile)["nextLevelXp"].get<int>();
+		if (profile->contains("gold") && (*profile)["gold"].is_number()) out.gold = (*profile)["gold"].get<int>();
+		if (profile->contains("md") && (*profile)["md"].is_number()) out.md = (*profile)["md"].get<int>();
+	};
 	if (!md2_nickname.empty()) {
 		config.client.nickname = md2_nickname;
 		config.client.signed_in.nickname = md2_nickname;
@@ -5871,6 +5898,64 @@ work_result work(
 					last_saved_config.client.nickname = md2_nickname;
 					last_saved_config.client.signed_in.nickname = md2_nickname;
 				}
+				if (!md2_nickname_pending && !md2_profile_fetch_started) {
+					md2_profile_fetch_started = true;
+					md2_profile_fetch_running = true;
+					md2_profile_worker = std::thread([]() {
+						md2_player_profile updated;
+#if BUILD_OPENSSL
+						try {
+							httplib::SSLClient client("middleeastdefense.ir");
+							client.enable_server_certificate_verification(false);
+							client.set_connection_timeout(5, 0);
+							client.set_read_timeout(5, 0);
+						auto response = client.Get("/api/med2/profile");
+							if (response && response->status == 200) {
+								auto data = nlohmann::json::parse(response->body, nullptr, false);
+								if (data.is_object()) {
+									read_md2_profile(data, updated);
+									std::lock_guard<std::mutex> lock(md2_profile_mutex);
+									md2_profile = std::move(updated);
+								}
+							}
+						}
+						catch (...) { }
+#endif
+						md2_profile_fetch_running = false;
+					});
+				}
+				if (md2_profile_fetch_started && !md2_profile_fetch_running.load() && md2_profile_worker.joinable()) {
+					md2_profile_worker.join();
+				}
+				if (!md2_nickname_pending && !has_current_setup()) {
+					md2_player_profile profile;
+					{
+						std::lock_guard<std::mutex> lock(md2_profile_mutex);
+						profile = md2_profile;
+					}
+					const auto display = ImGui::GetIO().DisplaySize;
+					const float card_width = std::min(330.0f, display.x - 32.0f);
+					ImGui::SetNextWindowPos(ImVec2(std::max(16.0f, display.x - card_width - 24.0f), std::max(16.0f, display.y - 196.0f)), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(ImVec2(card_width, 172.0f), ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.035f, 0.055f, 0.075f, 0.88f));
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.35f, 0.53f, 0.63f, 0.72f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
+					ImGui::Begin("##md2_player_profile", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs);
+					const auto name_label = augs::arabic_text::shape_utf8("بازیکن");
+					const auto visual_nickname = augs::arabic_text::shape_utf8(profile.nickname);
+					ImGui::TextUnformatted(name_label.c_str());
+					ImGui::SameLine(); ImGui::TextUnformatted(visual_nickname.c_str());
+					const auto level_label = augs::arabic_text::shape_utf8("لول");
+					ImGui::SameLine(); ImGui::Text("%s %d", level_label.c_str(), std::max(1, profile.level));
+					ImGui::ProgressBar(profile.next_level_xp > 0 ? std::clamp(static_cast<float>(profile.xp) / profile.next_level_xp, 0.0f, 1.0f) : 0.0f, ImVec2(-1.0f, 12.0f));
+					ImGui::Text("%d / %d XP", profile.xp, std::max(1, profile.next_level_xp));
+					const auto gold_label = augs::arabic_text::shape_utf8("گلد");
+					const auto md_label = augs::arabic_text::shape_utf8("سکه MD");
+					ImGui::TextColored(ImVec4(1.0f, 0.78f, 0.24f, 1.0f), "%s: %d", gold_label.c_str(), profile.gold);
+					ImGui::SameLine(); ImGui::Text("%s: %d", md_label.c_str(), profile.md);
+					ImGui::End();
+					ImGui::PopStyleVar(); ImGui::PopStyleColor(2);
+				}
 				if (md2_nickname_pending) {
 					const auto display_size = ImGui::GetIO().DisplaySize;
 					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
@@ -5961,10 +6046,14 @@ work_result work(
 										auto data = nlohmann::json::parse(response->body, nullptr, false);
 										if (response->status == 200 && data.is_object() && data.value("ok", false)) {
 											accepted = data.value("nickname", nickname_text);
-											if (data.contains("account") && data["account"].is_object())
-												accepted = data["account"].value("nickname", accepted);
-										}
-										else if (data.is_object()) error = data.value("message", "ثبت نام مستعار انجام نشد.");
+										if (data.contains("account") && data["account"].is_object())
+											accepted = data["account"].value("nickname", accepted);
+										md2_player_profile updated;
+										read_md2_profile(data, updated);
+										std::lock_guard<std::mutex> profile_lock(md2_profile_mutex);
+										md2_profile = std::move(updated);
+									}
+									else if (data.is_object()) error = data.value("message", "ثبت نام مستعار انجام نشد.");
 										else error = "پاسخ سرور قابل خواندن نیست.";
 									}
 									else error = "اتصال به سرور برقرار نشد؛ اینترنت را بررسی کنید.";
