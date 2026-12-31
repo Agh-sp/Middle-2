@@ -1025,8 +1025,12 @@ internal sealed class LauncherWindow : Form
                     ? nicknameNode.GetString()?.Trim() ?? ""
                     : "";
                 currentStatus = "خوش آمدید";
-                currentDetail = "برای اجرای بازی، یکپارچگی فایل‌ها بررسی خواهد شد.";
+                currentDetail = "ورود موفق بود؛ فایل‌های نصب‌شده بررسی و بازی اجرا می‌شود.";
                 SendUiState();
+                if (startupVerified && File.Exists(GameExecutable))
+                {
+                    await VerifyAndLaunchAsync();
+                }
                 return;
             }
             var message = root.TryGetProperty("message", out var msg) ? msg.GetString() : null;

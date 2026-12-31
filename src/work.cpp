@@ -908,7 +908,6 @@ work_result work(
 	WEBSTATIC std::atomic<bool> md2_nickname_request_running = false;
 	WEBSTATIC std::string md2_nickname_error;
 	WEBSTATIC std::string md2_nickname_result;
-	WEBSTATIC bool md2_nickname_popup_opened = false;
 	if (!md2_nickname.empty()) {
 		config.client.nickname = md2_nickname;
 		config.client.signed_in.nickname = md2_nickname;
@@ -5871,10 +5870,7 @@ work_result work(
 					last_saved_config.client.signed_in.nickname = md2_nickname;
 				}
 				if (md2_nickname_pending) {
-					if (!md2_nickname_popup_opened) {
-						ImGui::OpenPopup("انتخاب نام مستعار بازیکن");
-						md2_nickname_popup_opened = true;
-					}
+					ImGui::OpenPopup("انتخاب نام مستعار بازیکن");
 					augs::imgui::center_next_window(vec2(0.42f, 0.34f), ImGuiCond_Always);
 					if (ImGui::BeginPopupModal("انتخاب نام مستعار بازیکن", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) {
 						ImGui::TextUnformatted("یک نام مستعار ۳ تا ۲۰ نویسه‌ای انتخاب کنید.");
