@@ -5670,6 +5670,8 @@ work_result work(
 	};
 #endif
 
+	WEBSTATIC std::function<void()> request_quit;
+
 	WEBSTATIC auto do_imgui_pass = [&](const auto frame_num, auto& new_window_entropy, const auto& frame_delta, const bool in_direct_gameplay) {
 		(void)frame_num;
 
@@ -6378,8 +6380,6 @@ work_result work(
 
 	WEBSTATIC augs::event::state common_input_state;
 	common_input_state.mouse.pos = window.get_last_mouse_pos();
-
-	WEBSTATIC std::function<void()> request_quit;
 
 	WEBSTATIC auto do_main_menu_option = [&](const main_menu_button_type t) {
 		using T = decltype(t);
@@ -9525,3 +9525,4 @@ catch (const netcode_socket_raii_error& err) {
 	LOG("Failed to create a socket for server browser:\n%x", err.what());
 	return work_result::FAILURE;
 }
+#endif
