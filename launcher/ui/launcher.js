@@ -5,6 +5,8 @@ const slides = [
 ];
 let slide = 0;
 let busy = false;
+let loggedIn = false;
+let authenticating = false;
 let ready = false;
 let installed = false;
 let online = false;
@@ -47,14 +49,28 @@ function applyFlow() {
   document.querySelector('.progress').classList.toggle('hidden', failed);
   if (failed) $('progressMeta').textContent = 'ناموفق';
   $('preparationPanel').classList.toggle('hidden', verified && !busy);
+  $('loginPanel').classList.toggle('hidden', !verified || loggedIn || busy);
+  $('signedPanel').classList.toggle('hidden', !loggedIn);
+  $('username').disabled = !verified || loggedIn || busy || authenticating;
+  $('password').disabled = !verified || loggedIn || busy || authenticating;
   $('primaryButton').classList.toggle('hidden', !verified || busy);
-  $('primaryButton').disabled = !verified || busy;
-  $('primaryText').textContent = 'لانچ';
+  $('primaryButton').disabled = !verified || busy || authenticating || (!loggedIn && (!$('username').value.trim() || !$('password').value));
+  $('primaryText').textContent = authenticating ? 'در حال ورود...' : loggedIn ? 'لانچ' : 'ورود به حساب';
+  $('primarySub').textContent = loggedIn ? 'شروع بازی' : 'ورود امن';
   $('downloadButtons').classList.toggle('hidden', !busy);
 }
 function primaryAction() {
-  if (!ready || !installed || busy) return;
-  send('launch');
+  if (!ready || !installed || busy || authenticating) return;
+  if (loggedIn) {
+    send('launch');
+    return;
+  }
+  const username = $('username').value.trim();
+  const password = $('password').value;
+  if (!username || !password) return;
+  authenticating = true;
+  applyFlow();
+  send('login', { username, password });
 }
 function receive(state) {
   if (state.server !== undefined) {
@@ -69,6 +85,16 @@ function receive(state) {
   if (state.notes !== undefined) $('notes').textContent = state.notes || 'یادداشتی برای این نسخه ثبت نشده است.';
   if (state.launcherVersion) $('launcherVersion').textContent = `نسخه ${state.launcherVersion}`;
   if (state.installPath !== undefined) $('installPath').textContent = state.installPath || 'مسیر نصب انتخاب نشده';
+  if (state.loggedIn !== undefined) {
+    loggedIn = !!state.loggedIn;
+    authenticating = false;
+    if (loggedIn) {
+      $('playerName').textContent = state.nickname || state.username || 'بازیکن';
+      $('avatar').textContent = (state.username || 'MD').slice(0, 2).toUpperCase();
+      $('password').value = '';
+      $('username').value = '';
+    }
+  }
   if (state.busy !== undefined) busy = !!state.busy;
   if (state.ready !== undefined) ready = !!state.ready;
   if (state.installed !== undefined) installed = !!state.installed;
@@ -86,7 +112,11 @@ function receive(state) {
       $('progressMeta').textContent = state.progressLabel || `${Math.round(currentPercent)}% · ${currentSpeed.toFixed(1)} MB/s`;
   }
   if (state.detail) $('statusDetail').textContent = state.detail;
-  if (state.message) toast(state.message);
+  if (state.message) {
+    authenticating = false;
+    toast(state.message);
+    if (!loggedIn) $('password').value = '';
+  }
   if (state.paused !== undefined) {
     $('pauseButton').classList.toggle('hidden', !!state.paused);
     $('resumeButton').classList.toggle('hidden', !state.paused);
@@ -98,8 +128,14 @@ window.md2Receive = receive;
 window.chrome.webview.addEventListener('message', event => receive(event.data));
 renderDots();
 document.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && ready && installed && !busy) primaryAction();
+  if (event.key === 'Enter' && ready && installed && !busy && (loggedIn || (document.activeElement === $('username') || document.activeElement === $('password')))) {
+    event.preventDefault();
+    primaryAction();
+  }
   if (event.key === 'Escape') $('settingsMenu').classList.add('hidden');
+});
+document.addEventListener('input', event => {
+  if (event.target === $('username') || event.target === $('password')) applyFlow();
 });
 document.addEventListener('mousedown', event => {
   if (event.target.closest('#dragbar') && !event.target.closest('.window-actions')) send('drag');

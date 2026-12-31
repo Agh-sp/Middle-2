@@ -61,6 +61,8 @@ internal sealed class LauncherWindow : Form
     private const string DownloadsUrl = "https://middleeastdefense.ir/middleeastdefense2/downloads/";
     private const string FileBaseUrl = DownloadsUrl + "files/";
     private const string WebsiteUrl = "https://middleeastdefense.ir";
+    private const string LoginApiUrl = "https://middleeastdefense.ir/api/med2/login";
+    private const string AccountPageUrl = "https://middleeastdefense.ir/middleeastdefense2";
     private const string LauncherVersion = "1.1.0";
     private static readonly Color WindowColor = ColorTranslator.FromHtml("#0F131A");
     private static readonly Color CardColor = ColorTranslator.FromHtml("#161C26");
@@ -107,6 +109,10 @@ internal sealed class LauncherWindow : Form
     private TableLayoutPanel? rootLayout;
     private Panel? progressFooter;
     private bool startupVerified;
+    private string authenticatedUsername = "";
+    private string authenticatedPassword = "";
+    private string authenticatedNickname = "";
+    private string authenticatedToken = "";
     private readonly ModernButton pauseButton = new("توقف", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private readonly ModernButton resumeButton = new("ادامه", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private readonly ModernButton cancelButton = new("لغو", ColorTranslator.FromHtml("#48232B"), ColorTranslator.FromHtml("#61303A"));
@@ -242,6 +248,13 @@ internal sealed class LauncherWindow : Form
             switch (type)
             {
                 case "ready": SendUiState(); break;
+                case "login":
+                    await AuthenticatePlayerAsync(root.GetProperty("username").GetString() ?? "", root.GetProperty("password").GetString() ?? "");
+                    break;
+                case "logout":
+                    authenticatedUsername = authenticatedPassword = authenticatedNickname = authenticatedToken = "";
+                    SendUiState();
+                    break;
                 case "launch": await OnPrimaryActionAsync(); break;
                 case "pause": PauseDownload(); break;
                 case "resume": ResumeDownload(); break;
@@ -253,6 +266,8 @@ internal sealed class LauncherWindow : Form
                 case "close": Close(); break;
                 case "drag": BeginNativeDrag(); break;
                 case "website": case "store": case "support": OpenUrl(WebsiteUrl); break;
+                case "register": OpenUrl(AccountPageUrl); break;
+                case "forgot": OpenUrl(AccountPageUrl); break;
                 case "socialTelegram": OpenUrl("https://t.me/"); break;
                 case "socialInstagram": OpenUrl("https://instagram.com/"); break;
                 case "socialDiscord": OpenUrl("https://discord.com/"); break;
@@ -292,6 +307,9 @@ internal sealed class LauncherWindow : Form
             server = serverOnline,
             launcherVersion = GetLauncherVersionString(),
             installPath = installDirectory,
+            loggedIn = !string.IsNullOrWhiteSpace(authenticatedUsername),
+            username = authenticatedUsername,
+            nickname = authenticatedNickname,
             status = currentStatus,
             detail = currentDetail,
             progress = currentProgress,
@@ -949,11 +967,62 @@ internal sealed class LauncherWindow : Form
         await File.WriteAllTextAsync(settingsPath, JsonSerializer.Serialize(new LauncherSettings { InstallDirectory = installDirectory }));
     }
 
+    private async Task AuthenticatePlayerAsync(string username, string password)
+    {
+        if (!startupVerified || isBusy || !File.Exists(GameExecutable))
+        {
+            PostUi(new { message = "ابتدا بررسی و نصب فایل‌های بازی را کامل کنید." });
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        {
+            PostUi(new { message = "نام کاربری و رمز عبور را وارد کنید." });
+            return;
+        }
+        try
+        {
+            using var requestCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var response = await http.PostAsJsonAsync(LoginApiUrl, new { username = username.Trim(), password }, requestCts.Token);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(requestCts.Token));
+            var root = json.RootElement;
+            var account = root.TryGetProperty("account", out var accountNode) && accountNode.ValueKind == JsonValueKind.Object
+                ? accountNode : root;
+            var valid = response.IsSuccessStatusCode
+                && root.TryGetProperty("ok", out var okNode) && okNode.ValueKind == JsonValueKind.True
+                && account.TryGetProperty("username", out var accountNameNode)
+                && (!account.TryGetProperty("isBanned", out var bannedNode) || bannedNode.ValueKind != JsonValueKind.True)
+                && (!account.TryGetProperty("game", out var gameNode) || gameNode.GetString() == "med2");
+            if (!valid)
+            {
+                var error = root.TryGetProperty("message", out var messageNode) ? messageNode.GetString() : null;
+                PostUi(new { message = error ?? $"ورود ناموفق بود ({(int)response.StatusCode})." });
+                return;
+            }
+            authenticatedUsername = account.GetProperty("username").GetString() ?? username.Trim();
+            authenticatedPassword = password;
+            authenticatedNickname = account.TryGetProperty("nickname", out var nicknameNode) && nicknameNode.ValueKind == JsonValueKind.String
+                ? nicknameNode.GetString()?.Trim() ?? "" : "";
+            authenticatedToken = account.TryGetProperty("token", out var tokenNode) && tokenNode.ValueKind == JsonValueKind.String
+                ? tokenNode.GetString() ?? ""
+                : account.TryGetProperty("accessToken", out var accessTokenNode) && accessTokenNode.ValueKind == JsonValueKind.String
+                    ? accessTokenNode.GetString() ?? ""
+                    : root.TryGetProperty("token", out var rootToken) && rootToken.ValueKind == JsonValueKind.String ? rootToken.GetString() ?? "" : "";
+            SendUiState();
+        }
+        catch (OperationCanceledException) { PostUi(new { message = "درخواست ورود بیش از ۱۵ ثانیه طول کشید؛ دوباره تلاش کنید." }); }
+        catch (Exception ex) { PostUi(new { message = "ورود ناموفق بود: " + ex.Message }); }
+    }
+
     private async Task OnPrimaryActionAsync()
     {
         if (isBusy || !startupVerified) return;
         if (File.Exists(GameExecutable))
         {
+            if (string.IsNullOrWhiteSpace(authenticatedUsername))
+            {
+                PostUi(new { message = "ابتدا وارد حساب کاربری شوید." });
+                return;
+            }
             if (LaunchGame()) Close();
             return;
         }
@@ -1530,18 +1599,24 @@ internal sealed class LauncherWindow : Form
         }
         try
         {
-            const string launcherIdentity = "MiddleEastDefense2Launcher";
+            if (string.IsNullOrWhiteSpace(authenticatedUsername))
+                throw new InvalidOperationException("ابتدا وارد حساب کاربری شوید.");
             var launchTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
-            var launchProof = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(launcherIdentity + launchTimestamp)));
+            var launchProof = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(authenticatedUsername + launchTimestamp)));
             var startInfo = new ProcessStartInfo(GameExecutable)
             {
                 WorkingDirectory = installDirectory,
                 UseShellExecute = false
             };
             startInfo.ArgumentList.Add("--md2-launcher");
-            startInfo.ArgumentList.Add(launcherIdentity);
+            startInfo.ArgumentList.Add(authenticatedUsername);
             startInfo.ArgumentList.Add(launchTimestamp);
             startInfo.ArgumentList.Add(launchProof);
+            startInfo.Environment["MD2_ACCOUNT_USERNAME"] = authenticatedUsername;
+            startInfo.Environment["MD2_ACCOUNT_PASSWORD"] = authenticatedPassword;
+            startInfo.Environment["MD2_ACCOUNT_NICKNAME"] = authenticatedNickname;
+            if (!string.IsNullOrWhiteSpace(authenticatedToken))
+                startInfo.Environment["MD2_ACCOUNT_TOKEN"] = authenticatedToken;
             return Process.Start(startInfo) is not null;
         }
         catch (Exception ex)
