@@ -27,7 +27,7 @@ inline augs::path_type get_xdg_config_home() {
 
 inline augs::path_type get_default_appdata_dir() {
 	if constexpr(is_flatpak_build_v) {
-		return ::get_xdg_config_home() / "Hypersomnia";
+		return ::get_xdg_config_home() / "MiddleEastDefense2";
 	}
 	else {
 		return augs::get_default_documents_dir();

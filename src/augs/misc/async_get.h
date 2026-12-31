@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <memory>
 #include "augs/misc/async_response.h"
 
@@ -19,7 +20,8 @@ namespace augs {
         const std::string& location,
         const Headers& headers = {},
         async_get_progress_callback on_progress = nullptr,
-        const bool follow_redirects = true
+        const bool follow_redirects = true,
+        const std::size_t max_payload_length = 0
     ) {
         auto response = std::make_shared<async_response>();
         response->set_on_progress(on_progress);
@@ -100,9 +102,12 @@ namespace augs {
 
 		main_thread_queue::execute_async(fetch_lbd);
 #else
-        std::thread([base_url, location, headers, on_progress, response, follow_redirects]() {
+        std::thread([base_url, location, headers, on_progress, response, follow_redirects, max_payload_length]() {
             auto cli = httplib_utils::make_client(base_url);
             cli->set_follow_location(follow_redirects);
+            if (max_payload_length > 0) {
+                cli->set_payload_max_length(max_payload_length);
+            }
 
             httplib::Headers httplib_headers;
 

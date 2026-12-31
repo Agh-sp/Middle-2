@@ -19,7 +19,7 @@ namespace augs {
 	augs::path_type get_default_documents_dir();
 
 	/*
-		Windows: %LOCALAPPDATA%\Hypersomnia - not synced to the cloud like Documents may be (OneDrive).
+		Windows: %LOCALAPPDATA%\MiddleEastDefense2 - not synced to the cloud like Documents may be (OneDrive).
 		Elsewhere empty.
 	*/
 

@@ -23,8 +23,8 @@ struct main_menu_gui {
 
 	main_menu_gui() {
 		for (auto& m : root.buttons) {
-			m.hover_highlight_maximum_distance = 10.f;
-			m.hover_highlight_duration_ms = 300.f;
+			m.hover_highlight_maximum_distance = 0.f;
+			m.hover_highlight_duration_ms = 0.f;
 			m.hide = true;
 		}
 

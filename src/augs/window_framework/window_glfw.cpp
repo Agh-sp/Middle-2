@@ -286,7 +286,18 @@ namespace augs {
 		
 		std::filesystem::current_path(previous_path);
 
-		const auto settings = ::with_usable_windowed_rect(requested_settings);
+		auto settings = ::with_usable_windowed_rect(requested_settings);
+		if (settings.fullscreen || !settings.border) {
+			if (GLFWmonitor* const primary = glfwGetPrimaryMonitor()) {
+				if (const GLFWvidmode* const mode = glfwGetVideoMode(primary)) {
+					int monitor_x = 0;
+					int monitor_y = 0;
+					glfwGetMonitorPos(primary, &monitor_x, &monitor_y);
+					settings.position = vec2i(monitor_x, monitor_y);
+					settings.size = vec2i(mode->width, mode->height);
+				}
+			}
+		}
 
 		auto& window = platform->window;
 
@@ -295,7 +306,7 @@ namespace augs {
 		glfwWindowHint(GLFW_SAMPLES, 0);
 		glfwWindowHint(GLFW_DEPTH_BITS, 0);
 		glfwWindowHint(GLFW_STENCIL_BITS, 8);
-		glfwWindowHint(GLFW_DECORATED, settings.border);
+		glfwWindowHint(GLFW_DECORATED, settings.fullscreen ? GLFW_FALSE : (settings.border ? GLFW_TRUE : GLFW_FALSE));
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
 		glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
@@ -304,27 +315,14 @@ namespace augs {
 		LOG("GLFW: calling glfwCreateWindow.");
 		LOG("Note: OpenGL 3.2 or newer is required to run Middle East Defense 2!");
 
-		if (settings.fullscreen) {
-			GLFWmonitor* primary = glfwGetPrimaryMonitor();
-
-			if (primary) {
-				if (const GLFWvidmode* mode = glfwGetVideoMode(primary)) {
-					window = glfwCreateWindow(mode->width, mode->height, settings.name.c_str(), primary, NULL);
-				}
-			}
-		}
-		else {
-			window = glfwCreateWindow(settings.size.x, settings.size.y, settings.name.c_str(), NULL, NULL);
-		}
+		window = glfwCreateWindow(settings.size.x, settings.size.y, settings.name.c_str(), NULL, NULL);
 
 		if (window == nullptr) {
 			destroy();
 			throw window_error("glfwCreateWindow failed.");
 		}
 
-		if (!settings.fullscreen) {
-			glfwSetWindowPos(window, settings.position.x, settings.position.y);
-		}
+		glfwSetWindowPos(window, settings.position.x, settings.position.y);
 
 		glfwSetErrorCallback(error_callback);
 		glfwSetWindowUserPointer(window, this);
@@ -626,8 +624,12 @@ namespace augs {
 
 			if (mode) {
 				if (hint) {
-					LOG("SETTING FULLSCREEN MODE: %xx%x@%x Hz", mode->width, mode->height, mode->refreshRate);
-					glfwSetWindowMonitor(platform->window, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
+					int monitor_x = 0;
+					int monitor_y = 0;
+					glfwGetMonitorPos(monitor, &monitor_x, &monitor_y);
+					LOG("SETTING BORDERLESS FULLSCREEN GEOMETRY: %xx%x", mode->width, mode->height);
+					glfwSetWindowAttrib(platform->window, GLFW_DECORATED, GLFW_FALSE);
+					glfwSetWindowMonitor(platform->window, NULL, monitor_x, monitor_y, mode->width, mode->height, 0);
 				}
 				else {
 					const auto rect = ::usable_window_rect(last_windowed_rect);

@@ -22,8 +22,8 @@ extern augs::path_type CALLING_CWD;
 	Can be overridden with --appdata-dir.
 	If not specified, it will be by default:
 
-	- Windows: Documents/My Games/Hypersomnia/
-	- Linux: ~/.config/Hypersomnia/
+	- Windows: Documents/My Games/MiddleEastDefense2/
+	- Linux: ~/.config/MiddleEastDefense2/
 	- MacOS: Just the CWD temporarily.
 */
 
@@ -98,7 +98,7 @@ extern augs::path_type USER_DIR;
 
 /*
 	The account and server keys and the known servers: USER_DIR/.keys, but on Windows (without --appdata-dir)
-	%LOCALAPPDATA%\Hypersomnia\<the user folder's name>\.keys - Documents is often synced to OneDrive.
+	%LOCALAPPDATA%\MiddleEastDefense2\<the user folder's name>\.keys - Documents is often synced to OneDrive.
 */
 
 extern augs::path_type KEYS_DIR;

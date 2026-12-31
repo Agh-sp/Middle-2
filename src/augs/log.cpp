@@ -105,11 +105,29 @@ std::string program_log::get_complete() const {
 	return get_complete_nomutex();
 }
 
+static std::string safe_error_log_line(const std::string& message) {
+	if (message.find("ERROR") == std::string::npos && message.find("Error") == std::string::npos && message.find("error") == std::string::npos) {
+		return {};
+	}
+
+	const auto code = message.find("integrity") != std::string::npos || message.find("hash") != std::string::npos ? "ERR-101" :
+		message.find("config") != std::string::npos ? "ERR-102" :
+		message.find("launcher") != std::string::npos ? "ERR-103" :
+		message.find("OpenGL") != std::string::npos || message.find("window") != std::string::npos ? "ERR-104" :
+		message.find("audio") != std::string::npos ? "ERR-105" :
+		message.find("map") != std::string::npos || message.find("resource") != std::string::npos ? "ERR-106" :
+		message.find("network") != std::string::npos || message.find("server") != std::string::npos ? "ERR-107" :
+		message.find("nickname") != std::string::npos ? "ERR-108" :
+		message.find("permission") != std::string::npos || message.find("appdata") != std::string::npos ? "ERR-109" : "ERR-110";
+	return "[" + augs::date_time().get_readable_format("%Y-%m-%d %H:%M:%S") + "] ERROR: " + code;
+}
+
 std::string program_log::get_complete_nomutex() const {
 	auto logs = std::string();
 
 	for (const auto& e : all_entries) {
-		logs += e.text + '\n';
+		const auto safe = safe_error_log_line(e.text);
+		if (!safe.empty()) logs += safe + '\n';
 	}
 
 	return logs;
@@ -170,13 +188,16 @@ static void log_entry_now(const std::string& s, const bool highlighted) {
 		}
 #endif
 
-		if (log_to_live_file) {
-			std::ofstream recording_file(live_log_path, std::ios::out | std::ios::app);
-			recording_file << f << std::endl;
-		}
+		const auto safe_file_line = safe_error_log_line(f);
+		if (!safe_file_line.empty()) {
+			if (log_to_live_file) {
+				std::ofstream recording_file(live_log_path, std::ios::out | std::ios::app);
+				recording_file << safe_file_line << std::endl;
+			}
 
-		if (startup_log_file.is_open()) {
-			startup_log_file << f << std::endl;
+			if (startup_log_file.is_open()) {
+				startup_log_file << safe_file_line << std::endl;
+			}
 		}
 	};
 
