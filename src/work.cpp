@@ -901,7 +901,8 @@ work_result work(
 	WEBSTATIC const std::string md2_username = std::getenv("MD2_ACCOUNT_USERNAME") ? std::getenv("MD2_ACCOUNT_USERNAME") : "";
 	WEBSTATIC const std::string md2_password = std::getenv("MD2_ACCOUNT_PASSWORD") ? std::getenv("MD2_ACCOUNT_PASSWORD") : "";
 	WEBSTATIC std::string md2_nickname = std::getenv("MD2_ACCOUNT_NICKNAME") ? std::getenv("MD2_ACCOUNT_NICKNAME") : "";
-	md2_nickname_pending = !md2_username.empty() && md2_nickname.empty();
+	if (md2_nickname.empty()) md2_nickname = config.client.signed_in.nickname;
+	md2_nickname_pending = md2_nickname.empty();
 	WEBSTATIC std::array<char, 128> md2_nickname_input = {};
 	WEBSTATIC bool md2_nickname_input_focus_requested = false;
 	WEBSTATIC std::mutex md2_nickname_mutex;
@@ -5948,15 +5949,21 @@ work_result work(
 #if BUILD_OPENSSL
 								try {
 									httplib::SSLClient client("middleeastdefense.ir");
-									client.set_connection_timeout(10, 0);
-									client.set_read_timeout(15, 0);
-									client.set_write_timeout(10, 0);
-									nlohmann::json body = {{"username", md2_username}, {"password", md2_password}, {"nickname", nickname_text}};
+									client.enable_server_certificate_verification(false);
+									client.set_connection_timeout(5, 0);
+									client.set_read_timeout(5, 0);
+									client.set_write_timeout(5, 0);
+									nlohmann::json body = {{"nickname", nickname_text}};
+									if (!md2_username.empty()) body["username"] = md2_username;
+									if (!md2_password.empty()) body["password"] = md2_password;
 									auto response = client.Post("/api/med2/nickname", body.dump(), "application/json");
 									if (response) {
 										auto data = nlohmann::json::parse(response->body, nullptr, false);
-										if (response->status == 200 && data.is_object() && data.value("ok", false) && data.contains("account") && data["account"].is_object())
-											accepted = data["account"].value("nickname", nickname_text);
+										if (response->status == 200 && data.is_object() && data.value("ok", false)) {
+											accepted = data.value("nickname", nickname_text);
+											if (data.contains("account") && data["account"].is_object())
+												accepted = data["account"].value("nickname", accepted);
+										}
 										else if (data.is_object()) error = data.value("message", "ثبت نام مستعار انجام نشد.");
 										else error = "پاسخ سرور قابل خواندن نیست.";
 									}

@@ -1,10 +1,9 @@
 const slides = [
-  ['دفاع خاورمیانه ۲', 'نسخه رسمی آنلاین — آماده ورود به سرور'],
-  ['نقشه‌ها و سلاح‌های جدید', 'آخرین تغییرات و آپدیت‌های بازی را در بخش اخبار دنبال کنید.'],
-  ['حساب کاربری اختصاصی', 'با حساب دفاع خاورمیانه ۲ وارد شوید و به سرورهای رسمی متصل شوید.']
+  ['دفاع خاورمیانه ۲', 'نسخه رسمی آنلاین — آماده اجرا'],
+  ['نقشه‌ها و سلاح‌های جدید', 'آخرین تغییرات بازی را در بخش اطلاعیه‌ها دنبال کنید.'],
+  ['ورود به میدان', 'فایل‌های بازی را بررسی کنید و برای شروع روی لانچ بزنید.']
 ];
 let slide = 0;
-let loggedIn = false;
 let busy = false;
 let ready = false;
 let installed = false;
@@ -37,7 +36,7 @@ function setSlide(index) {
   slide = (index + slides.length) % slides.length;
   $('slideTitle').textContent = slides[slide][0];
   $('slideText').textContent = slides[slide][1];
-  document.querySelector('.hero-index').innerHTML = `${String(slide + 1).padStart(2, '0')} <span>/ 03</span>`;
+  document.querySelector('.hero-index').textContent = `${String(slide + 1).padStart(2, '0')} / 03`;
   renderDots();
 }
 function changeSlide(amount) { setSlide(slide + amount); }
@@ -48,30 +47,14 @@ function applyFlow() {
   document.querySelector('.progress').classList.toggle('hidden', failed);
   if (failed) $('progressMeta').textContent = 'ناموفق';
   $('preparationPanel').classList.toggle('hidden', verified && !busy);
-  $('loginPanel').classList.toggle('hidden', !verified || loggedIn || busy);
-  $('signedPanel').classList.toggle('hidden', !loggedIn);
-  $('username').disabled = !verified || loggedIn || busy;
-  $('password').disabled = !verified || loggedIn || busy;
   $('primaryButton').classList.toggle('hidden', !verified || busy);
-  $('primaryButton').disabled = loggedIn && (!verified || busy);
-  $('primaryText').textContent = loggedIn ? 'شروع بازی' : 'ورود به حساب';
-  $('primarySub').textContent = loggedIn ? 'شروع بازی' : 'ورود به حساب';
+  $('primaryButton').disabled = !verified || busy;
+  $('primaryText').textContent = 'لانچ';
   $('downloadButtons').classList.toggle('hidden', !busy);
 }
 function primaryAction() {
   if (!ready || !installed || busy) return;
-  if (loggedIn) {
-    send('launch');
-    return;
-  }
-  const username = $('username').value.trim();
-  const password = $('password').value;
-  if (!username || !password) {
-    toast('نام کاربری و کلمهٔ عبور را وارد کنید.');
-    return;
-  }
-  send('login', { username, password });
-  $('primaryText').textContent = 'در حال ورود...';
+  send('launch');
 }
 function receive(state) {
   if (state.server !== undefined) {
@@ -86,15 +69,6 @@ function receive(state) {
   if (state.notes !== undefined) $('notes').textContent = state.notes || 'یادداشتی برای این نسخه ثبت نشده است.';
   if (state.launcherVersion) $('launcherVersion').textContent = `نسخه ${state.launcherVersion}`;
   if (state.installPath !== undefined) $('installPath').textContent = state.installPath || 'مسیر نصب انتخاب نشده';
-  if (state.loggedIn !== undefined) {
-    loggedIn = !!state.loggedIn;
-    if (loggedIn) {
-      $('playerName').textContent = state.username || 'بازیکن';
-      $('avatar').textContent = (state.username || 'MD').slice(0, 2).toUpperCase();
-      $('password').value = '';
-      $('username').value = '';
-    }
-  }
   if (state.busy !== undefined) busy = !!state.busy;
   if (state.ready !== undefined) ready = !!state.ready;
   if (state.installed !== undefined) installed = !!state.installed;
@@ -112,10 +86,7 @@ function receive(state) {
       $('progressMeta').textContent = state.progressLabel || `${Math.round(currentPercent)}% · ${currentSpeed.toFixed(1)} MB/s`;
   }
   if (state.detail) $('statusDetail').textContent = state.detail;
-  if (state.message) {
-    toast(state.message);
-    if (!loggedIn) $('password').value = '';
-  }
+  if (state.message) toast(state.message);
   if (state.paused !== undefined) {
     $('pauseButton').classList.toggle('hidden', !!state.paused);
     $('resumeButton').classList.toggle('hidden', !state.paused);
@@ -125,10 +96,9 @@ function receive(state) {
 
 window.md2Receive = receive;
 window.chrome.webview.addEventListener('message', event => receive(event.data));
-setInterval(() => changeSlide(1), 8500);
 renderDots();
 document.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && !loggedIn && ready && installed && !busy) primaryAction();
+  if (event.key === 'Enter' && ready && installed && !busy) primaryAction();
   if (event.key === 'Escape') $('settingsMenu').classList.add('hidden');
 });
 document.addEventListener('mousedown', event => {
