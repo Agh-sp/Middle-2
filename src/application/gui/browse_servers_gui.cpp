@@ -2740,7 +2740,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 				&& selected_server.heartbeat.is_finished_tournament_match();
 			auto scope = maybe_disabled_cols({}, !selected_server.is_set() || ranked_unavailable || finished);
 			if (dedicated_view) {
-				auto connect_style = scoped_button_colors({ rgba(36, 145, 88), rgba(48, 183, 108), rgba(25, 112, 66) });
+				auto connect_style = scoped_button_colors({ rgba(36, 145, 88, 255), rgba(48, 183, 108, 255), rgba(25, 112, 66, 255) });
 				if (augs::imgui::button("ورود به اتاق", ImVec2(230.0f, 46.0f)) && selected_server.is_set() && !ranked_unavailable && !finished) {
 					displayed_connecting_server_name = selected_server.heartbeat.server_name;
 					requested_connection = selected_server.get_join_string();
