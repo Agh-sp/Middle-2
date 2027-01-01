@@ -105,6 +105,8 @@ DocProject/Help/html
 
 # Click-Once directory
 publish
+publish_android/
+android/app/src/main/assets/
 
 # Others
 [Oo]bj

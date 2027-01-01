@@ -101,6 +101,7 @@
 #include "application/main/environment_variables.h"
 #if defined(__ANDROID__)
 #include "application/main/android_bridge.h"
+#include "application/main/android_touch_controls.h"
 #endif
 
 #include "application/gui/headless_map_catalogue.h"
@@ -6000,6 +6001,34 @@ work_result work(
 #endif
 				perform_sign_in_ui();
 #if PLATFORM_ANDROID
+				bool md2_touch_gameplay = false;
+				if (has_current_setup()) visit_current_setup([&](const auto& setup) {
+					using setup_type = remove_cref<decltype(setup)>;
+					if constexpr (std::is_same_v<setup_type, client_setup>) md2_touch_gameplay = setup.is_gameplay_on();
+				});
+				augs::set_android_touch_controls_active(md2_touch_gameplay);
+				if (md2_touch_gameplay) {
+					const auto size = ImGui::GetIO().DisplaySize;
+					auto* hud = ImGui::GetForegroundDrawList();
+					const ImVec2 left(size.x * 0.18f, size.y * 0.80f), right(size.x * 0.76f, size.y * 0.80f);
+					hud->AddCircleFilled(left, 62.0f, IM_COL32(25, 40, 55, 115), 48);
+					hud->AddCircle(left, 62.0f, IM_COL32(230, 240, 255, 145), 48, 2.0f);
+					hud->AddCircleFilled(right, 62.0f, IM_COL32(25, 40, 55, 115), 48);
+					hud->AddCircle(right, 62.0f, IM_COL32(230, 240, 255, 145), 48, 2.0f);
+					const char* labels[] = { "R", "1", "G", "DASH", "BUY" };
+					const char* farsis[] = { "خشاب", "سلاح", "نارنجک", "جهش", "خرید" };
+					for (int i = 0; i < 5; ++i) {
+						const float y = size.y * (0.08f + 0.115f * i);
+						const ImVec2 center(size.x * 0.90f, y);
+						hud->AddCircleFilled(center, 30.0f, IM_COL32(34, 60, 78, 190), 32);
+						hud->AddCircle(center, 30.0f, IM_COL32(238, 190, 92, 230), 32, 2.0f);
+						const auto icon_extent = ImGui::CalcTextSize(labels[i]);
+						hud->AddText(ImVec2(center.x - icon_extent.x * 0.5f, center.y - 7.0f), IM_COL32(255,255,255,255), labels[i]);
+						const auto label = augs::arabic_text::shape_utf8(farsis[i]);
+						const auto label_extent = ImGui::CalcTextSize(label.c_str());
+						hud->AddText(ImVec2(center.x - label_extent.x * 0.5f, center.y + 34.0f), IM_COL32(255,255,255,230), label.c_str());
+					}
+				}
 				if (!md2_authenticated && !has_current_setup()) {
 					const auto display = ImGui::GetIO().DisplaySize;
 					ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);

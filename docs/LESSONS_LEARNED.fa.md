@@ -50,46 +50,36 @@
 - [ ] smoke test لانچر و بازی روی Windows واقعی انجام شود؛ به تست syntax یا شبیه‌سازی محلی اکتفا نکنید.
 - [ ] deploy عملیاتی فقط پس از تست end-to-end روی کپی موقت انجام شود.
 
-# ساخت آزمایشی Android (مرحلهٔ اول پورت بومی)
+# ساخت و تست Android (مراحل پورت بومی)
 
-این پوشه یک مسیر آغازین برای ساخت کتابخانهٔ بومی بازی با همان فهرست سورس‌های CMake پروژه فراهم می‌کند. هدف فعلی، پیکربندی NDK برای `arm64-v8a`، SDL2 Android Activity و OpenGL ES 3 است؛ این مرحله هنوز APK عملیاتی/قابل انتشار نیست و ورود حساب، صوت بازی، دارایی‌های runtime، TLS و کنترل لمسی اندروید پورت نشده‌اند.
+پروژهٔ Android از `CMakeLists.txt` ریشه، SDL2 Android و OpenGL ES 3 استفاده می‌کند و ABI هدف `arm64-v8a` است. MainActivity جاوا پل HTTPS مبتنی بر `HttpsURLConnection` (اعتبارسنجی استاندارد گواهی Android) و ذخیرهٔ نشست خصوصی را فراهم می‌کند. رابط دو جوی‌استیک لمسی و دکمه‌های عمل فقط حین مسابقه فعال می‌شود.
 
-## پیش‌نیازهای ویندوز
+## پیش‌نیازها
 
-1. نصب Android Studio (یا command-line tools) و Android SDK Platform 35.
-2. نصب Android NDK `27.2.12479018` و CMake `3.22.1` از SDK Manager.
-3. نصب JDK 17 و Gradle 8.9، اگر Gradle Wrapper پروژه را ندارید.
-4. نصب Git و دریافت submoduleها از ریشهٔ checkout:
+1. Android Studio یا Android command-line tools و Android SDK Platform 35.
+2. Android NDK `27.2.12479018` و CMake `3.22.1` از SDK Manager.
+3. JDK 17؛ `java` باید در `PATH` باشد.
+4. PowerShell و Gradle 8.9 در `PATH` (تا زمان اضافه‌شدن Gradle Wrapper).
+5. submoduleهای repository:
 
    ```powershell
    git submodule update --init --recursive
    ```
 
-   SDL2 نسخهٔ 2.30.10 به‌صورت submodule در `android/SDL2` pin شده است. submoduleهای اصلی مخزن (از جمله مولدهای CMake) نیز برای configure کامل لازم‌اند.
-5. تنظیم متغیر `ANDROID_SDK_ROOT` (یا `ANDROID_HOME`) به مسیر SDK؛ برای نمونه:
+   SDL2 نسخهٔ pin‌شده در `android/SDL2` لازم است. متغیر `ANDROID_SDK_ROOT` یا `ANDROID_HOME` را به SDK نصب‌شده تنظیم کنید.
 
-   ```powershell
-   $env:ANDROID_SDK_ROOT = "$env:LOCALAPPDATA\Android\Sdk"
-   ```
+## ساخت APK
 
-## ساخت
-
-از ریشهٔ repository در PowerShell اجرا کنید:
+از ریشهٔ repository در PowerShell:
 
 ```powershell
-.\android\build-android.ps1 -Configuration Debug
-# یا
 .\android\build-android.ps1 -Configuration Release
 ```
 
-Gradle از CMake ریشه (`CMakeLists.txt`) استفاده می‌کند؛ بنابراین کد C++ هدف از همان `src/` مشترک Windows/Linux ساخته می‌شود، نه یک کپی جداگانه. Target بومی CMake با نام `Hypersomnia` و `OUTPUT_NAME=middleeastdefense2` به‌صورت shared library ساخته می‌شود و Android package ABI را به `arm64-v8a` محدود کرده است. خروجی build script در `android/build/MiddleEastDefense2.apk` قرار می‌گیرد.
+برای build دیباگ از `-Configuration Debug` استفاده کنید. اسکریپت پیش از Gradle دارایی‌های `hypersomnia/content/`, `hypersomnia/detail/` و `hypersomnia/default_config.json` را به `android/app/src/main/assets/` آماده می‌کند، فایل‌های `.json` را با قالب MD2ENC موجود در C++ رمز می‌کند، manifest checksum می‌سازد و سپس APK را در `publish_android/MiddleEastDefense2.apk` قرار می‌دهد. APK هنگام شروع، دارایی‌ها را با بررسی SHA-256 به پوشهٔ خصوصی `files/MiddleEastDefense2` استخراج می‌کند؛ بنابراین readerهای مبتنی بر فایل عادی و رمزگشایی `file_to_string` از همان مسیر موجود استفاده می‌کنند. پوشهٔ assets تولیدشده و APK خروجی build artifact هستند و نباید به Git افزوده شوند.
 
-اگر Gradle Wrapper در checkout نصب/اضافه نشده باشد، اسکریپت از `gradle` موجود در PATH استفاده می‌کند. خطای نبود SDK، SDL submodule یا خروجی APK را متوقف و گزارش می‌کند.
+## نکته‌های پیاده‌سازی و بررسی
 
-## محدودیت‌های مهم همین مرحله
-
-- در این مرحله فقط زیرساخت configure/link بومی و Activity میزبان SDL فراهم شده است؛ `MainActivity` فعلاً SDL را بارگذاری می‌کند و رابط native login/registration ندارد.
-- CMake اندروید فعلاً OpenSSL، OpenAL، WebRTC و masterserver را خاموش می‌کند تا وابستگی‌های دسکتاپیِ هنوز پورت‌نشده وارد پیکربندی NDK نشوند. لینک OpenSLES در سطح سیستم به‌تنهایی به معنی پورت‌شدن backend صوتی بازی نیست.
-- هنوز assetهای رمزنگاری‌شدهٔ بازی از APK استخراج/بارگذاری نمی‌شوند؛ CWD و resolver دارایی‌ها باید در گام بعد برای APK/Android assets تطبیق داده شوند.
-- کنترل لمسی، persistence نشست، ورود خودکار، OAuth/token flow، update flow و entitlement هنوز پیاده نشده‌اند.
-- build واقعی NDK باید روی Windows یا CI دارای Android SDK/NDK اجرا شود؛ صرف وجود این فایل‌ها تضمین موفقیت لینک کل مخزن نیست.
+- لمس‌ها از رویدادهای multi-touch SDL گرفته می‌شوند؛ جوی‌استیک چپ WASD، جوی‌استیک راست حرکت نشانه و کشیدن آن آتش را تحریک می‌کند. دکمه‌های HUD کلیدهای R، 1، میان‌ماوس، Space و B را به تنظیمات بازی می‌فرستند.
+- دریافت فهرست سرورها در Android از پل HTTPS جاوا استفاده می‌کند تا به OpenSSL دسکتاپ متکی نباشد. libsodium از سورس portable داخل مخزن build می‌شود تا اعتبارسنجی MD2ENC فعال باشد.
+- `git diff --check` به‌تنهایی جای build و آزمون روی دستگاه را نمی‌گیرد. پیش از انتشار، Debug و Release را با SDK/NDK واقعی build کنید و ورود، دارایی‌ها، هر دو جوی‌استیک و همهٔ دکمه‌ها را روی گوشی آزمایش کنید.

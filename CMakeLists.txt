@@ -2551,7 +2551,7 @@ endif()
 if (BUILD_NETWORKING)
 	message("Building Networking.")
 
-	if (MSVC OR BUILD_FOR_WEB)
+	if (MSVC OR BUILD_FOR_WEB OR ANDROID)
 		# Whole libsodium 1.0.22 sources, unmodified, in their portable form (no SIMD variants without configure's HAVE_* macros).
 		file(GLOB_RECURSE SODIUM_SOURCE_FILES "src/3rdparty/libsodium/*.c")
 

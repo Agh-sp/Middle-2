@@ -11,12 +11,17 @@ import org.json.JSONObject;
 import org.libsdl.app.SDLActivity;
 
 import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 import javax.net.ssl.HttpsURLConnection;
 
@@ -33,6 +38,11 @@ public final class MainActivity extends SDLActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         appContext = getApplicationContext();
+        try {
+            copyPackagedAssets();
+        } catch (Exception error) {
+            throw new IllegalStateException("Unable to prepare game assets", error);
+        }
         super.onCreate(savedInstanceState);
         enterImmersiveMode();
     }
@@ -53,6 +63,67 @@ public final class MainActivity extends SDLActivity {
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_FULLSCREEN
         );
+    }
+
+    private void copyPackagedAssets() throws Exception {
+        final String manifestName = "asset_manifest.sha256";
+        final File destination = new File(getFilesDir(), "MiddleEastDefense2");
+        if (!destination.exists() && !destination.mkdirs()) throw new IllegalStateException("Cannot create private game directory");
+        final File marker = new File(destination, ".asset_manifest.sha256");
+        final String packagedManifest;
+        try (InputStream input = getAssets().open(manifestName)) {
+            packagedManifest = readUtf8(input);
+        }
+        if (marker.isFile()) {
+            try (FileInputStream input = new FileInputStream(marker)) {
+                if (packagedManifest.equals(readUtf8(input))) {
+                    boolean complete = true;
+                    for (String entry : packagedManifest.split("\\n")) {
+                        String trimmed = entry.trim();
+                        if (trimmed.length() >= 67 && !new File(destination, trimmed.substring(66)).isFile()) { complete = false; break; }
+                    }
+                    if (complete) return;
+                }
+            }
+        }
+
+        for (String line : packagedManifest.split("\n")) {
+            if (line.trim().isEmpty()) continue;
+            if (line.length() < 67 || line.charAt(64) != ' ' || line.charAt(65) != ' ') throw new IllegalStateException("Bad asset manifest entry");
+            line = line.trim();
+            if (line.isEmpty()) continue;
+            final String expectedHash = line.substring(0, 64);
+            final String relative = line.substring(66).replace('\\', '/');
+            if (relative.startsWith("/") || relative.contains("../") || relative.equals("..")) throw new IllegalStateException("Unsafe asset path");
+            final File output = new File(destination, relative);
+            File parent = output.getParentFile();
+            if (parent != null && !parent.exists() && !parent.mkdirs()) throw new IllegalStateException("Cannot create asset directory");
+            final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (InputStream input = getAssets().open(relative); FileOutputStream stream = new FileOutputStream(output)) {
+                byte[] buffer = new byte[32768];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    digest.update(buffer, 0, count);
+                    stream.write(buffer, 0, count);
+                }
+                stream.getFD().sync();
+            }
+            StringBuilder actualHash = new StringBuilder();
+            for (byte value : digest.digest()) actualHash.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+            if (!expectedHash.equals(actualHash.toString())) throw new IllegalStateException("Asset checksum mismatch: " + relative);
+        }
+        try (FileOutputStream stream = new FileOutputStream(marker)) {
+            stream.write(packagedManifest.getBytes(StandardCharsets.UTF_8));
+            stream.getFD().sync();
+        }
+    }
+
+    private static String readUtf8(InputStream input) throws Exception {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int count;
+        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+        return output.toString("UTF-8");
     }
 
     public static String httpRequest(String method, String url, String jsonBody, String bearerToken) {
