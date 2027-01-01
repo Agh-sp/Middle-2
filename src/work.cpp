@@ -4728,7 +4728,6 @@ work_result work(
 		}
 
 		if (std::exchange(browse_servers_gui.request_return_to_main_menu, false)) {
-			main_menu_gui.open();
 			main_menu_gui.show = true;
 			browse_servers_gui.close();
 		}
