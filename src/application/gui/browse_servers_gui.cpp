@@ -2060,6 +2060,8 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		}
 		return false;
 	}
+		return false;
+	}
 
 	/*
 		What went wrong with the server list - above all the tabs, which show what they can meanwhile.
