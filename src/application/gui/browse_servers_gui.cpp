@@ -1964,42 +1964,52 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 	cached_favorite_heartbeats.load_once(in.list_cache_path.parent_path() / "favorite_heartbeats.json");
 	update_favorite_only_list(in.favorites);
 
-	if (!show) {
-		if (dedicated_view) {
+	if (dedicated_view) {
 		requested_connection.reset();
 		const auto display = ImGui::GetIO().DisplaySize;
-		ImGui::SetWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-		ImGui::SetWindowSize(display, ImGuiCond_Always);
+		ImGui::SetNextWindowPos(ImVec2(40.0f, 40.0f), ImGuiCond_Always);
+		ImGui::SetNextWindowSize(ImVec2(std::max(80.0f, display.x - 80.0f), std::max(80.0f, display.y - 80.0f)), ImGuiCond_Always);
+		constexpr auto browser_window_flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
+		ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
+		ImGui::Begin("##md2_server_browser", nullptr, browser_window_flags);
+		const auto browser_pos = ImGui::GetWindowPos();
+		const auto browser_size = ImGui::GetWindowSize();
+		auto close_browser_window = [&]() {
+			ImGui::End();
+			ImGui::PopFont();
+		};
 		auto leave_browser = [&]() {
 			close();
 			dedicated_view = false;
 			request_return_to_main_menu = true;
 		};
 		if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+			close_browser_window();
 			leave_browser();
 			return false;
 		}
 
 		const auto back_label = augs::arabic_text::shape_utf8("بازگشت به منوی اصلی");
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, 18.0f));
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 24.0f, browser_pos.y + 18.0f));
 		{
 			auto back_style = scoped_button_colors({ rgba(35, 145, 82, 255), rgba(48, 180, 101, 255), rgba(24, 108, 62, 255) });
 			if (ImGui::Button(back_label.c_str(), ImVec2(300.0f, 54.0f))) {
+				close_browser_window();
 				leave_browser();
 				return false;
 			}
 		}
-		ImGui::SetCursorScreenPos(ImVec2(348.0f, 18.0f));
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 348.0f, browser_pos.y + 18.0f));
 		const auto refresh_label = augs::arabic_text::shape_utf8("به‌روزرسانی لیست");
 		if (ImGui::Button(refresh_label.c_str(), ImVec2(220.0f, 54.0f))) refresh_server_list(in);
 		const auto title = augs::arabic_text::shape_utf8("ورود به سرور — اتاق‌های فعال");
-		ImGui::SetCursorScreenPos(ImVec2(590.0f, 28.0f));
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 590.0f, browser_pos.y + 28.0f));
 		ImGui::TextUnformatted(title.c_str());
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, 84.0f));
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 24.0f, browser_pos.y + 84.0f));
 		ImGui::Separator();
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, 102.0f));
-		const float body_height = std::max(120.0f, display.y - 126.0f);
-		if (ImGui::BeginChild("##active_room_list_scroll", ImVec2(display.x - 48.0f, body_height), true)) {
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 24.0f, browser_pos.y + 102.0f));
+		const float body_height = std::max(80.0f, browser_size.y - 126.0f);
+		if (ImGui::BeginChild("##active_room_list_scroll", ImVec2(browser_size.x - 48.0f, body_height), true)) {
 			if (!error_message.empty()) {
 				const auto visual_error = augs::arabic_text::shape_utf8(error_message);
 				ImGui::TextWrapped("%s", visual_error.c_str());
@@ -2053,6 +2063,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			}
 		}
 		ImGui::EndChild();
+		close_browser_window();
 		if (requested_connection.has_value()) {
 			in.client_connect = *requested_connection;
 			in.displayed_connecting_server_name = displayed_connecting_server_name;
@@ -2060,8 +2071,8 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		}
 		return false;
 	}
-		return false;
-	}
+
+	if (!show) return false;
 
 	/*
 		What went wrong with the server list - above all the tabs, which show what they can meanwhile.

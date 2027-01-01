@@ -853,10 +853,8 @@ work_result work(
 			result->server.autoupdate_delay = *params.autoupdate_delay;
 		}
 
-		// Carry existing installs onto the new product name as well as fresh installs.
-		if (result->window.name == "Hypersomnia" || result->window.name == "Middle 2") {
-			result->window.name = "Middle East Defense 2";
-		}
+		// Ensure legacy configs also use the current product name in the native window title.
+		result->window.name = "Middle East Defense 2";
 
 #if !PLATFORM_WEB
 		if (result->client.nickname.empty()) {
