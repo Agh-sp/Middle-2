@@ -6135,6 +6135,49 @@ work_result work(
 				if (md2_profile_fetch_started && !md2_profile_fetch_running.load() && md2_profile_worker.joinable()) {
 					md2_profile_worker.join();
 				}
+				if (!has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
+					WEBSTATIC int md2_active_menu_page = -1;
+					const auto display = ImGui::GetIO().DisplaySize;
+					const float header_width = std::min(630.0f, display.x - 32.0f);
+					const ImVec2 header_pos((display.x - header_width) * 0.5f, 14.0f);
+					ImGui::SetNextWindowPos(header_pos, ImGuiCond_Always);
+					ImGui::SetNextWindowSize(ImVec2(header_width, 74.0f), ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.045f, 0.07f, 0.105f, 0.88f));
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.28f, 0.43f, 0.53f, 0.8f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 12.0f);
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 7.0f));
+					ImGui::Begin("##md2_top_navigation", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
+					const std::array<std::string, 3> nav_titles = { "تنظیمات", "فروشگاه اسلحه", "اینونتوری" };
+					const float nav_button_width = (header_width - 32.0f) / 3.0f;
+					for (int nav_index = 0; nav_index < static_cast<int>(nav_titles.size()); ++nav_index) {
+						if (nav_index > 0) ImGui::SameLine();
+						ImGui::PushID(nav_index);
+						const auto button_label = augs::arabic_text::shape_utf8(nav_titles[static_cast<std::size_t>(nav_index)] + "\n" + "در حال آپدیت");
+						if (ImGui::Button(button_label.c_str(), ImVec2(nav_button_width, 56.0f))) md2_active_menu_page = nav_index;
+						ImGui::PopID();
+					}
+					ImGui::End();
+					ImGui::PopStyleVar(2);
+					ImGui::PopStyleColor(2);
+					if (md2_active_menu_page >= 0) {
+						const auto modal_title = augs::arabic_text::shape_utf8(nav_titles[static_cast<std::size_t>(md2_active_menu_page)] + " — در حال آپدیت");
+						const auto modal_message = augs::arabic_text::shape_utf8("این بخش در آپدیت بعدی فعال خواهد شد");
+						const auto close_label = augs::arabic_text::shape_utf8("بستن");
+						ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+						ImGui::SetNextWindowSize(ImVec2(std::min(430.0f, display.x - 32.0f), 185.0f), ImGuiCond_Always);
+						ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.075f, 0.11f, 0.98f));
+						ImGui::Begin("##md2_coming_soon", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
+						ImGui::TextUnformatted(modal_title.c_str());
+						ImGui::Separator();
+						ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 16.0f);
+						ImGui::TextWrapped("%s", modal_message.c_str());
+						ImGui::SetCursorPosY(ImGui::GetWindowHeight() - 48.0f);
+						ImGui::SetCursorPosX((ImGui::GetWindowWidth() - 110.0f) * 0.5f);
+						if (ImGui::Button(close_label.c_str(), ImVec2(110.0f, 32.0f))) md2_active_menu_page = -1;
+						ImGui::End();
+						ImGui::PopStyleColor();
+					}
+				}
 				if (!md2_nickname_pending && !has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
 					md2_player_profile profile;
 					{
@@ -6144,7 +6187,7 @@ work_result work(
 					const auto display = ImGui::GetIO().DisplaySize;
 					constexpr float card_width = 390.0f;
 					constexpr float card_height = 195.0f;
-					const ImVec2 card_pos(std::max(16.0f, display.x - card_width - 24.0f), std::max(16.0f, display.y - card_height - 42.0f));
+					const ImVec2 card_pos(std::max(16.0f, display.x - card_width - 24.0f), std::max(16.0f, display.y - card_height - 57.0f));
 					ImGui::SetNextWindowPos(card_pos, ImGuiCond_Always);
 					ImGui::SetNextWindowSize(ImVec2(card_width, card_height), ImGuiCond_Always);
 					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
@@ -6234,9 +6277,11 @@ work_result work(
 				draw->AddRect(md_min, md_max, IM_COL32(71, 190, 215, 170), 8.0f, 0, 1.0f);
 					const auto gold_label = augs::arabic_text::shape_utf8("گلد");
 					const auto md_label = augs::arabic_text::shape_utf8("سکه MD");
-					draw->AddText(ImVec2(gold_min.x + 12.0f, gold_min.y + 5.0f), IM_COL32(239, 199, 94, 255), gold_label.c_str());
+					const auto gold_label_size = ImGui::CalcTextSize(gold_label.c_str());
+					const auto md_label_size = ImGui::CalcTextSize(md_label.c_str());
+					draw->AddText(ImVec2(gold_max.x - 12.0f - gold_label_size.x, gold_min.y + 5.0f), IM_COL32(239, 199, 94, 255), gold_label.c_str());
 					draw->AddText(ImVec2(gold_min.x + 12.0f, gold_min.y + 23.0f), IM_COL32(255, 242, 208, 255), std::to_string(profile.gold).c_str());
-					draw->AddText(ImVec2(md_min.x + 12.0f, md_min.y + 5.0f), IM_COL32(111, 225, 235, 255), md_label.c_str());
+					draw->AddText(ImVec2(md_max.x - 12.0f - md_label_size.x, md_min.y + 5.0f), IM_COL32(111, 225, 235, 255), md_label.c_str());
 					draw->AddText(ImVec2(md_min.x + 12.0f, md_min.y + 23.0f), IM_COL32(220, 250, 255, 255), std::to_string(profile.md).c_str());
 #if PLATFORM_ANDROID
 					ImGui::SetCursorScreenPos(ImVec2(p.x + 22.0f, p.y + s.y - 32.0f));
