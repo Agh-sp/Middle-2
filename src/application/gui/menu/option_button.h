@@ -203,7 +203,9 @@ public:
 					const auto max_duration = this_id->hover_highlight_duration_ms;
 					const auto max_distance = this_id->hover_highlight_maximum_distance;
 
-					const auto distance = (1.f - std::min(max_duration, this_id->elapsed_hover_time_ms) / max_duration) * max_distance;
+					const auto distance = max_duration > 0.f
+						? (1.f - std::min(max_duration, this_id->elapsed_hover_time_ms) / max_duration) * max_distance
+						: 0.f;
 					hover_effect_rc.expand_from_center(vec2(distance, distance));
 
 					this_id->corners.for_each_button_corner(

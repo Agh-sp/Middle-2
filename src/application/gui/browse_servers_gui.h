@@ -319,6 +319,8 @@ public:
 
 	std::string ranked_unavailable_reason;
 	bool request_create_room = false;
+	bool dedicated_view = false;
+	bool request_return_to_main_menu = false;
 
 	using base = standard_window_mixin<browse_servers_gui_state>;
 	browse_servers_gui_state(const std::string& title);

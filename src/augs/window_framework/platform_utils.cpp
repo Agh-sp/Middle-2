@@ -133,7 +133,7 @@ namespace augs {
 		HRESULT result = SHGetFolderPathW(NULL, CSIDL_MYDOCUMENTS, NULL, SHGFP_TYPE_CURRENT, path);
 
 		if (SUCCEEDED(result)) {
-			return path_type(path) / "My Games" / "Hypersomnia";
+			return path_type(path) / "My Games" / "MiddleEastDefense2";
 		}
 		else {
 			// Handle error
@@ -145,7 +145,7 @@ namespace augs {
 		wchar_t path[MAX_PATH];
 
 		if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA, NULL, SHGFP_TYPE_CURRENT, path))) {
-			return path_type(path) / "Hypersomnia";
+			return path_type(path) / "MiddleEastDefense2";
 		}
 
 		return path_type();
@@ -204,7 +204,7 @@ namespace augs {
 
 		if (auto state = sysdir_start_search_path_enumeration(SYSDIR_DIRECTORY_APPLICATION_SUPPORT, SYSDIR_DOMAIN_MASK_USER)) {
 			if (sysdir_get_next_search_path_enumeration(state, path)) {
-				return path_type(expandTilde(path)) / "Hypersomnia";
+				return path_type(expandTilde(path)) / "MiddleEastDefense2";
 			}
 		}
 

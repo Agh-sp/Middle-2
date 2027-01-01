@@ -49,12 +49,6 @@ using namespace augs::event::keys;
 using namespace augs::gui::text;
 using namespace augs::gui;
 
-#if WEB_ITCH
-#define MENU_LOGO_IN_GUI 0
-#else
-#define MENU_LOGO_IN_GUI 1
-#endif
-
 entity_id main_menu_setup::get_viewed_character_id() const {
 	return viewed_character_id;
 }
@@ -229,17 +223,6 @@ void main_menu_setup::draw_overlays(
 	const augs::baked_font& gui_font,
 	const vec2i screen_size
 ) const {
-#if MENU_LOGO_IN_GUI
-	const auto game_logo = necessarys.at(assets::necessary_image_id::MENU_GAME_LOGO);
-	const auto game_logo_size = game_logo.get_original_size();
-
-	ltrb game_logo_rect;
-	game_logo_rect.set_position({ (screen_size.x - game_logo_size.x) * 0.5f, 50.f });
-	game_logo_rect.set_size(game_logo_size);
-
-	output.aabb(game_logo, game_logo_rect, white);
-#endif
-
 	// Cool the whole menu presentation so the bunker reads as a winter scene, not just a snowfall overlay.
 	output.color_overlay(screen_size, rgba{ 166, 195, 230, 34 });
 
