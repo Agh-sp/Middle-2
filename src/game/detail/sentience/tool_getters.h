@@ -37,10 +37,10 @@ real32 get_movement_speed_mult(const E& subject) {
 					mult += (1.f - mult) * freed_pe_ratio;
 				}
 
-				return mult;
+				return mult * 0.75f;
 			}
 		}
 	}
 
-	return 1.f;
+	return 0.75f;
 }
