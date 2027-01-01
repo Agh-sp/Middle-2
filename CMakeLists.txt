@@ -2151,6 +2151,10 @@ set(HYPERSOMNIA_CPPS
 	${HYPERSOMNIA_BOX2D_CPPS}
 )
 
+if(ANDROID)
+	list(APPEND HYPERSOMNIA_CPPS "src/application/main/android_bridge.cpp")
+endif()
+
 set(HYPERSOMNIA_SRCS
 	${HYPERSOMNIA_CPPS}
 	${HYPERSOMNIA_RC_FILES}

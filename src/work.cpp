@@ -99,6 +99,9 @@
 #include "application/setups/client/connect_target.h"
 #include "application/main/server_key.h"
 #include "application/main/environment_variables.h"
+#if defined(__ANDROID__)
+#include "application/main/android_bridge.h"
+#endif
 
 #include "application/gui/headless_map_catalogue.h"
 #include "application/platform_settings.h"
@@ -900,13 +903,38 @@ work_result work(
 	WEBSTATIC auto& config = *config_ptr;
 
 	WEBSTATIC bool md2_nickname_pending = false;
-#if PLATFORM_WINDOWS
+#if PLATFORM_ANDROID
+	WEBSTATIC std::array<char, 128> md2_login_username = {};
+	WEBSTATIC std::array<char, 128> md2_login_password = {};
+	WEBSTATIC std::mutex md2_login_mutex;
+	WEBSTATIC std::thread md2_login_worker;
+	auto md2_login_worker_join_guard = augs::scope_guard([&]() { if (md2_login_worker.joinable()) md2_login_worker.join(); });
+	WEBSTATIC std::atomic<bool> md2_login_running = false;
+	WEBSTATIC bool md2_authenticated = false;
+	WEBSTATIC std::string md2_login_status;
+	WEBSTATIC std::string md2_login_result_json;
+#endif
+#if PLATFORM_WINDOWS || PLATFORM_ANDROID
+#if PLATFORM_ANDROID
+	WEBSTATIC const nlohmann::json md2_session = []() {
+		const auto raw = android_bridge::load_session_json();
+		return nlohmann::json::parse(raw, nullptr, false);
+	}();
+	WEBSTATIC std::string md2_username = md2_session.is_object() ? md2_session.value("username", std::string()) : std::string();
+	WEBSTATIC std::string md2_token = md2_session.is_object() ? md2_session.value("token", std::string()) : std::string();
+	WEBSTATIC const std::string md2_password;
+	WEBSTATIC std::string md2_nickname = md2_session.is_object() ? md2_session.value("nickname", std::string()) : std::string();
+#else
 	WEBSTATIC const std::string md2_username = std::getenv("MD2_ACCOUNT_USERNAME") ? std::getenv("MD2_ACCOUNT_USERNAME") : "";
 	WEBSTATIC const std::string md2_token = std::getenv("MD2_ACCOUNT_TOKEN") ? std::getenv("MD2_ACCOUNT_TOKEN") : "";
 	WEBSTATIC const std::string md2_password = std::getenv("MD2_ACCOUNT_PASSWORD") ? std::getenv("MD2_ACCOUNT_PASSWORD") : "";
 	WEBSTATIC std::string md2_nickname = std::getenv("MD2_ACCOUNT_NICKNAME") ? std::getenv("MD2_ACCOUNT_NICKNAME") : "";
+#endif
 	if (md2_nickname.empty()) md2_nickname = config.client.signed_in.nickname;
 	md2_nickname_pending = md2_nickname.empty() && md2_token.empty() && md2_username.empty();
+#if PLATFORM_ANDROID
+	md2_authenticated = !md2_username.empty() && !md2_token.empty() && md2_session.contains("account") && md2_session["account"].is_object();
+#endif
 	WEBSTATIC std::array<char, 128> md2_nickname_input = {};
 	WEBSTATIC bool md2_nickname_input_focus_requested = false;
 	WEBSTATIC std::mutex md2_nickname_mutex;
@@ -5971,11 +5999,105 @@ work_result work(
 				perform_steam_join_popup();
 #endif
 				perform_sign_in_ui();
+#if PLATFORM_ANDROID
+				if (!md2_authenticated && !has_current_setup()) {
+					const auto display = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(display, ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.035f, 0.055f, 0.085f, 1.0f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+					ImGui::Begin("##md2_android_login", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+					const float width = std::min(500.0f, display.x - 36.0f);
+					ImGui::SetCursorPos(ImVec2((display.x - width) * 0.5f, display.y * 0.18f));
+					ImGui::BeginChild("##md2_login_card", ImVec2(width, display.y * 0.64f), true);
+					const auto title = augs::arabic_text::shape_utf8("ورود به بازی");
+					ImGui::SetWindowFontScale(1.35f);
+					ImGui::SetCursorPosX(std::max(12.0f, (width - ImGui::CalcTextSize(title.c_str()).x) * 0.5f));
+					ImGui::TextUnformatted(title.c_str());
+					ImGui::SetWindowFontScale(1.0f);
+					ImGui::Spacing();
+					const auto username_label = augs::arabic_text::shape_utf8("نام کاربری");
+					ImGui::TextUnformatted(username_label.c_str());
+					ImGui::SetNextItemWidth(-1.0f);
+					ImGui::InputText("##md2_username", md2_login_username.data(), md2_login_username.size());
+					const auto password_label = augs::arabic_text::shape_utf8("رمز عبور");
+					ImGui::TextUnformatted(password_label.c_str());
+					ImGui::SetNextItemWidth(-1.0f);
+					ImGui::InputText("##md2_password", md2_login_password.data(), md2_login_password.size(), ImGuiInputTextFlags_Password);
+					ImGui::Spacing();
+					const auto login_label = augs::arabic_text::shape_utf8(md2_login_running ? "در حال ورود..." : "ورود به بازی");
+					if (!md2_login_running && ImGui::Button(login_label.c_str(), ImVec2(-1.0f, 54.0f))) {
+						const std::string username(md2_login_username.data());
+						const std::string password(md2_login_password.data());
+						if (!username.empty() && !password.empty()) {
+							if (md2_login_worker.joinable()) md2_login_worker.join();
+							md2_login_running = true;
+							md2_login_worker = std::thread([username, password]() {
+								std::string status;
+							bool failed = true;
+							std::string session_json;
+							try {
+								const auto request_body = nlohmann::json{{"username", username}, {"password", password}}.dump();
+								const auto envelope = nlohmann::json::parse(android_bridge::http_request("POST", "https://middleeastdefense.ir", request_body), nullptr, false);
+								const int http_status = envelope.is_object() ? envelope.value("status", -1) : -1;
+								const auto response = envelope.is_object() ? nlohmann::json::parse(envelope.value("body", std::string()), nullptr, false) : nlohmann::json::object();
+								if (http_status == 200 && response.is_object() && response.value("ok", false) && response.contains("account") && response["account"].is_object()) {
+									const auto account = response["account"];
+									const auto result_username = account.value("username", username);
+									const auto nickname = account.value("nickname", result_username);
+									const auto token = response.value("token", std::string());
+									if (!token.empty()) {
+										session_json = nlohmann::json{{"username", result_username}, {"nickname", nickname}, {"token", token}, {"account", account}}.dump();
+										if (android_bridge::save_session_json(session_json)) { status = "ورود با موفقیت انجام شد."; failed = false; }
+										else status = "ذخیره نشست روی گوشی ناموفق بود.";
+									}
+									else status = "سرور توکن نشست را برنگرداند.";
+								}
+								else if (response.is_object()) status = response.value("message", std::string("ورود انجام نشد؛ اطلاعات حساب را بررسی کنید."));
+								else status = "پاسخ سرور قابل خواندن نیست.";
+							} catch (...) { status = "ارتباط امن با سرور ناموفق بود."; }
+							std::lock_guard<std::mutex> lock(md2_login_mutex);
+							md2_login_status = std::move(status);
+							md2_login_result_json = failed ? std::string() : std::move(session_json);
+							md2_login_running = false;
+						});
+						}
+					}
+					const auto register_label = augs::arabic_text::shape_utf8("ساخت حساب جدید (ثبت‌نام در سایت)");
+					if (ImGui::Button(register_label.c_str(), ImVec2(-1.0f, 48.0f))) android_bridge::open_registration_url();
+					{
+						std::lock_guard<std::mutex> lock(md2_login_mutex);
+						if (!md2_login_status.empty()) {
+							const auto visual_status = augs::arabic_text::shape_utf8(md2_login_status);
+							ImGui::TextWrapped("%s", visual_status.c_str());
+							if (!md2_login_result_json.empty()) {
+								const auto session = nlohmann::json::parse(md2_login_result_json, nullptr, false);
+								if (session.is_object()) {
+									md2_username = session.value("username", std::string());
+									md2_token = session.value("token", std::string());
+									md2_nickname = session.value("nickname", md2_username);
+									md2_authenticated = !md2_username.empty() && !md2_token.empty();
+									md2_nickname_pending = false;
+									md2_login_password.fill('\0');
+									md2_profile.nickname = md2_nickname;
+									config.client.nickname = md2_nickname;
+									config.client.signed_in.nickname = md2_nickname;
+								}
+								md2_login_result_json.clear();
+							}
+						}
+					}
+					ImGui::EndChild();
+					ImGui::End();
+					ImGui::PopStyleVar();
+					ImGui::PopStyleColor();
+				}
+#endif
 #if BUILD_NETWORKING
 				perform_quick_play();
 #endif
 
-#if PLATFORM_WINDOWS
+#if PLATFORM_WINDOWS || PLATFORM_ANDROID
 				if (!md2_nickname.empty()) {
 					config.client.nickname = md2_nickname;
 					config.client.signed_in.nickname = md2_nickname;
@@ -5991,7 +6113,21 @@ work_result work(
 					md2_profile_worker = std::thread([&]() {
 						md2_player_profile updated;
 						updated.nickname = md2_nickname;
-#if BUILD_OPENSSL
+#if PLATFORM_ANDROID
+						try {
+							const auto envelope = nlohmann::json::parse(android_bridge::http_request("GET", "https://middleeastdefense.ir/api/med2/profile", {}, md2_token), nullptr, false);
+							if (envelope.is_object() && envelope.value("status", -1) == 200) {
+								auto data = nlohmann::json::parse(envelope.value("body", std::string()), nullptr, false);
+								if (data.is_object()) {
+									read_md2_profile(data, updated);
+									std::lock_guard<std::mutex> lock(md2_profile_mutex);
+									if (md2_profile_loaded && updated.level > md2_profile.level) md2_level_up_announcement = updated.level;
+									md2_profile = std::move(updated);
+									md2_profile_loaded = true;
+								}
+							}
+						} catch (...) { }
+#elif BUILD_OPENSSL
 						try {
 							httplib::SSLClient client("middleeastdefense.ir");
 							client.enable_server_certificate_verification(false);
@@ -6129,6 +6265,16 @@ work_result work(
 					draw->AddText(ImVec2(gold_min.x + 12.0f, gold_min.y + 23.0f), IM_COL32(255, 242, 208, 255), std::to_string(profile.gold).c_str());
 					draw->AddText(ImVec2(md_min.x + 12.0f, md_min.y + 5.0f), IM_COL32(111, 225, 235, 255), md_label.c_str());
 					draw->AddText(ImVec2(md_min.x + 12.0f, md_min.y + 23.0f), IM_COL32(220, 250, 255, 255), std::to_string(profile.md).c_str());
+#if PLATFORM_ANDROID
+					ImGui::SetCursorScreenPos(ImVec2(p.x + 22.0f, p.y + s.y - 32.0f));
+					const auto logout_label = augs::arabic_text::shape_utf8("خروج از حساب");
+					if (ImGui::SmallButton(logout_label.c_str())) {
+						android_bridge::clear_session_json();
+						md2_username.clear(); md2_token.clear(); md2_nickname.clear();
+						md2_authenticated = false; md2_nickname_pending = true;
+						md2_profile_loaded = false; md2_profile_fetch_started = false;
+					}
+#endif
 					ImGui::End();
 					ImGui::PopStyleVar(2);
 					ImGui::PopStyleColor(2);
@@ -6143,7 +6289,7 @@ work_result work(
 					}
 				}
 
-				if (md2_nickname_pending) {
+				if (md2_nickname_pending && (!PLATFORM_ANDROID || md2_authenticated)) {
 					const auto display_size = ImGui::GetIO().DisplaySize;
 					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
 					ImGui::SetNextWindowSize(display_size, ImGuiCond_Always);
@@ -6218,7 +6364,19 @@ work_result work(
 							md2_nickname_worker = std::thread([&, nickname_text]() {
 								std::string error;
 								std::string accepted;
-#if BUILD_OPENSSL
+#if PLATFORM_ANDROID
+								try {
+									nlohmann::json body = {{"nickname", nickname_text}, {"username", md2_username}};
+									const auto envelope = nlohmann::json::parse(android_bridge::http_request("POST", "https://middleeastdefense.ir/api/med2/nickname", body.dump(), md2_token), nullptr, false);
+									const auto response = envelope.is_object() ? nlohmann::json::parse(envelope.value("body", std::string()), nullptr, false) : nlohmann::json::object();
+									if (envelope.is_object() && envelope.value("status", -1) == 200 && response.is_object() && response.value("ok", false)) {
+										accepted = response.value("nickname", nickname_text);
+										md2_player_profile updated; read_md2_profile(response, updated);
+										std::lock_guard<std::mutex> profile_lock(md2_profile_mutex);
+										md2_profile = std::move(updated); md2_profile_loaded = true;
+									} else error = response.is_object() ? response.value("message", std::string("ثبت نام مستعار انجام نشد.")) : std::string("پاسخ سرور قابل خواندن نیست.");
+								} catch (...) { error = "ارتباط امن با سرور ناموفق بود."; }
+#elif BUILD_OPENSSL
 								try {
 									httplib::SSLClient client("middleeastdefense.ir");
 									client.enable_server_certificate_verification(false);
