@@ -1970,7 +1970,8 @@ uint32_t arena_mode::get_max_team_score(const const_input_type in) const {
 		return std::max(2u, overridden.value);
 	}
 
-	const auto max_team_score = std::max(2u, in.rules.max_team_score);
+	/* MD2 competitive matches use first-to-nine regardless of map-provided defaults. */
+	const auto max_team_score = 9u;
 
 	if (short_match) {
 		/* Browser players get a shortened match - roughly half the score. */

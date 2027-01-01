@@ -2446,7 +2446,7 @@ void server_setup::push_report_match_webhook(const messages::match_summary_messa
 		report["players"] = nlohmann::json::array();
 		const bool first_team_won = summary.losers_abandoned || summary.first_team_score > summary.second_team_score;
 		const bool second_team_won = !summary.losers_abandoned && summary.second_team_score > summary.first_team_score;
-		auto append_players = [&](const auto& players, const bool won) {
+		auto append_players = [&report](const auto& players, const bool won) {
 			for (const auto& player : players) {
 				if (player.nickname.empty()) {
 					continue;

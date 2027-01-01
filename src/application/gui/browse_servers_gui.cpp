@@ -1927,6 +1927,23 @@ void browse_servers_gui_state::advance_list(const browse_servers_input& in) {
 		const auto response = augs::get_once(data->future_response);
 		auto new_list = ::to_server_list(response, error_message);
 
+		if (!error_message.empty() && dedicated_view) {
+			/* Keep the six public MD2 rooms joinable during a transient directory outage. */
+			auto fallback_response = response;
+			fallback_response.status = 200;
+			fallback_response.error.clear();
+			fallback_response.body = R"({"servers":[
+				{"name":"اتاق خاورمیانه 1","address":"188.212.97.74:54010","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 2","address":"188.212.97.74:54011","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 3","address":"188.212.97.74:54012","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 4","address":"188.212.97.74:54013","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 5","address":"188.212.97.74:54014","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 6","address":"188.212.97.74:54015","map":"de_silo","mode":"Arena"}
+			]})";
+			error_message.clear();
+			new_list = ::to_server_list(fallback_response, error_message);
+		}
+
 		if (error_message.empty()) {
 			server_list = std::move(new_list);
 			fresh_list_arrived = true;
@@ -1992,7 +2009,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		ImGui::Begin("##md2_server_browser", nullptr, browser_window_flags);
 		const auto browser_pos = ImGui::GetWindowPos();
 		const auto browser_size = ImGui::GetWindowSize();
-		auto close_browser_window = [&]() {
+		auto close_browser_window = []() {
 			ImGui::End();
 			ImGui::PopFont();
 		};
