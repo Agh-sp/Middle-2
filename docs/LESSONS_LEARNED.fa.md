@@ -49,3 +49,47 @@
 - [ ] `git diff --check`، manifest hashها، ZIP/payload و مسیرهای حذف‌شده بازبینی شوند.
 - [ ] smoke test لانچر و بازی روی Windows واقعی انجام شود؛ به تست syntax یا شبیه‌سازی محلی اکتفا نکنید.
 - [ ] deploy عملیاتی فقط پس از تست end-to-end روی کپی موقت انجام شود.
+
+# ساخت آزمایشی Android (مرحلهٔ اول پورت بومی)
+
+این پوشه یک مسیر آغازین برای ساخت کتابخانهٔ بومی بازی با همان فهرست سورس‌های CMake پروژه فراهم می‌کند. هدف فعلی، پیکربندی NDK برای `arm64-v8a`، SDL2 Android Activity و OpenGL ES 3 است؛ این مرحله هنوز APK عملیاتی/قابل انتشار نیست و ورود حساب، صوت بازی، دارایی‌های runtime، TLS و کنترل لمسی اندروید پورت نشده‌اند.
+
+## پیش‌نیازهای ویندوز
+
+1. نصب Android Studio (یا command-line tools) و Android SDK Platform 35.
+2. نصب Android NDK `27.2.12479018` و CMake `3.22.1` از SDK Manager.
+3. نصب JDK 17 و Gradle 8.9، اگر Gradle Wrapper پروژه را ندارید.
+4. نصب Git و دریافت submoduleها از ریشهٔ checkout:
+
+   ```powershell
+   git submodule update --init --recursive
+   ```
+
+   SDL2 نسخهٔ 2.30.10 به‌صورت submodule در `android/SDL2` pin شده است. submoduleهای اصلی مخزن (از جمله مولدهای CMake) نیز برای configure کامل لازم‌اند.
+5. تنظیم متغیر `ANDROID_SDK_ROOT` (یا `ANDROID_HOME`) به مسیر SDK؛ برای نمونه:
+
+   ```powershell
+   $env:ANDROID_SDK_ROOT = "$env:LOCALAPPDATA\Android\Sdk"
+   ```
+
+## ساخت
+
+از ریشهٔ repository در PowerShell اجرا کنید:
+
+```powershell
+.\android\build-android.ps1 -Configuration Debug
+# یا
+.\android\build-android.ps1 -Configuration Release
+```
+
+Gradle از CMake ریشه (`CMakeLists.txt`) استفاده می‌کند؛ بنابراین کد C++ هدف از همان `src/` مشترک Windows/Linux ساخته می‌شود، نه یک کپی جداگانه. Target بومی CMake با نام `Hypersomnia` و `OUTPUT_NAME=middleeastdefense2` به‌صورت shared library ساخته می‌شود و Android package ABI را به `arm64-v8a` محدود کرده است. خروجی build script در `android/build/MiddleEastDefense2.apk` قرار می‌گیرد.
+
+اگر Gradle Wrapper در checkout نصب/اضافه نشده باشد، اسکریپت از `gradle` موجود در PATH استفاده می‌کند. خطای نبود SDK، SDL submodule یا خروجی APK را متوقف و گزارش می‌کند.
+
+## محدودیت‌های مهم همین مرحله
+
+- در این مرحله فقط زیرساخت configure/link بومی و Activity میزبان SDL فراهم شده است؛ `MainActivity` فعلاً SDL را بارگذاری می‌کند و رابط native login/registration ندارد.
+- CMake اندروید فعلاً OpenSSL، OpenAL، WebRTC و masterserver را خاموش می‌کند تا وابستگی‌های دسکتاپیِ هنوز پورت‌نشده وارد پیکربندی NDK نشوند. لینک OpenSLES در سطح سیستم به‌تنهایی به معنی پورت‌شدن backend صوتی بازی نیست.
+- هنوز assetهای رمزنگاری‌شدهٔ بازی از APK استخراج/بارگذاری نمی‌شوند؛ CWD و resolver دارایی‌ها باید در گام بعد برای APK/Android assets تطبیق داده شوند.
+- کنترل لمسی، persistence نشست، ورود خودکار، OAuth/token flow، update flow و entitlement هنوز پیاده نشده‌اند.
+- build واقعی NDK باید روی Windows یا CI دارای Android SDK/NDK اجرا شود؛ صرف وجود این فایل‌ها تضمین موفقیت لینک کل مخزن نیست.

@@ -138,6 +138,11 @@ work_result work(
 	const char* const * const argv
 );
 
+#if PLATFORM_ANDROID
+// SDLActivity resolves this exact unmangled entry-point name from the game .so.
+extern "C" int SDL_main(const int argc, const char* const * const argv);
+#endif
+
 #if PLATFORM_WINDOWS
 #if BUILD_IN_CONSOLE_MODE
 int main(const int argc, const char* const * const argv) {
@@ -269,6 +274,13 @@ int main(const int argc, const char* const * const argv) {
 		::CALLING_CWD = params.calling_cwd.value();
 	}
 
+#if PLATFORM_ANDROID
+	// Android process CWD is not the APK asset root. Keep writable user state in SDL's private app storage.
+	::CALLING_CWD = augs::get_default_documents_dir();
+	std::filesystem::create_directories(::CALLING_CWD);
+	std::filesystem::current_path(::CALLING_CWD);
+#endif
+
 #ifdef SET_CWD_TO
 	{
 		const auto new_cwd = augs::path_type(SET_CWD_TO);
@@ -292,7 +304,7 @@ int main(const int argc, const char* const * const argv) {
 		set_cwd_to_exe_path = true;
 	}
 
-	if (params.unit_tests_only) {
+	if (params.unit_tests_only || PLATFORM_ANDROID) {
 		set_cwd_to_exe_path = false;
 	}
 

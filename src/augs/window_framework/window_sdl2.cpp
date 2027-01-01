@@ -1,4 +1,8 @@
+#if PLATFORM_ANDROID
+#include <SDL.h>
+#else
 #include <SDL2/SDL.h>
+#endif
 
 #include "augs/window_framework/window.h"
 #include "augs/log.h"
@@ -85,9 +89,10 @@ namespace augs {
 
 		LOG("Calling SDL_GL_SetAttribute.");
 
-        #ifdef __EMSCRIPTEN__
+        #if defined(__EMSCRIPTEN__) || PLATFORM_ANDROID
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3); // GLES 3.0 corresponds to WebGL 2.0
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
         #else
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);

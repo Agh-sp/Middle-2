@@ -8,7 +8,7 @@
 #if PLATFORM_WINDOWS
 #include "augs/window_framework/explorer_utils_winapi.hpp"
 
-#elif PLATFORM_WEB
+#elif PLATFORM_WEB || PLATFORM_ANDROID
 
 namespace augs {
 	std::optional<path_type> window::open_file_dialog(

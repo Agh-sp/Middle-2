@@ -42,7 +42,7 @@ namespace augs {
 	}
 }
 
-#elif PLATFORM_UNIX
+#elif PLATFORM_UNIX && !PLATFORM_ANDROID
 #include "augs/misc/scope_guard.h"
 
 #include <X11/Xlib.h>
@@ -58,6 +58,11 @@ namespace augs {
 
 }
 
+#elif PLATFORM_ANDROID
+namespace augs {
+	bool set_display(const vec2i, const int) { return true; }
+	std::optional<vec2i> find_cursor_pos() { return std::nullopt; }
+}
 #else
 #error "Unsupported platform!"
 #endif
@@ -95,6 +100,9 @@ namespace augs {
 
 #elif PLATFORM_UNIX
 #include <unistd.h>
+#if PLATFORM_ANDROID
+#include <limits.h>
+#endif
 #if PLATFORM_LINUX
 #if PLATFORM_WEB
 #else
@@ -209,6 +217,14 @@ namespace augs {
 		}
 
 		return "";
+	}
+}
+#elif PLATFORM_ANDROID
+#include <SDL.h>
+namespace augs {
+	path_type get_default_documents_dir() {
+		const auto* internal_storage = SDL_AndroidGetInternalStoragePath();
+		return internal_storage ? path_type(internal_storage) / "MiddleEastDefense2" : path_type();
 	}
 }
 #else
