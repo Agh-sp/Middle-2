@@ -95,8 +95,8 @@ Later ones win:
 | `HYPERSOMNIA_ALLOWED_ACCOUNTS` | Only these accounts get in, and the [admins](#admins) | `steam_7656119...,0x8aed41f2...` |
 | `HYPERSOMNIA_SPECTATOR` | The [spectator account](#watching-a-match): always gets in, only to watch | `steam_7656119...` |
 | `HYPERSOMNIA_SLOTS` | Players per server, at most `58` | `10` |
-| `HYPERSOMNIA_SERVER_INSTANCES` | How many servers | `3` |
-| `HYPERSOMNIA_PORT`, `HYPERSOMNIA_WEB_PORT` | The first server's ports | `8500` |
+| `HYPERSOMNIA_SERVER_INSTANCES` | How many concurrent casual server instances | `3` |
+| `HYPERSOMNIA_PORT`, `HYPERSOMNIA_WEB_PORT` | The first server's ports; instances use consecutive ports | `8500` |
 | `HYPERSOMNIA_BROWSER_PLAYERS` | `off`: no browser players, no browser ports | `off` |
 | `HYPERSOMNIA_SERVER_LIST` | `off`: not on the [server list](https://hypersomnia.io/servers) - browser players can't join; or the address of your own masterserver | `off` |
 | `HYPERSOMNIA_TOURNAMENT_SPECTATOR_SLOTS` | How many others may watch a tournament round's matches at once, split between them (16 by default, at most 58) - every place takes about 4.4 MB of RAM up front | `24` |
@@ -122,6 +122,8 @@ Later ones win:
 | `HYPERSOMNIA_DOWNLOAD_MAPS_AND_QUIT` | `1`: download the community maps the server is set to play, then quit (`--download-maps-and-quit`) - the setup's one-off container, never in compose.yaml | `1` |
 | `HYPERSOMNIA_CONFIG` | Anything else - JSON, like a file in `conf.d/` | |
 | `HYPERSOMNIA_SERVER_PRIVATE_KEY` | The [server key](#the-server-key), instead of the file | |
+
+The Middle East Defense public-room preset launches six concurrent instances on ports 54010–54015 with eight adaptive real AI bots per room: run `deploy/start_md2_public_rooms.sh` from the game directory. Browser latency remains measured network ping; it is not synthesized. The current instance configuration API does not support distinct custom room names.
 
 # Admins
 

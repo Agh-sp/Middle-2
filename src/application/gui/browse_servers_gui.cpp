@@ -231,6 +231,69 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
     LOG("Server list response bytes: %x", bytes.size());
 
 	const auto first_content = bytes.find_first_not_of(" \t\r\n");
+	if (first_content != std::string::npos && bytes[first_content] == '{') {
+		try {
+			auto document = augs::json_document_from(bytes);
+			if (!document.IsObject() || !document.HasMember("servers") || !document["servers"].IsArray()) {
+				throw std::runtime_error("JSON server list object must contain a servers array.");
+			}
+
+			const auto& servers = document["servers"];
+			std::vector<server_list_entry> parsed;
+			parsed.reserve(servers.Size());
+			const auto string_field = [](const auto& value, const char* key) -> std::string {
+				if (value.IsObject() && value.HasMember(key) && value[key].IsString()) return value[key].GetString();
+				return {};
+			};
+			const auto number_field = [](const auto& value, const char* key) -> uint32_t {
+				if (!value.IsObject() || !value.HasMember(key)) return 0;
+				const auto& field = value[key];
+				if (field.IsUint()) return field.GetUint();
+				if (field.IsInt() && field.GetInt() >= 0) return static_cast<uint32_t>(field.GetInt());
+				return 0;
+			};
+
+			for (const auto& source : servers.GetArray()) {
+				if (!source.IsObject()) continue;
+				auto endpoint = string_field(source, "address");
+				if (endpoint.empty()) {
+					const auto host = string_field(source, "host");
+					const auto port = number_field(source, "port");
+					if (!host.empty()) endpoint = host + (port > 0 ? ":" + std::to_string(port) : std::string());
+				}
+				if (endpoint.empty()) continue;
+
+				host_with_default_port address_input;
+				address_input.address = endpoint;
+				address_input.default_port = DEFAULT_GAME_PORT_V;
+				const auto address = ::find_netcode_addr(address_input);
+				if (!address) {
+					LOG("Ignoring server-list JSON entry with an invalid address: %x", endpoint);
+					continue;
+				}
+
+				server_list_entry entry;
+				entry.address = *address;
+				auto& heartbeat = entry.heartbeat;
+				heartbeat.server_name = string_field(source, "name");
+				heartbeat.current_arena = string_field(source, "map");
+				heartbeat.game_mode = string_field(source, "mode");
+				heartbeat.num_online_humans = static_cast<uint8_t>(std::min<uint32_t>(number_field(source, "players"), 255));
+				heartbeat.num_online = heartbeat.num_online_humans;
+				heartbeat.server_slots = static_cast<uint8_t>(std::min<uint32_t>(number_field(source, "maxPlayers"), 255));
+				heartbeat.next_event_at = -1.0;
+				parsed.push_back(std::move(entry));
+			}
+
+			LOG("Parsed %x servers from the website JSON list.", parsed.size());
+			return parsed;
+		}
+		catch (const std::exception& e) {
+			error_message = "پاسخ JSON فهرست سرورها نامعتبر است: " + std::string(e.what());
+			return {};
+		}
+	}
+
 	if (first_content != std::string::npos && bytes[first_content] == '[') {
 		try {
 			auto document = augs::json_document_from(bytes);
@@ -1871,6 +1934,11 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 	update_favorite_only_list(in.favorites);
 
 	if (!show) {
+		if (dedicated_view) {
+			dedicated_view = false;
+			request_return_to_main_menu = true;
+		}
+
 		/*
 			Local servers take the first look in a run only - not a later one.
 		*/
@@ -1907,7 +1975,8 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		centered_size_mult = vec2(0.85f, 0.8f);
 	}
 
-	auto imgui_window = make_scoped_window(ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse);
+	const auto browser_window_flags = ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | (dedicated_view ? ImGuiWindowFlags_NoTitleBar : ImGuiWindowFlags_None);
+	auto imgui_window = make_scoped_window(browser_window_flags);
 
 	if (!imgui_window) {
 		return false;
@@ -1917,14 +1986,35 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		const auto display = ImGui::GetIO().DisplaySize;
 		ImGui::SetWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
 		ImGui::SetWindowSize(display, ImGuiCond_Always);
-		const auto back_label = augs::arabic_text::shape_utf8("بازگشت به منوی اصلی");
-		if (ImGui::Button(back_label.c_str())) {
+		auto leave_browser = [&]() {
 			close();
 			dedicated_view = false;
 			request_return_to_main_menu = true;
+		};
+		if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+			leave_browser();
 			return false;
 		}
+
+		ImGui::SetCursorScreenPos(ImVec2(24.0f, 18.0f));
+		const auto back_label = augs::arabic_text::shape_utf8("بازگشت به منو");
+		auto back_style = scoped_button_colors({ rgba(40, 150, 94), rgba(54, 183, 115), rgba(26, 117, 70) });
+		if (ImGui::Button(back_label.c_str(), ImVec2(220.0f, 46.0f))) {
+			leave_browser();
+			return false;
+		}
+
+		ImGui::SetCursorScreenPos(ImVec2(display.x - 56.0f, 20.0f));
+		if (ImGui::Button("×", ImVec2(36.0f, 36.0f))) {
+			leave_browser();
+			return false;
+		}
+		const auto title = augs::arabic_text::shape_utf8("اتاق‌های فعال");
+		ImGui::SetCursorScreenPos(ImVec2(display.x * 0.5f - 100.0f, 24.0f));
+		ImGui::TextUnformatted(title.c_str());
+		ImGui::SetCursorScreenPos(ImVec2(24.0f, 78.0f));
 		ImGui::Separator();
+		ImGui::SetCursorScreenPos(ImVec2(24.0f, 96.0f));
 	}
 
 	/*
@@ -2649,23 +2739,32 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			const bool finished = selected_server.is_set()
 				&& selected_server.heartbeat.is_finished_tournament_match();
 			auto scope = maybe_disabled_cols({}, !selected_server.is_set() || ranked_unavailable || finished);
-			if (augs::imgui::button("پیوستن") && !ranked_unavailable && !finished) {
+			if (dedicated_view) {
+				auto connect_style = scoped_button_colors({ rgba(36, 145, 88), rgba(48, 183, 108), rgba(25, 112, 66) });
+				if (augs::imgui::button("ورود به اتاق", ImVec2(230.0f, 46.0f)) && selected_server.is_set() && !ranked_unavailable && !finished) {
+					displayed_connecting_server_name = selected_server.heartbeat.server_name;
+					requested_connection = selected_server.get_join_string();
+				}
+			}
+			else if (augs::imgui::button("پیوستن") && !ranked_unavailable && !finished) {
 				displayed_connecting_server_name = selected_server.heartbeat.server_name;
 				requested_connection = selected_server.get_join_string();
 			}
 		}
 
-		ImGui::SameLine();
-		{
-			auto scope = maybe_disabled_cols({}, refresh_in_progress());
-			if (augs::imgui::button("تازه‌سازی اتاق‌ها")) {
-				refresh_server_list(in);
+		if (!dedicated_view) {
+			ImGui::SameLine();
+			{
+				auto scope = maybe_disabled_cols({}, refresh_in_progress());
+				if (augs::imgui::button("تازه‌سازی اتاق‌ها")) {
+					refresh_server_list(in);
+				}
 			}
-		}
 
-		ImGui::SameLine();
-		if (augs::imgui::button("ساخت اتاق")) {
-			request_create_room = true;
+			ImGui::SameLine();
+			if (augs::imgui::button("ساخت اتاق")) {
+				request_create_room = true;
+			}
 		}
 
 		/*

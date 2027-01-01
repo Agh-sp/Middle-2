@@ -933,6 +933,7 @@ work_result work(
 	WEBSTATIC bool md2_profile_was_in_match = false;
 	WEBSTATIC std::atomic<int> md2_level_up_announcement = 0;
 	WEBSTATIC bool md2_profile_fetch_started = false;
+	WEBSTATIC double md2_profile_last_fetch_at = -15.0;
 	WEBSTATIC std::thread md2_profile_worker;
 	auto md2_profile_worker_join_guard = augs::scope_guard([&]() {
 		if (md2_profile_worker.joinable()) md2_profile_worker.join();
@@ -4726,6 +4727,12 @@ work_result work(
 			start_client_setup();
 		}
 
+		if (std::exchange(browse_servers_gui.request_return_to_main_menu, false)) {
+			main_menu_gui.open();
+			main_menu_gui.show = true;
+			browse_servers_gui.close();
+		}
+
 		if (std::exchange(browse_servers_gui.request_create_room, false)) {
 			browse_servers_gui.close();
 			start_server_gui.open();
@@ -5975,8 +5982,11 @@ work_result work(
 					last_saved_config.client.nickname = md2_nickname;
 					last_saved_config.client.signed_in.nickname = md2_nickname;
 				}
-				if (!md2_nickname_pending && !md2_profile_fetch_started) {
+				const auto profile_fetch_time = augs::steady_secs();
+				if (!md2_nickname_pending && !has_current_setup() && has_main_menu() && !md2_profile_fetch_running.load() && (!md2_profile_fetch_started || profile_fetch_time - md2_profile_last_fetch_at >= 15.0)) {
+					if (md2_profile_worker.joinable()) md2_profile_worker.join();
 					md2_profile_fetch_started = true;
+					md2_profile_last_fetch_at = profile_fetch_time;
 					md2_profile_fetch_running = true;
 					md2_profile_worker = std::thread([&]() {
 						md2_player_profile updated;
@@ -5994,7 +6004,9 @@ work_result work(
 							}
 							if (!md2_nickname.empty()) profile_headers.emplace("X-MD2-Account-Nickname", md2_nickname);
 							if (!md2_username.empty()) profile_headers.emplace("X-MD2-Account-Username", md2_username);
-							auto response = client.Get("/api/med2/profile", profile_headers);
+							httplib::Params profile_params;
+							if (!md2_nickname.empty()) profile_params.emplace("nickname", md2_nickname);
+							auto response = client.Get("/api/med2/profile", profile_params, profile_headers);
 							if (response && response->status == 200) {
 								auto data = nlohmann::json::parse(response->body, nullptr, false);
 								if (data.is_object()) {
@@ -6023,7 +6035,7 @@ work_result work(
 					const auto display = ImGui::GetIO().DisplaySize;
 					constexpr float card_width = 390.0f;
 					constexpr float card_height = 195.0f;
-					const ImVec2 card_pos(std::max(16.0f, display.x - card_width - 24.0f), std::max(16.0f, display.y - card_height - 24.0f));
+					const ImVec2 card_pos(std::max(16.0f, display.x - card_width - 24.0f), std::max(16.0f, display.y - card_height - 42.0f));
 					ImGui::SetNextWindowPos(card_pos, ImGuiCond_Always);
 					ImGui::SetNextWindowSize(ImVec2(card_width, card_height), ImGuiCond_Always);
 					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
@@ -6298,6 +6310,7 @@ work_result work(
 				else if (md2_profile_was_in_match && !has_current_setup() && !md2_profile_fetch_running.load()) {
 					md2_profile_was_in_match = false;
 					md2_profile_fetch_started = false;
+					md2_profile_last_fetch_at = -15.0;
 				}
 
 				if (md2_update_available.load() && md2_update_in_match) {
