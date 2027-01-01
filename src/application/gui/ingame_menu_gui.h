@@ -56,16 +56,6 @@ struct ingame_menu_gui {
 			return true;
 		}
 
-		if (change.was_pressed(augs::event::keys::key::S)) {
-			button_callback(ingame_menu_button_type::SETTINGS);
-			return true;
-		}
-
-		if (change.was_pressed(augs::event::keys::key::B)) {
-			button_callback(ingame_menu_button_type::BROWSE_SERVERS);
-			return true;
-		}
-
 		if (change.was_pressed(augs::event::keys::key::C)) {
 			button_callback(ingame_menu_button_type::INVITE_TO_JOIN);
 			return true;
@@ -102,6 +92,17 @@ struct ingame_menu_gui {
 		const auto& gui_font = context.get_gui_font();
 
 		root.buttons[int(ingame_menu_button_type::INVITE_TO_JOIN)].hide = context.deps.hide_invite_to_join;
+		for (std::size_t i = 0; i < root.buttons.size(); ++i) {
+			const auto button = static_cast<ingame_menu_button_type>(i);
+			const bool keep = button == ingame_menu_button_type::RESUME
+				|| button == ingame_menu_button_type::INVITE_TO_JOIN
+				|| button == ingame_menu_button_type::QUIT_TO_MENU
+#if !PLATFORM_WEB
+				|| button == ingame_menu_button_type::QUIT_GAME
+#endif
+			;
+			root.buttons[i].hide = !keep || (button == ingame_menu_button_type::INVITE_TO_JOIN && context.deps.hide_invite_to_join);
+		}
 
 		root.buttons[int(ingame_menu_button_type::STEAM)].special_image = assets::necessary_image_id::STEAM_BUTTON;
 		root.buttons[int(ingame_menu_button_type::DISCORD)].special_image = assets::necessary_image_id::DISCORD_BUTTON;

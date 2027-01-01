@@ -3389,7 +3389,22 @@ per_actual_faction<uint8_t> arena_mode::get_current_num_bots_per_faction() const
 }
 
 void arena_mode::spawn_and_kick_bots(const input_type in, const logic_step step) {
-	const auto& names = in.rules.bot_names;
+	static const std::vector<client_nickname_type> default_bot_names = {
+		client_nickname_type("امیرحسین"),
+		client_nickname_type("Parsa_77"),
+		client_nickname_type("سجاد_تهران"),
+		client_nickname_type("Kian_Pro"),
+		client_nickname_type("مهدی_سایه"),
+		client_nickname_type("Reza_VIP"),
+		client_nickname_type("آرش_کماندو"),
+		client_nickname_type("Ali_Gamer"),
+		client_nickname_type("نیما_شوتر"),
+		client_nickname_type("Sina_021")
+	};
+	const auto& names = in.rules.bot_names.empty() ? default_bot_names : in.rules.bot_names;
+	std::vector<client_nickname_type> shuffled_bot_names(names.begin(), names.end());
+	auto bot_name_rng = randomization(get_step_rng_seed(in.cosm));
+	shuffle_range(shuffled_bot_names, bot_name_rng);
 	const auto requested_bots = calc_requested_bots(in);
 	const auto current_num_bots = get_current_num_bots_per_faction();
 
@@ -3438,14 +3453,14 @@ void arena_mode::spawn_and_kick_bots(const input_type in, const logic_step step)
 			return {};
 		}
 
-		for (const auto& candidate : names) {
+		for (const auto& candidate : shuffled_bot_names) {
 			if (find_player_by(candidate) == nullptr) {
 				return candidate;
 			}
 		}
 
 		for (int suffix = 2; ; ++suffix) {
-			for (const auto& base : names) {
+			for (const auto& base : shuffled_bot_names) {
 				const auto candidate = client_nickname_type(typesafe_sprintf("%x %x", base, suffix));
 
 				if (find_player_by(candidate) == nullptr) {

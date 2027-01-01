@@ -1,4 +1,7 @@
 #include <unordered_set>
+#include <chrono>
+#include <condition_variable>
+#include <fstream>
 #include <cstdint>
 #include <cstdlib>
 #include <algorithm>
@@ -96,6 +99,10 @@
 #include "application/setups/client/connect_target.h"
 #include "application/main/server_key.h"
 #include "application/main/environment_variables.h"
+#if defined(__ANDROID__)
+#include "application/main/android_bridge.h"
+#include "application/main/android_touch_controls.h"
+#endif
 
 #include "application/gui/headless_map_catalogue.h"
 #include "application/platform_settings.h"
@@ -897,18 +904,144 @@ work_result work(
 	WEBSTATIC auto& config = *config_ptr;
 
 	WEBSTATIC bool md2_nickname_pending = false;
-#if PLATFORM_WINDOWS
+#if PLATFORM_ANDROID
+	WEBSTATIC std::array<char, 128> md2_login_username = {};
+	WEBSTATIC std::array<char, 128> md2_login_password = {};
+	WEBSTATIC std::mutex md2_login_mutex;
+	WEBSTATIC std::thread md2_login_worker;
+	auto md2_login_worker_join_guard = augs::scope_guard([&]() { if (md2_login_worker.joinable()) md2_login_worker.join(); });
+	WEBSTATIC std::atomic<bool> md2_login_running = false;
+	WEBSTATIC bool md2_authenticated = false;
+	WEBSTATIC std::string md2_login_status;
+	WEBSTATIC std::string md2_login_result_json;
+#endif
+#if PLATFORM_WINDOWS || PLATFORM_ANDROID
+#if PLATFORM_ANDROID
+	WEBSTATIC const nlohmann::json md2_session = []() {
+		const auto raw = android_bridge::load_session_json();
+		return nlohmann::json::parse(raw, nullptr, false);
+	}();
+	WEBSTATIC std::string md2_username = md2_session.is_object() ? md2_session.value("username", std::string()) : std::string();
+	WEBSTATIC std::string md2_token = md2_session.is_object() ? md2_session.value("token", std::string()) : std::string();
+	WEBSTATIC const std::string md2_password;
+	WEBSTATIC std::string md2_nickname = md2_session.is_object() ? md2_session.value("nickname", std::string()) : std::string();
+#else
 	WEBSTATIC const std::string md2_username = std::getenv("MD2_ACCOUNT_USERNAME") ? std::getenv("MD2_ACCOUNT_USERNAME") : "";
+	WEBSTATIC const std::string md2_token = std::getenv("MD2_ACCOUNT_TOKEN") ? std::getenv("MD2_ACCOUNT_TOKEN") : "";
 	WEBSTATIC const std::string md2_password = std::getenv("MD2_ACCOUNT_PASSWORD") ? std::getenv("MD2_ACCOUNT_PASSWORD") : "";
 	WEBSTATIC std::string md2_nickname = std::getenv("MD2_ACCOUNT_NICKNAME") ? std::getenv("MD2_ACCOUNT_NICKNAME") : "";
-	md2_nickname_pending = !md2_username.empty() && md2_nickname.empty();
+#endif
+	if (md2_nickname.empty()) md2_nickname = config.client.signed_in.nickname;
+	md2_nickname_pending = md2_nickname.empty() && md2_token.empty() && md2_username.empty();
+#if PLATFORM_ANDROID
+	md2_authenticated = !md2_username.empty() && !md2_token.empty() && md2_session.contains("account") && md2_session["account"].is_object();
+#endif
 	WEBSTATIC std::array<char, 128> md2_nickname_input = {};
+	WEBSTATIC bool md2_nickname_input_focus_requested = false;
 	WEBSTATIC std::mutex md2_nickname_mutex;
 	WEBSTATIC std::thread md2_nickname_worker;
+	auto md2_nickname_worker_join_guard = augs::scope_guard([&]() {
+		if (md2_nickname_worker.joinable()) md2_nickname_worker.join();
+	});
 	WEBSTATIC std::atomic<bool> md2_nickname_request_running = false;
 	WEBSTATIC std::string md2_nickname_error;
 	WEBSTATIC std::string md2_nickname_result;
-	WEBSTATIC bool md2_nickname_popup_opened = false;
+	struct md2_player_profile {
+		std::string nickname = "بازیکن";
+		int level = 1;
+		int xp = 0;
+		int next_level_xp = 3000;
+		int gold = 0;
+		int md = 0;
+		bool is_phone_verified = false;
+	};
+	WEBSTATIC md2_player_profile md2_profile;
+	if (!md2_nickname.empty()) md2_profile.nickname = md2_nickname;
+	WEBSTATIC std::mutex md2_profile_mutex;
+	WEBSTATIC bool md2_profile_loaded = false;
+	WEBSTATIC bool md2_profile_was_in_match = false;
+	WEBSTATIC std::atomic<int> md2_level_up_announcement = 0;
+	WEBSTATIC bool md2_profile_fetch_started = false;
+	WEBSTATIC double md2_profile_last_fetch_at = -15.0;
+	WEBSTATIC std::thread md2_profile_worker;
+	auto md2_profile_worker_join_guard = augs::scope_guard([&]() {
+		if (md2_profile_worker.joinable()) md2_profile_worker.join();
+	});
+	WEBSTATIC std::atomic<bool> md2_profile_fetch_running = false;
+	WEBSTATIC auto read_md2_profile = [](const nlohmann::json& root, md2_player_profile& out) {
+		const nlohmann::json* profile = &root;
+		if (root.contains("profile") && root["profile"].is_object()) profile = &root["profile"];
+		else if (root.contains("account") && root["account"].is_object()) profile = &root["account"];
+		if (profile->contains("nickname") && (*profile)["nickname"].is_string() && !(*profile)["nickname"].get_ref<const std::string&>().empty()) out.nickname = (*profile)["nickname"].get<std::string>();
+		if (profile->contains("level") && (*profile)["level"].is_number()) out.level = std::clamp((*profile)["level"].get<int>(), 1, 50);
+		if (profile->contains("xp") && (*profile)["xp"].is_number()) out.xp = std::max(0, (*profile)["xp"].get<int>());
+		if (profile->contains("nextLevelXp") && (*profile)["nextLevelXp"].is_number()) out.next_level_xp = (*profile)["nextLevelXp"].get<int>();
+		else if (profile->contains("next_level_xp") && (*profile)["next_level_xp"].is_number()) out.next_level_xp = (*profile)["next_level_xp"].get<int>();
+		if (out.level == 1 && out.next_level_xp <= 0) out.next_level_xp = 3000;
+		if (out.level >= 50) out.next_level_xp = 0;
+		if (profile->contains("gold") && (*profile)["gold"].is_number()) out.gold = (*profile)["gold"].get<int>();
+		if (profile->contains("md") && (*profile)["md"].is_number()) out.md = (*profile)["md"].get<int>();
+		if (profile->contains("isPhoneVerified") && (*profile)["isPhoneVerified"].is_boolean()) out.is_phone_verified = (*profile)["isPhoneVerified"].get<bool>();
+		else if (profile->contains("is_phone_verified") && (*profile)["is_phone_verified"].is_boolean()) out.is_phone_verified = (*profile)["is_phone_verified"].get<bool>();
+	};
+	WEBSTATIC const std::string md2_current_version = []() {
+		std::string local_version;
+		try {
+			const auto version_file = augs::get_executable_path().parent_path() / "version.txt";
+			std::ifstream stream(version_file);
+			if (stream) std::getline(stream, local_version);
+		}
+		catch (...) { }
+		if (local_version.empty()) local_version = hypersomnia_version().get_version_string();
+		return local_version;
+	}();
+	WEBSTATIC std::mutex md2_update_mutex;
+	WEBSTATIC std::condition_variable md2_update_cv;
+	WEBSTATIC std::string md2_update_server_version;
+	WEBSTATIC std::atomic<bool> md2_update_available = false;
+	WEBSTATIC std::atomic<bool> md2_update_check_requested = true;
+	WEBSTATIC std::atomic<bool> md2_update_stopping = false;
+	WEBSTATIC auto md2_update_worker = std::thread();
+	auto md2_update_join_guard = augs::scope_guard([&]() {
+		md2_update_stopping = true;
+		md2_update_cv.notify_all();
+		if (md2_update_worker.joinable()) md2_update_worker.join();
+	});
+#if BUILD_OPENSSL
+	if (params.type == app_type::GAME_CLIENT) {
+		md2_update_worker = std::thread([&]() {
+			while (!md2_update_stopping.load()) {
+				{
+					std::unique_lock<std::mutex> lock(md2_update_mutex);
+					md2_update_cv.wait_for(lock, std::chrono::seconds(30), [&]() {
+						return md2_update_stopping.load() || md2_update_check_requested.load();
+					});
+					if (md2_update_stopping.load()) break;
+					md2_update_check_requested = false;
+				}
+				try {
+					httplib::SSLClient client("middleeastdefense.ir");
+					client.enable_server_certificate_verification(false);
+					client.set_connection_timeout(5, 0);
+					client.set_read_timeout(5, 0);
+					client.set_write_timeout(5, 0);
+					if (auto response = client.Get("/middleeastdefense2/downloads/version.json"); response && response->status == 200) {
+						auto data = nlohmann::json::parse(response->body, nullptr, false);
+						if (data.is_object() && data.contains("version") && data["version"].is_string()) {
+							const auto server_version = data["version"].get<std::string>();
+							if (!server_version.empty() && ::is_more_recent(server_version, md2_current_version)) {
+								std::lock_guard<std::mutex> lock(md2_update_mutex);
+								md2_update_server_version = server_version;
+								md2_update_available = true;
+							}
+						}
+					}
+				}
+				catch (...) { }
+			}
+		});
+	}
+#endif
 	if (!md2_nickname.empty()) {
 		config.client.nickname = md2_nickname;
 		config.client.signed_in.nickname = md2_nickname;
@@ -3976,6 +4109,7 @@ work_result work(
 
 	WEBSTATIC auto get_browse_servers_input = [&]() {
 		return browse_servers_input {
+			md2_current_version,
 			config.server_list_provider,
 			config.client_connect,
 			displayed_connecting_server_name,
@@ -4623,6 +4757,11 @@ work_result work(
 			start_client_setup();
 		}
 
+		if (std::exchange(browse_servers_gui.request_return_to_main_menu, false)) {
+			main_menu_gui.show = true;
+			browse_servers_gui.close();
+		}
+
 		if (std::exchange(browse_servers_gui.request_create_room, false)) {
 			browse_servers_gui.close();
 			start_server_gui.open();
@@ -4663,83 +4802,31 @@ work_result work(
 	};
 
 	/*
-		Quick play refreshes the server list, lets rooms answer pings, then randomly joins a responding compatible
-		room with spare capacity (excluding ranked, password-protected and invite-only rooms).
+		Quick play is a locally hosted integrated server so this button never depends on a public room being online.
+		Map names live with the menu's curated quick-play map rotation; the map's own rules supply spawn points.
 	*/
-
-	WEBSTATIC bool quick_play_pending = false;
-	WEBSTATIC std::optional<double> quick_play_list_ready_at;
-	WEBSTATIC std::optional<simple_popup> quick_play_popup;
-
 	WEBSTATIC auto start_quick_play = [&]() {
-		quick_play_pending = true;
-		quick_play_list_ready_at.reset();
-
-		if (!browse_servers_gui.refresh_in_progress()) {
-			browse_servers_gui.refresh_server_list(get_browse_servers_input());
+		const auto& maps = main_menu_setup::local_quick_play_maps();
+		uint32_t random_value = 0;
+		if (!augs::secure_random_bytes(reinterpret_cast<uint8_t*>(std::addressof(random_value)), sizeof(random_value))) {
+			random_value = static_cast<uint32_t>(augs::steady_secs() * 1000000.0);
 		}
-	};
+		const auto map_name = std::string(maps[static_cast<std::size_t>(random_value) % maps.size()]);
 
-	WEBSTATIC auto perform_quick_play = [&]() {
-		using namespace augs::imgui;
-
-		if (quick_play_popup.has_value() && quick_play_popup->perform()) {
-			quick_play_popup.reset();
-		}
-
-		if (!quick_play_pending) {
-			return;
-		}
-
-		const auto now = augs::steady_secs();
-		const auto pings_secs = 1.5;
-
-		if (browse_servers_gui.refresh_in_progress()) {
-			quick_play_list_ready_at.reset();
-		}
-		else if (!quick_play_list_ready_at.has_value()) {
-			quick_play_list_ready_at = now;
-		}
-
-		if (quick_play_list_ready_at.has_value() && now - *quick_play_list_ready_at > pings_secs) {
-			quick_play_pending = false;
-
-			if (const auto best = browse_servers_gui.find_quick_play_server()) {
-				LOG("Quick play: %x (%x).", best->heartbeat.server_name, best->get_join_string());
-
-				config.client_connect = best->get_join_string();
-				displayed_connecting_server_name = best->heartbeat.server_name;
-				start_client_setup();
-			}
-			else {
-				auto popup = simple_popup();
-				popup.title = "Quick play";
-				popup.message =
-					browse_servers_gui.server_list_failed() ?
-					"Couldn't reach the server list.\n\nYou can still join a server by its address in Connect to server." :
-					"No server to join right now.\n\nTry again in a moment, or host one yourself."
-				;
-				quick_play_popup = popup;
-			}
-
-			return;
-		}
-
-		const auto display = ImGui::GetIO().DisplaySize;
-		ImGui::SetNextWindowPos(ImVec2(display.x / 2, display.y / 2), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-		ImGui::OpenPopup("Quick play##Finding");
-
-		if (ImGui::BeginPopupModal("Quick play##Finding", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-			spinner_line("Finding the best server...", white);
-			ImGui::Separator();
-
-			if (ImGui::Button("Cancel##QuickPlay", ImVec2(120, 0))) {
-				quick_play_pending = false;
-				ImGui::CloseCurrentPopup();
-			}
-
-			ImGui::EndPopup();
-		}
+		config.server.map = map_name;
+		config.server.map_cycle.clear();
+		config.server.map_cycle.emplace_back(map_name);
+		config.server.map_cycle_random = false;
+		config.server.map_cycle_game_mode_always.clear();
+		config.server.game_mode.clear();
+		config.server.bots = true;
+		config.server.bot_difficulty = difficulty_type::HARD;
+		config.server.bot_quota.clear();
+		config.server.bot_quota.emplace_back(7);
+		config.server.server_name = "بازی سریع محلی";
+		displayed_connecting_server_name = "بازی سریع محلی";
+		LOG("Quick play: launching an integrated local bot match on %x with seven bots.", map_name);
+		launch_setup(activity_type::SERVER);
 	};
 
 	WEBSTATIC auto perform_start_server_gui = [&]() {
@@ -5578,6 +5665,8 @@ work_result work(
 	};
 #endif
 
+	WEBSTATIC std::function<void()> request_quit;
+
 	WEBSTATIC auto do_imgui_pass = [&](const auto frame_num, auto& new_window_entropy, const auto& frame_delta, const bool in_direct_gameplay) {
 		(void)frame_num;
 
@@ -5859,27 +5948,402 @@ work_result work(
 				perform_steam_join_popup();
 #endif
 				perform_sign_in_ui();
-#if BUILD_NETWORKING
-				perform_quick_play();
+#if PLATFORM_ANDROID
+				bool md2_touch_gameplay = false;
+				if (has_current_setup()) visit_current_setup([&](const auto& setup) {
+					using setup_type = remove_cref<decltype(setup)>;
+					if constexpr (std::is_same_v<setup_type, client_setup>) md2_touch_gameplay = setup.is_gameplay_on();
+				});
+				augs::set_android_touch_controls_active(md2_touch_gameplay);
+				if (md2_touch_gameplay) {
+					const auto size = ImGui::GetIO().DisplaySize;
+					auto* hud = ImGui::GetForegroundDrawList();
+					const ImVec2 left(size.x * 0.18f, size.y * 0.80f), right(size.x * 0.76f, size.y * 0.80f);
+					hud->AddCircleFilled(left, 62.0f, IM_COL32(25, 40, 55, 115), 48);
+					hud->AddCircle(left, 62.0f, IM_COL32(230, 240, 255, 145), 48, 2.0f);
+					hud->AddCircleFilled(right, 62.0f, IM_COL32(25, 40, 55, 115), 48);
+					hud->AddCircle(right, 62.0f, IM_COL32(230, 240, 255, 145), 48, 2.0f);
+					const char* labels[] = { "R", "1", "G", "DASH", "BUY" };
+					const char* farsis[] = { "خشاب", "سلاح", "نارنجک", "جهش", "خرید" };
+					for (int i = 0; i < 5; ++i) {
+						const float y = size.y * (0.08f + 0.115f * i);
+						const ImVec2 center(size.x * 0.90f, y);
+						hud->AddCircleFilled(center, 30.0f, IM_COL32(34, 60, 78, 190), 32);
+						hud->AddCircle(center, 30.0f, IM_COL32(238, 190, 92, 230), 32, 2.0f);
+						const auto icon_extent = ImGui::CalcTextSize(labels[i]);
+						hud->AddText(ImVec2(center.x - icon_extent.x * 0.5f, center.y - 7.0f), IM_COL32(255,255,255,255), labels[i]);
+						const auto label = augs::arabic_text::shape_utf8(farsis[i]);
+						const auto label_extent = ImGui::CalcTextSize(label.c_str());
+						hud->AddText(ImVec2(center.x - label_extent.x * 0.5f, center.y + 34.0f), IM_COL32(255,255,255,230), label.c_str());
+					}
+				}
+				if (!md2_authenticated && !has_current_setup()) {
+					const auto display = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(0, 0), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(display, ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.035f, 0.055f, 0.085f, 1.0f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+					ImGui::Begin("##md2_android_login", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+					const float width = std::min(500.0f, display.x - 36.0f);
+					ImGui::SetCursorPos(ImVec2((display.x - width) * 0.5f, display.y * 0.18f));
+					ImGui::BeginChild("##md2_login_card", ImVec2(width, display.y * 0.64f), true);
+					const auto title = augs::arabic_text::shape_utf8("ورود به بازی");
+					ImGui::SetWindowFontScale(1.35f);
+					ImGui::SetCursorPosX(std::max(12.0f, (width - ImGui::CalcTextSize(title.c_str()).x) * 0.5f));
+					ImGui::TextUnformatted(title.c_str());
+					ImGui::SetWindowFontScale(1.0f);
+					ImGui::Spacing();
+					const auto username_label = augs::arabic_text::shape_utf8("نام کاربری");
+					ImGui::TextUnformatted(username_label.c_str());
+					ImGui::SetNextItemWidth(-1.0f);
+					ImGui::InputText("##md2_username", md2_login_username.data(), md2_login_username.size());
+					const auto password_label = augs::arabic_text::shape_utf8("رمز عبور");
+					ImGui::TextUnformatted(password_label.c_str());
+					ImGui::SetNextItemWidth(-1.0f);
+					ImGui::InputText("##md2_password", md2_login_password.data(), md2_login_password.size(), ImGuiInputTextFlags_Password);
+					ImGui::Spacing();
+					const auto login_label = augs::arabic_text::shape_utf8(md2_login_running ? "در حال ورود..." : "ورود به بازی");
+					if (!md2_login_running && ImGui::Button(login_label.c_str(), ImVec2(-1.0f, 54.0f))) {
+						const std::string username(md2_login_username.data());
+						const std::string password(md2_login_password.data());
+						if (!username.empty() && !password.empty()) {
+							if (md2_login_worker.joinable()) md2_login_worker.join();
+							md2_login_running = true;
+							md2_login_worker = std::thread([username, password]() {
+								std::string status;
+							bool failed = true;
+							std::string session_json;
+							try {
+								const auto request_body = nlohmann::json{{"username", username}, {"password", password}}.dump();
+								const auto envelope = nlohmann::json::parse(android_bridge::http_request("POST", "https://middleeastdefense.ir", request_body), nullptr, false);
+								const int http_status = envelope.is_object() ? envelope.value("status", -1) : -1;
+								const auto response = envelope.is_object() ? nlohmann::json::parse(envelope.value("body", std::string()), nullptr, false) : nlohmann::json::object();
+								if (http_status == 200 && response.is_object() && response.value("ok", false) && response.contains("account") && response["account"].is_object()) {
+									const auto account = response["account"];
+									const auto result_username = account.value("username", username);
+									const auto nickname = account.value("nickname", result_username);
+									const auto token = response.value("token", std::string());
+									if (!token.empty()) {
+										session_json = nlohmann::json{{"username", result_username}, {"nickname", nickname}, {"token", token}, {"account", account}}.dump();
+										if (android_bridge::save_session_json(session_json)) { status = "ورود با موفقیت انجام شد."; failed = false; }
+										else status = "ذخیره نشست روی گوشی ناموفق بود.";
+									}
+									else status = "سرور توکن نشست را برنگرداند.";
+								}
+								else if (response.is_object()) status = response.value("message", std::string("ورود انجام نشد؛ اطلاعات حساب را بررسی کنید."));
+								else status = "پاسخ سرور قابل خواندن نیست.";
+							} catch (...) { status = "ارتباط امن با سرور ناموفق بود."; }
+							std::lock_guard<std::mutex> lock(md2_login_mutex);
+							md2_login_status = std::move(status);
+							md2_login_result_json = failed ? std::string() : std::move(session_json);
+							md2_login_running = false;
+						});
+						}
+					}
+					const auto register_label = augs::arabic_text::shape_utf8("ساخت حساب جدید (ثبت‌نام در سایت)");
+					if (ImGui::Button(register_label.c_str(), ImVec2(-1.0f, 48.0f))) android_bridge::open_registration_url();
+					{
+						std::lock_guard<std::mutex> lock(md2_login_mutex);
+						if (!md2_login_status.empty()) {
+							const auto visual_status = augs::arabic_text::shape_utf8(md2_login_status);
+							ImGui::TextWrapped("%s", visual_status.c_str());
+							if (!md2_login_result_json.empty()) {
+								const auto session = nlohmann::json::parse(md2_login_result_json, nullptr, false);
+								if (session.is_object()) {
+									md2_username = session.value("username", std::string());
+									md2_token = session.value("token", std::string());
+									md2_nickname = session.value("nickname", md2_username);
+									md2_authenticated = !md2_username.empty() && !md2_token.empty();
+									md2_nickname_pending = false;
+									md2_login_password.fill('\0');
+									md2_profile.nickname = md2_nickname;
+									config.client.nickname = md2_nickname;
+									config.client.signed_in.nickname = md2_nickname;
+								}
+								md2_login_result_json.clear();
+							}
+						}
+					}
+					ImGui::EndChild();
+					ImGui::End();
+					ImGui::PopStyleVar();
+					ImGui::PopStyleColor();
+				}
 #endif
-
-#if PLATFORM_WINDOWS
+#if PLATFORM_WINDOWS || PLATFORM_ANDROID
 				if (!md2_nickname.empty()) {
 					config.client.nickname = md2_nickname;
 					config.client.signed_in.nickname = md2_nickname;
 					last_saved_config.client.nickname = md2_nickname;
 					last_saved_config.client.signed_in.nickname = md2_nickname;
 				}
-				if (md2_nickname_pending) {
-					if (!md2_nickname_popup_opened) {
-						ImGui::OpenPopup("انتخاب نام مستعار بازیکن");
-						md2_nickname_popup_opened = true;
+				const auto profile_fetch_time = augs::steady_secs();
+				if (!md2_nickname_pending && !has_current_setup() && has_main_menu() && !md2_profile_fetch_running.load() && (!md2_profile_fetch_started || profile_fetch_time - md2_profile_last_fetch_at >= 15.0)) {
+					if (md2_profile_worker.joinable()) md2_profile_worker.join();
+					md2_profile_fetch_started = true;
+					md2_profile_last_fetch_at = profile_fetch_time;
+					md2_profile_fetch_running = true;
+					md2_profile_worker = std::thread([&]() {
+						md2_player_profile updated;
+						updated.nickname = md2_nickname;
+#if PLATFORM_ANDROID
+						try {
+							const auto envelope = nlohmann::json::parse(android_bridge::http_request("GET", "https://middleeastdefense.ir/api/med2/profile", {}, md2_token), nullptr, false);
+							if (envelope.is_object() && envelope.value("status", -1) == 200) {
+								auto data = nlohmann::json::parse(envelope.value("body", std::string()), nullptr, false);
+								if (data.is_object()) {
+									read_md2_profile(data, updated);
+									std::lock_guard<std::mutex> lock(md2_profile_mutex);
+									if (md2_profile_loaded && updated.level > md2_profile.level) md2_level_up_announcement = updated.level;
+									md2_profile = std::move(updated);
+									md2_profile_loaded = true;
+								}
+							}
+						} catch (...) { }
+#elif BUILD_OPENSSL
+						try {
+							httplib::SSLClient client("middleeastdefense.ir");
+							client.enable_server_certificate_verification(false);
+							client.set_connection_timeout(5, 0);
+							client.set_read_timeout(5, 0);
+							httplib::Headers profile_headers;
+							if (!md2_token.empty()) {
+								profile_headers.emplace("Authorization", "Bearer " + md2_token);
+								profile_headers.emplace("X-MD2-Account-Token", md2_token);
+							}
+							if (!md2_nickname.empty()) profile_headers.emplace("X-MD2-Account-Nickname", md2_nickname);
+							if (!md2_username.empty()) profile_headers.emplace("X-MD2-Account-Username", md2_username);
+							httplib::Params profile_params;
+							if (!md2_nickname.empty()) profile_params.emplace("nickname", md2_nickname);
+							auto response = client.Get("/api/med2/profile", profile_params, profile_headers);
+							if (response && response->status == 200) {
+								auto data = nlohmann::json::parse(response->body, nullptr, false);
+								if (data.is_object()) {
+									read_md2_profile(data, updated);
+									std::lock_guard<std::mutex> lock(md2_profile_mutex);
+									if (md2_profile_loaded && updated.level > md2_profile.level) md2_level_up_announcement = updated.level;
+									md2_profile = std::move(updated);
+									md2_profile_loaded = true;
+								}
+							}
+						}
+						catch (...) { }
+#endif
+						md2_profile_fetch_running = false;
+					});
+				}
+				if (md2_profile_fetch_started && !md2_profile_fetch_running.load() && md2_profile_worker.joinable()) {
+					md2_profile_worker.join();
+				}
+				if (!has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
+					WEBSTATIC int md2_active_menu_page = -1;
+					const auto display = ImGui::GetIO().DisplaySize;
+					const float header_width = std::min(630.0f, display.x - 32.0f);
+					const ImVec2 header_pos((display.x - header_width) * 0.5f, 14.0f);
+					ImGui::SetNextWindowPos(header_pos, ImGuiCond_Always);
+					ImGui::SetNextWindowSize(ImVec2(header_width, 74.0f), ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.045f, 0.07f, 0.105f, 0.88f));
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.28f, 0.43f, 0.53f, 0.8f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 12.0f);
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 7.0f));
+					ImGui::Begin("##md2_top_navigation", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
+					const std::array<std::string, 3> nav_titles = { "تنظیمات", "فروشگاه اسلحه", "اینونتوری" };
+					const float nav_button_width = (header_width - 32.0f) / 3.0f;
+					for (int nav_index = 0; nav_index < static_cast<int>(nav_titles.size()); ++nav_index) {
+						if (nav_index > 0) ImGui::SameLine();
+						ImGui::PushID(nav_index);
+						const auto button_label = augs::arabic_text::shape_utf8(nav_titles[static_cast<std::size_t>(nav_index)] + "\n" + "در حال آپدیت");
+						if (ImGui::Button(button_label.c_str(), ImVec2(nav_button_width, 56.0f))) md2_active_menu_page = nav_index;
+						ImGui::PopID();
 					}
-					augs::imgui::center_next_window(vec2(0.42f, 0.34f), ImGuiCond_Always);
-					if (ImGui::BeginPopupModal("انتخاب نام مستعار بازیکن", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove)) {
-						ImGui::TextUnformatted("یک نام مستعار ۳ تا ۲۰ نویسه‌ای انتخاب کنید.");
-						ImGui::SetNextItemWidth(360.0f);
-						ImGui::InputText("##md2_nickname", md2_nickname_input.data(), md2_nickname_input.size());
+					ImGui::End();
+					ImGui::PopStyleVar(2);
+					ImGui::PopStyleColor(2);
+					if (md2_active_menu_page >= 0) {
+						const auto modal_title = augs::arabic_text::shape_utf8(nav_titles[static_cast<std::size_t>(md2_active_menu_page)] + " — در حال آپدیت");
+						const auto modal_message = augs::arabic_text::shape_utf8("این بخش در آپدیت بعدی فعال خواهد شد");
+						const auto close_label = augs::arabic_text::shape_utf8("بستن");
+						ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+						ImGui::SetNextWindowSize(ImVec2(std::min(430.0f, display.x - 32.0f), 185.0f), ImGuiCond_Always);
+						ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.075f, 0.11f, 0.98f));
+						ImGui::Begin("##md2_coming_soon", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
+						ImGui::TextUnformatted(modal_title.c_str());
+						ImGui::Separator();
+						ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 16.0f);
+						ImGui::TextWrapped("%s", modal_message.c_str());
+						ImGui::SetCursorPosY(ImGui::GetWindowHeight() - 48.0f);
+						ImGui::SetCursorPosX((ImGui::GetWindowWidth() - 110.0f) * 0.5f);
+						if (ImGui::Button(close_label.c_str(), ImVec2(110.0f, 32.0f))) md2_active_menu_page = -1;
+						ImGui::End();
+						ImGui::PopStyleColor();
+					}
+				}
+				if (!md2_nickname_pending && !has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
+					md2_player_profile profile;
+					{
+						std::lock_guard<std::mutex> lock(md2_profile_mutex);
+						profile = md2_profile;
+					}
+					const auto display = ImGui::GetIO().DisplaySize;
+					constexpr float card_width = 390.0f;
+					constexpr float card_height = 195.0f;
+					const ImVec2 card_pos(std::max(16.0f, display.x - card_width - 24.0f), std::max(16.0f, display.y - card_height - 57.0f));
+					ImGui::SetNextWindowPos(card_pos, ImGuiCond_Always);
+					ImGui::SetNextWindowSize(ImVec2(card_width, card_height), ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 14.0f);
+					ImGui::Begin("##md2_player_profile", nullptr,
+						ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+					const ImVec2 p = ImGui::GetWindowPos();
+					const ImVec2 s = ImGui::GetWindowSize();
+					auto* draw = ImGui::GetWindowDrawList();
+					const ImVec2 bottom_right(p.x + s.x, p.y + s.y);
+					draw->AddRectFilledMultiColor(p, bottom_right, IM_COL32(17, 28, 45, 250), IM_COL32(22, 38, 57, 250), IM_COL32(8, 16, 29, 250), IM_COL32(11, 21, 36, 250));
+				draw->AddRect(p, bottom_right, IM_COL32(69, 108, 133, 220), 14.0f, 0, 1.0f);
+				draw->AddRect(ImVec2(p.x + 2.0f, p.y + 2.0f), ImVec2(bottom_right.x - 2.0f, bottom_right.y - 2.0f), IM_COL32(220, 173, 70, 130), 12.0f, 0, 1.0f);
+			draw->AddRectFilledMultiColor(p, ImVec2(bottom_right.x, p.y + 5.0f), IM_COL32(244, 196, 86, 255), IM_COL32(83, 187, 225, 255), IM_COL32(83, 187, 225, 255), IM_COL32(244, 196, 86, 255));
+
+					const ImVec2 level_center(p.x + 43.0f, p.y + 46.0f);
+					ImVec2 level_hex[6];
+					for (int i = 0; i < 6; ++i) {
+						const float angle = (static_cast<float>(i) * 60.0f - 90.0f) * 0.01745329252f;
+						level_hex[i] = ImVec2(level_center.x + std::cos(angle) * 27.0f, level_center.y + std::sin(angle) * 27.0f);
+					}
+					draw->AddConvexPolyFilled(level_hex, 6, IM_COL32(96, 67, 21, 255));
+					draw->AddPolyline(level_hex, 6, IM_COL32(255, 207, 89, 255), ImDrawFlags_Closed, 2.0f);
+					const auto level_text = std::to_string(std::clamp(profile.level, 1, 50));
+					const auto level_size = ImGui::CalcTextSize(level_text.c_str());
+					draw->AddText(ImVec2(level_center.x - level_size.x * 0.5f, level_center.y - level_size.y * 0.5f), IM_COL32(255, 244, 212, 255), level_text.c_str());
+					draw->AddText(ImVec2(p.x + 30.0f, p.y + 72.0f), IM_COL32(230, 194, 111, 255), "LVL");
+
+					const auto visual_nickname = augs::arabic_text::shape_utf8(profile.nickname.empty() ? md2_nickname : profile.nickname);
+					const ImVec2 nickname_pos(p.x + 82.0f, p.y + 28.0f);
+					ImGui::SetWindowFontScale(1.25f);
+					const auto nickname_size = ImGui::CalcTextSize(visual_nickname.c_str());
+					ImGui::SetCursorScreenPos(nickname_pos);
+					ImGui::PushClipRect(nickname_pos, ImVec2(p.x + s.x - 48.0f, p.y + 62.0f), true);
+					ImGui::TextUnformatted(visual_nickname.c_str());
+					ImGui::PopClipRect();
+					ImGui::SetWindowFontScale(1.0f);
+
+					const float verify_x = std::min(nickname_pos.x + nickname_size.x + 15.0f, p.x + s.x - 27.0f);
+					const ImVec2 verify_center(verify_x, p.y + 43.0f);
+					const ImU32 verify_color = profile.is_phone_verified ? IM_COL32(39, 190, 116, 255) : IM_COL32(210, 65, 72, 255);
+					draw->AddCircleFilled(verify_center, 11.0f, verify_color, 24);
+					draw->AddCircle(verify_center, 11.0f, profile.is_phone_verified ? IM_COL32(140, 255, 194, 255) : IM_COL32(255, 155, 155, 255), 24, 1.5f);
+					if (profile.is_phone_verified) {
+						draw->AddLine(ImVec2(verify_x - 5.0f, verify_center.y), ImVec2(verify_x - 1.5f, verify_center.y + 3.5f), IM_COL32(255, 255, 255, 255), 2.2f);
+						draw->AddLine(ImVec2(verify_x - 1.5f, verify_center.y + 3.5f), ImVec2(verify_x + 5.0f, verify_center.y - 4.0f), IM_COL32(255, 255, 255, 255), 2.2f);
+					}
+					else {
+						draw->AddLine(ImVec2(verify_x - 4.0f, verify_center.y - 4.0f), ImVec2(verify_x + 4.0f, verify_center.y + 4.0f), IM_COL32(255, 255, 255, 255), 2.0f);
+						draw->AddLine(ImVec2(verify_x + 4.0f, verify_center.y - 4.0f), ImVec2(verify_x - 4.0f, verify_center.y + 4.0f), IM_COL32(255, 255, 255, 255), 2.0f);
+					}
+					ImGui::SetCursorScreenPos(ImVec2(verify_x - 11.0f, verify_center.y - 11.0f));
+					ImGui::InvisibleButton("##md2_phone_verified_badge", ImVec2(22.0f, 22.0f));
+					if (ImGui::IsItemHovered()) {
+						const auto tooltip = augs::arabic_text::shape_utf8(profile.is_phone_verified ? "حساب تایید شده" : "حساب تایید نشده — از سایت شماره خود را تایید کنید");
+						ImGui::SetTooltip("%s", tooltip.c_str());
+					}
+
+					const auto xp_title = augs::arabic_text::shape_utf8("تجربه (XP)");
+					draw->AddText(ImVec2(p.x + 22.0f, p.y + 83.0f), IM_COL32(208, 222, 237, 255), xp_title.c_str());
+					const int xp_target = std::max(1, profile.next_level_xp);
+					const auto xp_value = profile.level >= 50 ? std::string("MAX 50") : std::to_string(profile.xp) + " / " + std::to_string(xp_target) + " XP";
+					draw->AddText(ImVec2(p.x + s.x - 20.0f - ImGui::CalcTextSize(xp_value.c_str()).x, p.y + 83.0f), IM_COL32(244, 222, 173, 255), xp_value.c_str());
+					const ImVec2 bar_min(p.x + 22.0f, p.y + 108.0f);
+					const ImVec2 bar_max(p.x + s.x - 22.0f, p.y + 120.0f);
+					draw->AddRectFilled(bar_min, bar_max, IM_COL32(7, 13, 22, 255), 6.0f);
+					const float xp_fraction = profile.level >= 50 ? 1.0f : (profile.next_level_xp > 0 ? std::clamp(static_cast<float>(profile.xp) / profile.next_level_xp, 0.0f, 1.0f) : 0.0f);
+					if (xp_fraction > 0.0f) {
+						const ImVec2 fill_max(bar_min.x + (bar_max.x - bar_min.x) * xp_fraction, bar_max.y);
+						draw->AddRectFilledMultiColor(bar_min, fill_max, IM_COL32(245, 194, 79, 255), IM_COL32(81, 196, 221, 255), IM_COL32(54, 154, 205, 255), IM_COL32(242, 174, 61, 255));
+						draw->AddRect(bar_min, fill_max, IM_COL32(255, 236, 174, 190), 6.0f, 0, 1.0f);
+					}
+
+					const float wallet_top = p.y + 137.0f;
+					const float wallet_height = 43.0f;
+					const float wallet_gap = 10.0f;
+					const float wallet_width = (s.x - 44.0f - wallet_gap) * 0.5f;
+					const ImVec2 gold_min(p.x + 22.0f, wallet_top);
+					const ImVec2 gold_max(gold_min.x + wallet_width, wallet_top + wallet_height);
+					const ImVec2 md_min(gold_max.x + wallet_gap, wallet_top);
+					const ImVec2 md_max(md_min.x + wallet_width, wallet_top + wallet_height);
+				draw->AddRectFilled(gold_min, gold_max, IM_COL32(52, 42, 25, 220), 8.0f);
+				draw->AddRect(gold_min, gold_max, IM_COL32(209, 164, 68, 170), 8.0f, 0, 1.0f);
+				draw->AddRectFilled(md_min, md_max, IM_COL32(18, 49, 61, 220), 8.0f);
+				draw->AddRect(md_min, md_max, IM_COL32(71, 190, 215, 170), 8.0f, 0, 1.0f);
+					const auto gold_label = augs::arabic_text::shape_utf8("گلد");
+					const auto md_label = augs::arabic_text::shape_utf8("سکه MD");
+					const auto gold_label_size = ImGui::CalcTextSize(gold_label.c_str());
+					const auto md_label_size = ImGui::CalcTextSize(md_label.c_str());
+					draw->AddText(ImVec2(gold_max.x - 12.0f - gold_label_size.x, gold_min.y + 5.0f), IM_COL32(239, 199, 94, 255), gold_label.c_str());
+					draw->AddText(ImVec2(gold_min.x + 12.0f, gold_min.y + 23.0f), IM_COL32(255, 242, 208, 255), std::to_string(profile.gold).c_str());
+					draw->AddText(ImVec2(md_max.x - 12.0f - md_label_size.x, md_min.y + 5.0f), IM_COL32(111, 225, 235, 255), md_label.c_str());
+					draw->AddText(ImVec2(md_min.x + 12.0f, md_min.y + 23.0f), IM_COL32(220, 250, 255, 255), std::to_string(profile.md).c_str());
+#if PLATFORM_ANDROID
+					ImGui::SetCursorScreenPos(ImVec2(p.x + 22.0f, p.y + s.y - 32.0f));
+					const auto logout_label = augs::arabic_text::shape_utf8("خروج از حساب");
+					if (ImGui::SmallButton(logout_label.c_str())) {
+						android_bridge::clear_session_json();
+						md2_username.clear(); md2_token.clear(); md2_nickname.clear();
+						md2_authenticated = false; md2_nickname_pending = true;
+						md2_profile_loaded = false; md2_profile_fetch_started = false;
+					}
+#endif
+					ImGui::End();
+					ImGui::PopStyleVar(2);
+					ImGui::PopStyleColor(2);
+					const auto level_up_to = md2_level_up_announcement.exchange(0);
+					if (level_up_to > 0) {
+						const auto congratulation = augs::arabic_text::shape_utf8("تبریک! به سطح (لول) " + std::to_string(level_up_to) + " ارتقا یافتید!");
+						ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, 28.0f), ImGuiCond_Always, ImVec2(0.5f, 0.0f));
+						ImGui::SetNextWindowBgAlpha(0.94f);
+						ImGui::Begin("##md2_level_up_notice", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs);
+						ImGui::TextUnformatted(congratulation.c_str());
+						ImGui::End();
+					}
+				}
+
+#if PLATFORM_ANDROID
+				if (md2_nickname_pending && md2_authenticated) {
+#else
+				if (md2_nickname_pending) {
+#endif
+					const auto display_size = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(display_size, ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 1.0f));
+					ImGui::Begin("##md2_nickname_fullscreen_blocker", nullptr,
+						ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+					ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), display_size, IM_COL32(0, 0, 0, 255));
+					ImGui::End();
+					ImGui::PopStyleColor();
+
+					augs::imgui::center_next_window(vec2(0.64f, 0.46f), ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.075f, 0.105f, 1.0f));
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.18f, 0.72f, 0.9f, 0.8f));
+					if (ImGui::Begin("##md2_nickname_registration", nullptr,
+						ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar)) {
+						const auto nickname_title = augs::arabic_text::shape_utf8("انتخاب نام مستعار بازیکن");
+						ImGui::SetCursorPosX(std::max(0.0f, (ImGui::GetWindowWidth() - ImGui::CalcTextSize(nickname_title.c_str()).x) * 0.5f));
+						ImGui::TextUnformatted(nickname_title.c_str());
+						ImGui::Separator();
+						const auto nickname_hint = augs::arabic_text::shape_utf8("نام مستعار یکتای خود (۳ تا ۲۰ کاراکتر فارسی یا انگلیسی) را وارد کنید");
+						const auto hint_width = std::min(ImGui::GetWindowWidth() - 48.0f, ImGui::CalcTextSize(nickname_hint.c_str()).x);
+						ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - hint_width) * 0.5f));
+						ImGui::TextWrapped("%s", nickname_hint.c_str());
+						ImGui::Spacing();
+						if (!md2_nickname_input_focus_requested) {
+							ImGui::SetKeyboardFocusHere();
+							md2_nickname_input_focus_requested = true;
+						}
+						ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(14.0f, 12.0f));
+						ImGui::SetNextItemWidth(-1.0f);
+						const bool submit_with_enter = ImGui::InputText("##md2_nickname", md2_nickname_input.data(), md2_nickname_input.size(), ImGuiInputTextFlags_EnterReturnsTrue);
+						ImGui::PopStyleVar();
 						const std::string nickname_text(md2_nickname_input.data());
 						auto utf8_characters = [](const std::string& text) {
 							return std::count_if(text.begin(), text.end(), [](unsigned char ch) { return (ch & 0xc0) != 0x80; });
@@ -5888,32 +6352,76 @@ work_result work(
 							std::lock_guard<std::mutex> lock(md2_nickname_mutex);
 							if (!md2_nickname_error.empty()) {
 								ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.25f, 0.25f, 1.0f));
-								ImGui::TextWrapped("%s", md2_nickname_error.c_str());
+								const auto visual_error = augs::arabic_text::shape_utf8(md2_nickname_error);
+								const auto error_width = std::min(ImGui::GetWindowWidth() - 48.0f, ImGui::CalcTextSize(visual_error.c_str()).x);
+								ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - error_width) * 0.5f));
+								ImGui::TextWrapped("%s", visual_error.c_str());
 								ImGui::PopStyleColor();
 							}
 						}
-						if (md2_nickname_request_running.load()) ImGui::TextUnformatted("در حال ثبت نام مستعار...");
-						const bool valid_length = utf8_characters(nickname_text) >= 3 && utf8_characters(nickname_text) <= 20;
-						if (!md2_nickname_request_running.load() && valid_length && ImGui::Button("ثبت و ورود به بازی")) {
-							md2_nickname_error.clear();
+						if (md2_nickname_request_running.load()) {
+							const auto visual_status = augs::arabic_text::shape_utf8("در حال ثبت نام مستعار...");
+							ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - ImGui::CalcTextSize(visual_status.c_str()).x) * 0.5f));
+							ImGui::TextUnformatted(visual_status.c_str());
+						}
+						const auto nickname_length = utf8_characters(nickname_text);
+						const bool valid_length = nickname_length >= 3 && nickname_length <= 20;
+						if (!nickname_text.empty() && !valid_length) {
+							ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.45f, 0.35f, 1.0f));
+							const auto visual_validation_error = augs::arabic_text::shape_utf8("نام مستعار باید بین ۳ تا ۲۰ کاراکتر باشد.");
+							ImGui::SetCursorPosX(std::max(24.0f, (ImGui::GetWindowWidth() - ImGui::CalcTextSize(visual_validation_error.c_str()).x) * 0.5f));
+							ImGui::TextUnformatted(visual_validation_error.c_str());
+							ImGui::PopStyleColor();
+						}
+						ImGui::Spacing();
+						const auto submit_label = augs::arabic_text::shape_utf8("تایید و ورود به بازی");
+						const bool submit_with_button = ImGui::Button(submit_label.c_str(), ImVec2(-1.0f, 54.0f));
+						if (!md2_nickname_request_running.load() && valid_length && (submit_with_enter || submit_with_button)) {
+							{
+								std::lock_guard<std::mutex> lock(md2_nickname_mutex);
+								md2_nickname_error.clear();
+							}
 							md2_nickname_request_running = true;
 							if (md2_nickname_worker.joinable()) md2_nickname_worker.join();
-							md2_nickname_worker = std::thread([nickname_text]() {
+							md2_nickname_worker = std::thread([&, nickname_text]() {
 								std::string error;
 								std::string accepted;
-#if BUILD_OPENSSL
+#if PLATFORM_ANDROID
+								try {
+									nlohmann::json body = {{"nickname", nickname_text}, {"username", md2_username}};
+									const auto envelope = nlohmann::json::parse(android_bridge::http_request("POST", "https://middleeastdefense.ir/api/med2/nickname", body.dump(), md2_token), nullptr, false);
+									const auto response = envelope.is_object() ? nlohmann::json::parse(envelope.value("body", std::string()), nullptr, false) : nlohmann::json::object();
+									if (envelope.is_object() && envelope.value("status", -1) == 200 && response.is_object() && response.value("ok", false)) {
+										accepted = response.value("nickname", nickname_text);
+										md2_player_profile updated; read_md2_profile(response, updated);
+										std::lock_guard<std::mutex> profile_lock(md2_profile_mutex);
+										md2_profile = std::move(updated); md2_profile_loaded = true;
+									} else error = response.is_object() ? response.value("message", std::string("ثبت نام مستعار انجام نشد.")) : std::string("پاسخ سرور قابل خواندن نیست.");
+								} catch (...) { error = "ارتباط امن با سرور ناموفق بود."; }
+#elif BUILD_OPENSSL
 								try {
 									httplib::SSLClient client("middleeastdefense.ir");
-									client.set_connection_timeout(10, 0);
-									client.set_read_timeout(15, 0);
-									client.set_write_timeout(10, 0);
-									nlohmann::json body = {{"username", md2_username}, {"password", md2_password}, {"nickname", nickname_text}};
-									auto response = client.Post("/", body.dump(), "application/json");
+									client.enable_server_certificate_verification(false);
+									client.set_connection_timeout(5, 0);
+									client.set_read_timeout(5, 0);
+									client.set_write_timeout(5, 0);
+									nlohmann::json body = {{"nickname", nickname_text}};
+									if (!md2_username.empty()) body["username"] = md2_username;
+									if (!md2_password.empty()) body["password"] = md2_password;
+									auto response = client.Post("/api/med2/nickname", body.dump(), "application/json");
 									if (response) {
 										auto data = nlohmann::json::parse(response->body, nullptr, false);
-										if (response->status == 200 && data.is_object() && data.value("ok", false) && data.contains("account") && data["account"].is_object())
-											accepted = data["account"].value("nickname", nickname_text);
-										else if (data.is_object()) error = data.value("message", "ثبت نام مستعار انجام نشد.");
+										if (response->status == 200 && data.is_object() && data.value("ok", false)) {
+											accepted = data.value("nickname", nickname_text);
+										if (data.contains("account") && data["account"].is_object())
+											accepted = data["account"].value("nickname", accepted);
+										md2_player_profile updated;
+										read_md2_profile(data, updated);
+										std::lock_guard<std::mutex> profile_lock(md2_profile_mutex);
+										md2_profile = std::move(updated);
+										md2_profile_loaded = true;
+									}
+									else if (data.is_object()) error = data.value("message", "ثبت نام مستعار انجام نشد.");
 										else error = "پاسخ سرور قابل خواندن نیست.";
 									}
 									else error = "اتصال به سرور برقرار نشد؛ اینترنت را بررسی کنید.";
@@ -5941,14 +6449,113 @@ work_result work(
 								save_runtime_prefs();
 								md2_nickname_result.clear();
 								md2_nickname_pending = false;
-								ImGui::CloseCurrentPopup();
 							}
 						}
-						config.client.nickname = md2_nickname;
-						ImGui::EndPopup();
 					}
+					ImGui::End();
+					ImGui::PopStyleColor(2);
+				}
+
+#if BUILD_OPENSSL
+				WEBSTATIC bool md2_update_was_main_menu = false;
+				WEBSTATIC bool md2_update_was_in_match = false;
+				WEBSTATIC bool md2_update_has_seen_match = false;
+				WEBSTATIC std::optional<std::chrono::steady_clock::time_point> md2_update_countdown_deadline;
+				const bool md2_update_in_main_menu = !has_current_setup() && has_main_menu();
+				bool md2_update_in_match = false;
+				bool md2_update_safe_to_exit = md2_update_in_main_menu;
+				if (has_current_setup()) {
+					visit_current_setup([&](const auto& setup) {
+						using T = remove_cref<decltype(setup)>;
+						if constexpr (std::is_same_v<T, client_setup>) {
+							md2_update_in_match = setup.is_gameplay_on();
+							md2_update_safe_to_exit = !md2_update_in_match && (!setup.is_connected() || md2_update_has_seen_match);
+						}
+					});
+				}
+				if (md2_update_in_match) md2_update_has_seen_match = true;
+				if (md2_update_in_main_menu && !md2_update_was_main_menu) {
+					md2_update_check_requested = true;
+					md2_update_cv.notify_one();
+				}
+				if (md2_update_was_in_match && !md2_update_in_match) {
+					md2_update_check_requested = true;
+					md2_update_cv.notify_one();
+				}
+				md2_update_was_main_menu = md2_update_in_main_menu;
+				md2_update_was_in_match = md2_update_in_match;
+				if (md2_update_in_match) {
+					md2_profile_was_in_match = true;
+				}
+				else if (md2_profile_was_in_match && !has_current_setup() && !md2_profile_fetch_running.load()) {
+					md2_profile_was_in_match = false;
+					md2_profile_fetch_started = false;
+					md2_profile_last_fetch_at = -15.0;
+				}
+
+				if (md2_update_available.load() && md2_update_in_match) {
+					const auto display = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(display.x - 24.0f, 18.0f), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
+					ImGui::SetNextWindowBgAlpha(0.9f);
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.92f, 0.65f, 0.18f, 0.9f));
+					ImGui::Begin("##md2_update_in_match_notice", nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs);
+					const auto notice = augs::arabic_text::shape_utf8("آپدیت جدید منتشر شد؛ بازی پس از اتمام مسابقه بسته خواهد شد.");
+					ImGui::TextUnformatted(notice.c_str());
+					ImGui::End();
+					ImGui::PopStyleColor();
+				}
+
+				if (md2_update_in_match) {
+					md2_update_countdown_deadline.reset();
+				}
+				if (md2_update_available.load() && md2_update_safe_to_exit) {
+					if (!md2_update_countdown_deadline.has_value()) {
+						md2_update_countdown_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+					}
+					const auto now = std::chrono::steady_clock::now();
+					const auto remaining = now >= *md2_update_countdown_deadline ? 0 : static_cast<int>(std::chrono::ceil<std::chrono::seconds>(*md2_update_countdown_deadline - now).count());
+					const auto display = ImGui::GetIO().DisplaySize;
+					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+					ImGui::SetNextWindowSize(display, ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.78f));
+					ImGui::Begin("##md2_update_countdown_overlay", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+					ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), display, IM_COL32(0, 0, 0, 200));
+					ImGui::SetCursorPosY(display.y * 0.43f);
+					std::string countdown_text = "بازی آپدیت جدیدی دریافت کرده است؛ بازی تا " + std::to_string(remaining) + " ثانیه دیگر بسته می‌شود...";
+					const auto visual_countdown = augs::arabic_text::shape_utf8(countdown_text);
+					const auto text_size = ImGui::CalcTextSize(visual_countdown.c_str(), nullptr, false, display.x - 80.0f);
+					ImGui::SetCursorPosX(std::max(24.0f, (display.x - text_size.x) * 0.5f));
+					ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.88f, 0.58f, 1.0f));
+					ImGui::TextWrapped("%s", visual_countdown.c_str());
+					ImGui::PopStyleColor();
+					ImGui::End();
+					ImGui::PopStyleColor();
+					if (remaining <= 0) {
+						const auto game_exe = augs::get_executable_path();
+						const auto game_dir = game_exe.parent_path();
+						const std::array<augs::path_type, 3> launcher_candidates = {
+							game_dir / "Launcher.exe",
+							game_dir.parent_path() / "Launcher.exe",
+							CALLING_CWD / "Launcher.exe"
+						};
+					for (const auto& launcher : launcher_candidates) {
+						if (augs::exists(launcher)) {
+							augs::open_url(launcher.string());
+							break;
+						}
+					}
+					request_quit();
+				}
 				}
 #endif
+				if (!has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
+					const auto display = ImGui::GetIO().DisplaySize;
+					const auto version_label = md2_current_version.empty() || md2_current_version.front() == 'v' ? md2_current_version : "v" + md2_current_version;
+					auto* overlay = ImGui::GetForegroundDrawList();
+					const ImVec2 version_pos(std::max(20.0f, display.x - 390.0f - 24.0f), display.y - ImGui::GetFontSize() - 18.0f);
+					overlay->AddText(ImVec2(version_pos.x + 1.0f, version_pos.y + 1.0f), IM_COL32(0, 0, 0, 210), version_label.c_str());
+					overlay->AddText(version_pos, IM_COL32(222, 236, 247, 255), version_label.c_str());
+				}
 				streaming.display_loading_progress();
 			},
 
@@ -6091,8 +6698,6 @@ work_result work(
 	WEBSTATIC augs::event::state common_input_state;
 	common_input_state.mouse.pos = window.get_last_mouse_pos();
 
-	WEBSTATIC std::function<void()> request_quit;
-
 	WEBSTATIC auto do_main_menu_option = [&](const main_menu_button_type t) {
 		using T = decltype(t);
 
@@ -6126,6 +6731,7 @@ work_result work(
 
 			case T::BROWSE_SERVERS:
 #if BUILD_NETWORKING
+				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
 #endif
 
@@ -6149,6 +6755,7 @@ work_result work(
 			case T::CONNECT_TO_SERVER:
 #if BUILD_NETWORKING
 				menus_state.server_browser_tab = browser_tab::ALL;
+				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
 
 				if (!browse_servers_gui.refresh_in_progress()) {
@@ -6246,6 +6853,7 @@ work_result work(
 
 			case T::BROWSE_SERVERS:
 #if BUILD_NETWORKING
+				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
 #endif
 				break;
@@ -7541,7 +8149,7 @@ work_result work(
 
 								const bool modal_open = ImGui::GetTopMostAndVisiblePopupModal() != nullptr;
 
-								if (main_menu_gui.show && !settings_gui.key_damaged && !modal_open && !md2_nickname_pending) {
+								if (main_menu_gui.show && !browse_servers_gui.dedicated_view && !settings_gui.key_damaged && !modal_open && !md2_nickname_pending) {
 									main_menu_gui.control(create_menu_context(main_menu_gui), e, do_main_menu_option);
 								}
 
@@ -7970,6 +8578,10 @@ work_result work(
 				}
 				else {
 					const auto context = create_menu_context(main_menu_gui);
+
+					if (browse_servers_gui.dedicated_view) {
+						return assets::necessary_image_id::INVALID;
+					}
 
 					main_menu_gui.advance(context, frame_delta);
 
@@ -9230,3 +9842,4 @@ catch (const netcode_socket_raii_error& err) {
 	LOG("Failed to create a socket for server browser:\n%x", err.what());
 	return work_result::FAILURE;
 }
+#endif

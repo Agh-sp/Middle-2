@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.Drawing;
@@ -10,7 +10,6 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -61,9 +60,9 @@ internal sealed class LauncherWindow : Form
 {
     private const string DownloadsUrl = "https://middleeastdefense.ir/middleeastdefense2/downloads/";
     private const string FileBaseUrl = DownloadsUrl + "files/";
+    private const string WebsiteUrl = "https://middleeastdefense.ir";
     private const string LoginApiUrl = "https://middleeastdefense.ir/api/med2/login";
     private const string AccountPageUrl = "https://middleeastdefense.ir/middleeastdefense2";
-    private const string WebsiteUrl = "https://middleeastdefense.ir";
     private const string LauncherVersion = "1.1.0";
     private static readonly Color WindowColor = ColorTranslator.FromHtml("#0F131A");
     private static readonly Color CardColor = ColorTranslator.FromHtml("#161C26");
@@ -103,7 +102,7 @@ internal sealed class LauncherWindow : Form
     private readonly Label serverStatusLabel = new();
     private readonly Label gameVersionLabel = new();
     private readonly SmoothProgressBar progressBar = new();
-    private readonly ModernButton actionButton = new("شروع بازی", AccentColor, ColorTranslator.FromHtml("#0794B2"));
+    private readonly ModernButton actionButton = new("لانچ", AccentColor, ColorTranslator.FromHtml("#0794B2"));
     private readonly ModernButton updateButton = new("به‌روزرسانی", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private readonly ModernButton settingsButton = new("⚙", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private HeroPanel? heroPanel;
@@ -113,8 +112,7 @@ internal sealed class LauncherWindow : Form
     private string authenticatedUsername = "";
     private string authenticatedPassword = "";
     private string authenticatedNickname = "";
-    private readonly TextBox usernameInput = new();
-    private readonly TextBox passwordInput = new();
+    private string authenticatedToken = "";
     private readonly ModernButton pauseButton = new("توقف", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private readonly ModernButton resumeButton = new("ادامه", ColorTranslator.FromHtml("#263244"), ColorTranslator.FromHtml("#34445B"));
     private readonly ModernButton cancelButton = new("لغو", ColorTranslator.FromHtml("#48232B"), ColorTranslator.FromHtml("#61303A"));
@@ -253,6 +251,10 @@ internal sealed class LauncherWindow : Form
                 case "login":
                     await AuthenticatePlayerAsync(root.GetProperty("username").GetString() ?? "", root.GetProperty("password").GetString() ?? "");
                     break;
+                case "logout":
+                    authenticatedUsername = authenticatedPassword = authenticatedNickname = authenticatedToken = "";
+                    SendUiState();
+                    break;
                 case "launch": await OnPrimaryActionAsync(); break;
                 case "pause": PauseDownload(); break;
                 case "resume": ResumeDownload(); break;
@@ -263,7 +265,8 @@ internal sealed class LauncherWindow : Form
                 case "minimize": WindowState = FormWindowState.Minimized; break;
                 case "close": Close(); break;
                 case "drag": BeginNativeDrag(); break;
-                case "website": case "store": case "support": case "register": OpenUrl(WebsiteUrl); break;
+                case "website": case "store": case "support": OpenUrl(WebsiteUrl); break;
+                case "register": OpenUrl(AccountPageUrl); break;
                 case "forgot": OpenUrl(AccountPageUrl); break;
                 case "socialTelegram": OpenUrl("https://t.me/"); break;
                 case "socialInstagram": OpenUrl("https://instagram.com/"); break;
@@ -296,9 +299,6 @@ internal sealed class LauncherWindow : Form
     {
         PostUi(new
         {
-            loggedIn = !string.IsNullOrWhiteSpace(authenticatedUsername),
-            username = authenticatedUsername,
-            nickname = authenticatedNickname,
             busy = isBusy,
             ready = startupVerified,
             installed = File.Exists(GameExecutable),
@@ -307,6 +307,9 @@ internal sealed class LauncherWindow : Form
             server = serverOnline,
             launcherVersion = GetLauncherVersionString(),
             installPath = installDirectory,
+            loggedIn = !string.IsNullOrWhiteSpace(authenticatedUsername),
+            username = authenticatedUsername,
+            nickname = authenticatedNickname,
             status = currentStatus,
             detail = currentDetail,
             progress = currentProgress,
@@ -378,7 +381,7 @@ internal sealed class LauncherWindow : Form
         {
             var button = new ModernButton(nav[i], ColorTranslator.FromHtml("#1A2029"), ColorTranslator.FromHtml("#2B3442"))
             { Bounds = new Rectangle(310 - i * 96, 51, 88, 28), CornerRadius = 5, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold) };
-            button.Click += (_, _) => OpenUrl(AccountPageUrl); header.Controls.Add(button);
+            button.Click += (_, _) => OpenUrl(WebsiteUrl); header.Controls.Add(button);
         }
         var social = new[] { ("TG", "https://t.me/"), ("IG", "https://instagram.com/"), ("DS", "https://discord.com/") };
         for (var i = 0; i < social.Length; i++)
@@ -488,7 +491,7 @@ internal sealed class LauncherWindow : Form
             RightToLeft = RightToLeft.Yes
         };
         ConfigureActionButton(actionButton, 224, 52, 10.5F, FontStyle.Bold);
-        actionButton.Text = "ورود به حساب";
+        actionButton.Text = "لانچ";
         actionButton.Click += async (_, _) => await OnPrimaryActionAsync();
         ConfigureActionButton(updateButton, 126, 52, 9F, FontStyle.Bold);
         updateButton.Click += async (_, _) => await DownloadAndInstallAsync(autoInstallExisting: true);
@@ -548,7 +551,7 @@ internal sealed class LauncherWindow : Form
         var bottom = new TableLayoutPanel
         {
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
+            ColumnCount = 1,
             RowCount = 1,
             BackColor = WindowColor,
             Margin = Padding.Empty,
@@ -556,30 +559,18 @@ internal sealed class LauncherWindow : Form
             RightToLeft = RightToLeft.Yes
         };
         bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        bottom.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 260));
         bottom.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         var siteLabel = new Label
         {
             Text = "© تمامی حقوق برای دفاع خاورمیانه ۲ محفوظ می‌باشد 2026",
             Dock = DockStyle.Fill,
             ForeColor = ColorTranslator.FromHtml("#718096"),
-            Cursor = Cursors.Hand,
             TextAlign = ContentAlignment.MiddleCenter,
             Font = new Font("Segoe UI", 8F),
             RightToLeft = RightToLeft.No,
             UseCompatibleTextRendering = false
         };
-        siteLabel.Click += (_, _) => OpenUrl(AccountPageUrl);
         bottom.Controls.Add(siteLabel, 0, 0);
-        var account = new ModernButton("ساخت حساب / صفحهٔ بازی", ColorTranslator.FromHtml("#1A202C"), ColorTranslator.FromHtml("#263244"))
-        {
-            Dock = DockStyle.Fill,
-            Margin = new Padding(4, 0, 4, 1),
-            CornerRadius = 9,
-            Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
-        };
-        account.Click += (_, _) => OpenUrl(AccountPageUrl);
-        bottom.Controls.Add(account, 1, 0);
         footer.Controls.Add(bottom, 0, 1);
         return footer;
     }
@@ -590,7 +581,6 @@ internal sealed class LauncherWindow : Form
         menu.Items.Add("تغییر محل نصب", null, async (_, _) => await ChangeInstallLocationAsync());
         menu.Items.Add("بررسی و تعمیر فایل‌ها", null, async (_, _) => await DownloadAndInstallAsync(autoInstallExisting: true, forceRepair: true));
         menu.Items.Add("بررسی نسخهٔ جدید", null, async (_, _) => await InitializeOnlineStateAsync());
-        menu.Items.Add("صفحهٔ بازی / ساخت حساب", null, (_, _) => OpenUrl(AccountPageUrl));
         menu.Show(settingsButton, new Point(0, settingsButton.Height));
     }
 
@@ -626,7 +616,7 @@ internal sealed class LauncherWindow : Form
                 return;
             }
 
-            await UpdateServerStatusAsync();
+            _ = UpdateServerStatusAsync();
             SetState("در حال بررسی فایل‌ها...", "نسخهٔ بازی و فایل‌های نصب‌شده بررسی می‌شوند.");
             if (Directory.Exists(installDirectory))
                 await DownloadAndInstallAsync(release, autoInstallExisting: true);
@@ -977,12 +967,72 @@ internal sealed class LauncherWindow : Form
         await File.WriteAllTextAsync(settingsPath, JsonSerializer.Serialize(new LauncherSettings { InstallDirectory = installDirectory }));
     }
 
+    private async Task AuthenticatePlayerAsync(string username, string password)
+    {
+        if (!startupVerified || isBusy || !File.Exists(GameExecutable))
+        {
+            PostUi(new { message = "ابتدا بررسی و نصب فایل‌های بازی را کامل کنید." });
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        {
+            PostUi(new { message = "نام کاربری و رمز عبور را وارد کنید." });
+            return;
+        }
+        try
+        {
+            using var requestCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var payload = JsonSerializer.Serialize(new { username = username.Trim(), password });
+            using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
+            using var response = await http.PostAsync(LoginApiUrl, content, requestCts.Token);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(requestCts.Token));
+            var root = json.RootElement;
+            var account = root.TryGetProperty("account", out var accountNode) && accountNode.ValueKind == JsonValueKind.Object
+                ? accountNode : root;
+            JsonElement okNode = default;
+            JsonElement accountNameNode = default;
+            var valid = response.IsSuccessStatusCode
+                && root.TryGetProperty("ok", out okNode) && okNode.ValueKind == JsonValueKind.True
+                && account.TryGetProperty("username", out accountNameNode) && accountNameNode.ValueKind == JsonValueKind.String
+                && (!account.TryGetProperty("isBanned", out var bannedNode) || bannedNode.ValueKind != JsonValueKind.True)
+                && (!account.TryGetProperty("game", out var gameNode) || gameNode.GetString() == "med2");
+            if (!valid)
+            {
+                var error = root.TryGetProperty("message", out var messageNode) ? messageNode.GetString() : null;
+                PostUi(new { message = error ?? $"ورود ناموفق بود ({(int)response.StatusCode})." });
+                return;
+            }
+            authenticatedUsername = account.GetProperty("username").GetString() ?? username.Trim();
+            authenticatedPassword = password;
+            authenticatedNickname = account.TryGetProperty("nickname", out var nicknameNode) && nicknameNode.ValueKind == JsonValueKind.String
+                ? nicknameNode.GetString()?.Trim() ?? "" : "";
+            authenticatedToken = account.TryGetProperty("token", out var tokenNode) && tokenNode.ValueKind == JsonValueKind.String
+                ? tokenNode.GetString() ?? ""
+                : account.TryGetProperty("accessToken", out var accessTokenNode) && accessTokenNode.ValueKind == JsonValueKind.String
+                    ? accessTokenNode.GetString() ?? ""
+                    : root.TryGetProperty("token", out var rootToken) && rootToken.ValueKind == JsonValueKind.String ? rootToken.GetString() ?? "" : "";
+            if (LaunchGame())
+            {
+                Close();
+                return;
+            }
+            SendUiState();
+        }
+        catch (OperationCanceledException) { PostUi(new { message = "درخواست ورود بیش از ۱۵ ثانیه طول کشید؛ دوباره تلاش کنید." }); }
+        catch (Exception ex) { PostUi(new { message = "ورود ناموفق بود: " + ex.Message }); }
+    }
+
     private async Task OnPrimaryActionAsync()
     {
-        if (isBusy || !startupVerified || string.IsNullOrWhiteSpace(authenticatedUsername)) return;
+        if (isBusy || !startupVerified) return;
         if (File.Exists(GameExecutable))
         {
-            await VerifyAndLaunchAsync();
+            if (string.IsNullOrWhiteSpace(authenticatedUsername))
+            {
+                PostUi(new { message = "ابتدا وارد حساب کاربری شوید." });
+                return;
+            }
+            if (LaunchGame()) Close();
             return;
         }
         if (Directory.Exists(installDirectory))
@@ -994,94 +1044,6 @@ internal sealed class LauncherWindow : Form
             await InstallCachedPackageAsync();
         else
             await DownloadAndInstallAsync();
-    }
-
-    private async Task AuthenticatePlayerAsync(string username, string password)
-    {
-        if (!startupVerified || isBusy || !File.Exists(GameExecutable))
-        {
-            PostUi(new { message = "ابتدا دانلود و بررسی فایل‌های بازی باید کامل شود." });
-            return;
-        }
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
-        {
-            PostUi(new { message = "نام کاربری و کلمه عبور را وارد کنید." });
-            return;
-        }
-        try
-        {
-            using var requestCts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            using var response = await http.PostAsJsonAsync(LoginApiUrl, new { username = username.Trim(), password }, requestCts.Token);
-            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var root = json.RootElement;
-            if (response.IsSuccessStatusCode && root.TryGetProperty("ok", out var ok) && ok.GetBoolean()
-                && root.TryGetProperty("account", out var account) && account.TryGetProperty("username", out var accountName)
-                && (!account.TryGetProperty("isBanned", out var banned) || !banned.GetBoolean())
-                && (!account.TryGetProperty("game", out var game) || game.GetString() == "med2"))
-            {
-                authenticatedUsername = accountName.GetString() ?? username.Trim();
-                authenticatedPassword = password;
-                authenticatedNickname = account.TryGetProperty("nickname", out var nicknameNode) && nicknameNode.ValueKind == JsonValueKind.String
-                    ? nicknameNode.GetString()?.Trim() ?? ""
-                    : "";
-                currentStatus = "خوش آمدید";
-                currentDetail = "برای اجرای بازی، یکپارچگی فایل‌ها بررسی خواهد شد.";
-                SendUiState();
-                return;
-            }
-            var message = root.TryGetProperty("message", out var msg) ? msg.GetString() : null;
-            if (response.StatusCode == HttpStatusCode.Forbidden && root.TryGetProperty("account", out var accountError)
-                && accountError.TryGetProperty("banReason", out var reason)) message = reason.GetString() ?? message;
-            PostUi(new { message = message ?? $"ورود ناموفق بود ({(int)response.StatusCode})." });
-        }
-        catch (OperationCanceledException) { PostUi(new { message = "درخواست ورود بیش از ۱۵ ثانیه طول کشید؛ اتصال اینترنت را بررسی و دوباره تلاش کنید." }); }
-        catch (Exception ex) { PostUi(new { message = ex.Message }); }
-    }
-
-    private async Task VerifyAndLaunchAsync()
-    {
-        if (isBusy) return;
-        actionButton.Enabled = false;
-        updateButton.Enabled = false;
-        try
-        {
-            SetState("در حال بررسی فایل‌ها...", "نسخه و فایل‌های بازی بررسی می‌شوند.");
-            var release = await FetchReleaseInfoAsync(CancellationToken.None);
-            currentRelease = release;
-            ValidateReleaseInfo(release);
-            patchNotesLabel.Text = string.IsNullOrWhiteSpace(release.notes)
-                ? patchNotesLabel.Text
-                : release.notes.Trim();
-            SendUiState();
-            if (await TryScheduleLauncherUpdateAsync(release))
-            {
-                Close();
-                return;
-            }
-            if (!await IsInstalledGameCurrentAsync(release))
-            {
-                startupVerified = false;
-                await DownloadAndInstallAsync(release, autoInstallExisting: true, integrityAlreadyChecked: true);
-                return;
-            }
-            startupVerified = true;
-            LaunchGame();
-            SetState("آماده اجرا", "فایل اجرایی با نسخهٔ آنلاین مطابقت دارد.");
-        }
-        catch (Exception ex)
-        {
-            startupVerified = false;
-            SetState("ورود مسدود شد", ex.Message);
-        }
-        finally
-        {
-            if (!IsDisposed && !Disposing)
-            {
-                UpdateActionState(updateStatus: false);
-                actionButton.Enabled = startupVerified && !isBusy;
-                updateButton.Enabled = startupVerified && !isBusy;
-            }
-        }
     }
 
     private async Task DownloadAndInstallAsync(ReleaseInfo? knownRelease = null, bool autoInstallExisting = false, bool forceRepair = false, bool integrityAlreadyChecked = false)
@@ -1637,15 +1599,17 @@ internal sealed class LauncherWindow : Form
         activeRequestCancellation?.Cancel();
     }
 
-    private void LaunchGame()
+    private bool LaunchGame()
     {
-        if (!startupVerified || string.IsNullOrWhiteSpace(authenticatedUsername))
+        if (!startupVerified || !File.Exists(GameExecutable))
         {
-            SetState("ورود به حساب", "ابتدا فایل‌های بازی را بررسی و تأیید کنید.");
-            return;
+            SetState("بازی آماده نیست", "ابتدا بررسی و نصب فایل‌های بازی را کامل کنید.");
+            return false;
         }
         try
         {
+            if (string.IsNullOrWhiteSpace(authenticatedUsername))
+                throw new InvalidOperationException("ابتدا وارد حساب کاربری شوید.");
             var launchTimestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
             var launchProof = Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(authenticatedUsername + launchTimestamp)));
             var startInfo = new ProcessStartInfo(GameExecutable)
@@ -1660,9 +1624,15 @@ internal sealed class LauncherWindow : Form
             startInfo.Environment["MD2_ACCOUNT_USERNAME"] = authenticatedUsername;
             startInfo.Environment["MD2_ACCOUNT_PASSWORD"] = authenticatedPassword;
             startInfo.Environment["MD2_ACCOUNT_NICKNAME"] = authenticatedNickname;
-            Process.Start(startInfo);
+            if (!string.IsNullOrWhiteSpace(authenticatedToken))
+                startInfo.Environment["MD2_ACCOUNT_TOKEN"] = authenticatedToken;
+            return Process.Start(startInfo) is not null;
         }
-        catch (Exception ex) { SetState("اجرای بازی ناموفق بود", ex.Message); }
+        catch (Exception ex)
+        {
+            SetState("اجرای بازی ناموفق بود", ex.Message);
+            return false;
+        }
     }
 
     private void SetBusyControls(bool busy)
@@ -1683,7 +1653,7 @@ internal sealed class LauncherWindow : Form
         {
             UpdateActionState(updateStatus: false);
         }
-        PostUi(new { busy = isBusy, ready = startupVerified, loggedIn = !string.IsNullOrWhiteSpace(authenticatedUsername), username = authenticatedUsername, installed = File.Exists(GameExecutable), paused = isPaused });
+        PostUi(new { busy = isBusy, ready = startupVerified, installed = File.Exists(GameExecutable), paused = isPaused });
     }
 
     private void UpdateActionState(bool updateStatus = true)
@@ -1691,13 +1661,13 @@ internal sealed class LauncherWindow : Form
         if (IsDisposed || Disposing) return;
         var installed = File.Exists(GameExecutable);
         var cached = File.Exists(ZipPath) && File.Exists(CachedReleasePath);
-        actionButton.Text = installed ? "شروع بازی" : cached ? "انتخاب محل نصب" : "در حال آماده‌سازی";
+        actionButton.Text = installed ? "لانچ" : cached ? "انتخاب محل نصب" : "در حال آماده‌سازی";
         actionButton.Enabled = !isBusy && startupVerified;
         updateButton.Visible = installed && !isBusy;
         updateButton.Enabled = !isBusy && startupVerified;
         settingsButton.Visible = !isBusy;
         updateButton.Margin = new Padding(installed ? 5 : 0, 0, 5, 0);
-        PostUi(new { ready = startupVerified, installed, busy = isBusy, loggedIn = !string.IsNullOrWhiteSpace(authenticatedUsername), username = authenticatedUsername, progress = currentProgress, speed = currentSpeed / 1024d / 1024d, paused = isPaused });
+        PostUi(new { ready = startupVerified, installed, busy = isBusy, progress = currentProgress, speed = currentSpeed / 1024d / 1024d, paused = isPaused });
         if (!updateStatus) return;
         if (installed)
         {

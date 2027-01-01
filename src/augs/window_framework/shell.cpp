@@ -22,6 +22,12 @@ namespace augs {
 
 	void open_text_editor(const path_type&) {}
 }
+#elif PLATFORM_ANDROID
+#include <SDL.h>
+namespace augs {
+	int shell(const std::string&) { return -1; }
+	void open_text_editor(const path_type&) {}
+}
 #elif PLATFORM_WINDOWS
 #include <Windows.h>
 #undef min
@@ -115,6 +121,10 @@ namespace augs {
 	void open_url(const std::string& url) {
 		auto lock = augs::scoped_lock(open_url_on_main_lk);
 		open_url_on_main = url;
+	}
+#elif PLATFORM_ANDROID
+	void open_url(const std::string& url) {
+		SDL_OpenURL(url.c_str());
 	}
 #elif PLATFORM_UNIX
 	void open_url(const std::string& url) {

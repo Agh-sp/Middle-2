@@ -42,7 +42,7 @@ namespace augs {
 	}
 }
 
-#elif PLATFORM_UNIX
+#elif PLATFORM_UNIX && !PLATFORM_ANDROID
 #include "augs/misc/scope_guard.h"
 
 #include <X11/Xlib.h>
@@ -58,6 +58,11 @@ namespace augs {
 
 }
 
+#elif PLATFORM_ANDROID
+namespace augs {
+	bool set_display(const vec2i, const int) { return true; }
+	std::optional<vec2i> find_cursor_pos() { return std::nullopt; }
+}
 #else
 #error "Unsupported platform!"
 #endif
@@ -95,6 +100,9 @@ namespace augs {
 
 #elif PLATFORM_UNIX
 #include <unistd.h>
+#if PLATFORM_ANDROID
+#include <limits.h>
+#endif
 #if PLATFORM_LINUX
 #if PLATFORM_WEB
 #else
@@ -133,7 +141,7 @@ namespace augs {
 		HRESULT result = SHGetFolderPathW(NULL, CSIDL_MYDOCUMENTS, NULL, SHGFP_TYPE_CURRENT, path);
 
 		if (SUCCEEDED(result)) {
-			return path_type(path) / "My Games" / "Hypersomnia";
+			return path_type(path) / "My Games" / "MiddleEastDefense2";
 		}
 		else {
 			// Handle error
@@ -145,7 +153,7 @@ namespace augs {
 		wchar_t path[MAX_PATH];
 
 		if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA, NULL, SHGFP_TYPE_CURRENT, path))) {
-			return path_type(path) / "Hypersomnia";
+			return path_type(path) / "MiddleEastDefense2";
 		}
 
 		return path_type();
@@ -204,11 +212,19 @@ namespace augs {
 
 		if (auto state = sysdir_start_search_path_enumeration(SYSDIR_DIRECTORY_APPLICATION_SUPPORT, SYSDIR_DOMAIN_MASK_USER)) {
 			if (sysdir_get_next_search_path_enumeration(state, path)) {
-				return path_type(expandTilde(path)) / "Hypersomnia";
+				return path_type(expandTilde(path)) / "MiddleEastDefense2";
 			}
 		}
 
 		return "";
+	}
+}
+#elif PLATFORM_ANDROID
+#include <SDL.h>
+namespace augs {
+	path_type get_default_documents_dir() {
+		const auto* internal_storage = SDL_AndroidGetInternalStoragePath();
+		return internal_storage ? path_type(internal_storage) / "MiddleEastDefense2" : path_type();
 	}
 }
 #else

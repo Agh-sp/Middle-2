@@ -29,6 +29,7 @@ struct netcode_socket_t;
 class favorite_servers;
 
 struct browse_servers_input {
+	const std::string& game_version;
 	const std::string& server_list_provider;
 	client_connect_string& client_connect;
 	std::string& displayed_connecting_server_name;
@@ -319,6 +320,8 @@ public:
 
 	std::string ranked_unavailable_reason;
 	bool request_create_room = false;
+	bool dedicated_view = false;
+	bool request_return_to_main_menu = false;
 
 	using base = standard_window_mixin<browse_servers_gui_state>;
 	browse_servers_gui_state(const std::string& title);

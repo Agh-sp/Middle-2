@@ -138,6 +138,11 @@ work_result work(
 	const char* const * const argv
 );
 
+#if PLATFORM_ANDROID
+// SDLActivity resolves this exact unmangled entry-point name from the game .so.
+extern "C" int SDL_main(const int argc, const char* const * const argv);
+#endif
+
 #if PLATFORM_WINDOWS
 #if BUILD_IN_CONSOLE_MODE
 int main(const int argc, const char* const * const argv) {
@@ -178,7 +183,6 @@ int main(const int argc, const char* const * const argv) {
 #if PLATFORM_WINDOWS
 	if (params.type == app_type::GAME_CLIENT && !params.unit_tests_only && !params.help_only && !params.version_only && !params.version_line_only) {
 		bool launcher_handshake = false;
-		std::string launcher_username;
 		for (int i = 1; i + 3 < argc; ++i) {
 			if (std::string_view(argv[i]) != "--md2-launcher" || argv[i + 1][0] == '\0') continue;
 			const std::string username(argv[i + 1]);
@@ -203,7 +207,6 @@ int main(const int argc, const char* const * const argv) {
 					return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
 				})) {
 					launcher_handshake = true;
-					launcher_username = username;
 					break;
 				}
 			}
@@ -211,12 +214,6 @@ int main(const int argc, const char* const * const argv) {
 		}
 		if (!launcher_handshake) {
 			MessageBoxW(nullptr, L"لطفاً بازی را از لانچر دفاع خاورمیانه ۲ اجرا کنید.", L"Middle East Defense 2", MB_OK | MB_ICONWARNING);
-			return EXIT_FAILURE;
-		}
-		const auto* const account_username = std::getenv("MD2_ACCOUNT_USERNAME");
-		const auto* const account_password = std::getenv("MD2_ACCOUNT_PASSWORD");
-		if (account_username == nullptr || account_password == nullptr || launcher_username != account_username || *account_password == '\0') {
-			MessageBoxW(nullptr, L"اطلاعات ورود از لانچر دریافت نشد. دوباره وارد حساب شوید.", L"Middle East Defense 2", MB_OK | MB_ICONWARNING);
 			return EXIT_FAILURE;
 		}
 	}
@@ -277,6 +274,13 @@ int main(const int argc, const char* const * const argv) {
 		::CALLING_CWD = params.calling_cwd.value();
 	}
 
+#if PLATFORM_ANDROID
+	// Android process CWD is not the APK asset root. Keep writable user state in SDL's private app storage.
+	::CALLING_CWD = augs::get_default_documents_dir();
+	std::filesystem::create_directories(::CALLING_CWD);
+	std::filesystem::current_path(::CALLING_CWD);
+#endif
+
 #ifdef SET_CWD_TO
 	{
 		const auto new_cwd = augs::path_type(SET_CWD_TO);
@@ -303,6 +307,9 @@ int main(const int argc, const char* const * const argv) {
 	if (params.unit_tests_only) {
 		set_cwd_to_exe_path = false;
 	}
+#if PLATFORM_ANDROID
+	set_cwd_to_exe_path = false;
+#endif
 
 	if (set_cwd_to_exe_path) {
 		if (auto executable_folder = augs::get_executable_path(); !executable_folder.empty()) {

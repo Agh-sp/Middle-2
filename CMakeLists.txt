@@ -100,7 +100,13 @@ if(MSVC)
 	endif()
 endif()
 
-if(UNIX)
+if(ANDROID)
+	message("Building for Android NDK.")
+	set(ARCHITECTURE "ARM64")
+	set(LINUX OFF)
+	set(USE_SDL2 ON CACHE BOOL "Use SDL2 on Android" FORCE)
+	set(USE_GLFW OFF CACHE BOOL "Do not use desktop GLFW on Android" FORCE)
+elseif(UNIX)
 	message("Building for UNIX systems.")
 
 	if (NOT APPLE)
@@ -254,6 +260,21 @@ option(BUILD_UNIT_TESTS "Build unit tests that are run on game startup." ${DEFAU
 option(BUILD_SOUND_FORMAT_DECODERS "Build stb_vorbis. If this is off, ogg files won't be loaded." ${DEFAULT_OPT})
 option(BLAKE_PORTABLE "Build BLAKE3 in portable mode (no SIMD)." OFF)
 
+if(ANDROID)
+	# Keep the Android target focused on the native client core; desktop/server-only
+	# subsystems and host OpenSSL/OpenAL packages are not available in the NDK.
+	set(BUILD_MASTERSERVER OFF CACHE BOOL "Android client does not build masterserver" FORCE)
+	set(BUILD_VERSION_FILE_GENERATOR OFF CACHE BOOL "Use template version metadata in Android cross-builds" FORCE)
+	set(BUILD_WEBRTC OFF CACHE BOOL "WebRTC Android port is not wired yet" FORCE)
+	set(BUILD_OPENSSL OFF CACHE BOOL "Android TLS integration is not wired yet" FORCE)
+	set(BUILD_OPENAL OFF CACHE BOOL "Android audio backend is not wired yet" FORCE)
+	set(BUILD_GLAD OFF CACHE BOOL "Use platform GLES symbols directly on Android" FORCE)
+	set(BUILD_UNIT_TESTS OFF CACHE BOOL "Do not include desktop startup tests on Android" FORCE)
+	set(BUILD_WINDOW_FRAMEWORK ON CACHE BOOL "Android client requires SDL2 window framework" FORCE)
+	set(BUILD_OPENGL ON CACHE BOOL "Android client requires GLES" FORCE)
+	set(BUILD_NETWORKING ON CACHE BOOL "Android client requires networking" FORCE)
+endif()
+
 ## Switches for functionality originating from the Hypersomnia codebase.
 
 option(BUILD_VERSION_FILE_GENERATOR "Build version file generator to generate commit information." ON)
@@ -368,13 +389,18 @@ endif()
 # Here we automatically adjust some of the switches,
 # based on what was set by the user.
 
-if (UNIX)
+if (UNIX AND NOT ANDROID)
 	# Honestly I don't know why we need that,
 	# there is some weird CMAKE_AR-NOTFOUND error without this line.
+	# Preserve the NDK toolchain's llvm-ar on Android cross builds.
 	set(CMAKE_AR "ar")
 endif()
 
-set(BUILD_GLAD ${BUILD_OPENGL})
+if(ANDROID)
+	set(BUILD_GLAD OFF)
+else()
+	set(BUILD_GLAD ${BUILD_OPENGL})
+endif()
 
 if (GCC)
 	set(ADD_MCMODEL_LARGE_FLAG ON CACHE STRING "Needed to suppress some crazy linker errors")
@@ -1689,7 +1715,10 @@ add_definitions(-D_SILENCE_CXX17_ITERATOR_BASE_CLASS_DEPRECATION_WARNING)
 
 add_definitions(-D_SILENCE_CXX17_UNCAUGHT_EXCEPTION_DEPRECATION_WARNING)
 
-if(MSVC)
+if(ANDROID)
+	add_definitions(-DPLATFORM_ANDROID=1 -DPLATFORM_UNIX=1)
+	set_source_files_properties("${PROJECT_SOURCE_DIR}/src/main.cpp" PROPERTIES COMPILE_DEFINITIONS "main=SDL_main")
+elseif(MSVC)
 	add_definitions(-DPLATFORM_WINDOWS=1)
 
 	add_definitions(
@@ -2122,6 +2151,10 @@ set(HYPERSOMNIA_CPPS
 	${HYPERSOMNIA_BOX2D_CPPS}
 )
 
+if(ANDROID)
+	list(APPEND HYPERSOMNIA_CPPS "src/application/main/android_bridge.cpp")
+endif()
+
 set(HYPERSOMNIA_SRCS
 	${HYPERSOMNIA_CPPS}
 	${HYPERSOMNIA_RC_FILES}
@@ -2161,7 +2194,9 @@ endif()
 
 message("CMAKE_RUNTIME_OUTPUT_DIRECTORY: ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}")
 
-if(MSVC)
+if(ANDROID)
+	add_library(Hypersomnia SHARED ${HYPERSOMNIA_SRCS})
+elseif(MSVC)
 	if(BUILD_IN_CONSOLE_MODE)
 		add_executable(Hypersomnia ${HYPERSOMNIA_SRCS})
 	else()
@@ -2312,26 +2347,33 @@ if (BUILD_OPENSSL)
 endif()
 
 if(BUILD_OPENGL)
-	find_package(OpenGL REQUIRED)
-
-	target_link_libraries(Hypersomnia OpenGL::GL)
-	target_include_directories(Hypersomnia PUBLIC OpenGL::GL)
-
-	message("OPENGL_LIBRARIES: ${OPENGL_LIBRARIES}")
+	if(ANDROID)
+		find_library(ANDROID_EGL_LIBRARY EGL REQUIRED)
+		find_library(ANDROID_GLES_LIBRARY GLESv3 REQUIRED)
+	else()
+		find_package(OpenGL REQUIRED)
+		target_link_libraries(Hypersomnia OpenGL::GL)
+		target_include_directories(Hypersomnia PUBLIC OpenGL::GL)
+		message("OPENGL_LIBRARIES: ${OPENGL_LIBRARIES}")
+	endif()
 endif()
 
 if(BUILD_WINDOW_FRAMEWORK)
 	if(USE_SDL2)
-		# Find the SDL2 package
-		find_package(SDL2 REQUIRED)
-
-		# Include the SDL2 directories
-		include_directories(${SDL2_INCLUDE_DIRS})
-
-		# Link against the SDL2 libraries
-		list(APPEND HYPERSOMNIA_LIBS ${SDL2_LIBRARIES})
-
-		message("Found SDL2 library: ${SDL2_LIBRARIES}")
+		if(ANDROID)
+			set(SDL_SHARED ON CACHE BOOL "Build SDL shared library for SDLActivity" FORCE)
+			set(SDL_STATIC OFF CACHE BOOL "Build SDL shared library only" FORCE)
+			set(SDL_TEST OFF CACHE BOOL "Do not build SDL tests" FORCE)
+			add_subdirectory("${PROJECT_SOURCE_DIR}/android/SDL2" EXCLUDE_FROM_ALL)
+			include_directories("${PROJECT_SOURCE_DIR}/android/SDL2/include" "${PROJECT_BINARY_DIR}/android/SDL2/include")
+			list(APPEND HYPERSOMNIA_LIBS SDL2)
+		else()
+			# Find the SDL2 package
+			find_package(SDL2 REQUIRED)
+			include_directories(${SDL2_INCLUDE_DIRS})
+			list(APPEND HYPERSOMNIA_LIBS ${SDL2_LIBRARIES})
+			message("Found SDL2 library: ${SDL2_LIBRARIES}")
+		endif()
 	elseif(USE_GLFW)
 		message("Linking GLFW statically.")
 
@@ -2509,7 +2551,7 @@ endif()
 if (BUILD_NETWORKING)
 	message("Building Networking.")
 
-	if (MSVC OR BUILD_FOR_WEB)
+	if (MSVC OR BUILD_FOR_WEB OR ANDROID)
 		# Whole libsodium 1.0.22 sources, unmodified, in their portable form (no SIMD variants without configure's HAVE_* macros).
 		file(GLOB_RECURSE SODIUM_SOURCE_FILES "src/3rdparty/libsodium/*.c")
 
@@ -2544,6 +2586,21 @@ string(REPLACE ";" "\n" READABLE_ALL_LIBS_STR "${HYPERSOMNIA_LIBS}")
 message("All libs:\n${READABLE_ALL_LIBS_STR}")
 
 target_link_libraries(Hypersomnia ${HYPERSOMNIA_LIBS})
+
+if(ANDROID)
+	find_library(ANDROID_SYSTEM_LIBRARY android REQUIRED)
+	find_library(ANDROID_LOG_LIBRARY log REQUIRED)
+	find_library(ANDROID_OPENSLES_LIBRARY OpenSLES REQUIRED)
+	find_library(ANDROID_Z_LIBRARY z REQUIRED)
+	target_link_libraries(Hypersomnia PRIVATE
+		${ANDROID_SYSTEM_LIBRARY}
+		${ANDROID_LOG_LIBRARY}
+		${ANDROID_EGL_LIBRARY}
+		${ANDROID_GLES_LIBRARY}
+		${ANDROID_OPENSLES_LIBRARY}
+		${ANDROID_Z_LIBRARY}
+	)
+endif()
 
 include(linux_install)
 

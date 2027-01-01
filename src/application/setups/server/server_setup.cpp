@@ -2430,6 +2430,72 @@ void server_setup::push_match_summary_webhook(const messages::match_summary_mess
 void server_setup::push_report_match_webhook(const messages::match_summary_message& summary) {
 	finalize_webhook_jobs();
 
+#if BUILD_OPENSSL
+	/* Report player results for the MD2 reward service independently of ranked-match reporting. */
+	if (const auto* const configured_secret = std::getenv("MD2_SERVER_SECRET"); configured_secret != nullptr && *configured_secret != '\0') {
+		const std::string server_secret = configured_secret;
+		std::array<uint8_t, 16> match_id_bytes = {};
+		std::random_device random;
+		for (auto& byte : match_id_bytes) {
+			byte = static_cast<uint8_t>(random());
+		}
+		const auto match_id = augs::bytes_to_hex(match_id_bytes);
+
+		auto report = nlohmann::json::object();
+		report["matchId"] = match_id;
+		report["players"] = nlohmann::json::array();
+		const bool first_team_won = summary.losers_abandoned || summary.first_team_score > summary.second_team_score;
+		const bool second_team_won = !summary.losers_abandoned && summary.second_team_score > summary.first_team_score;
+		auto append_players = [&](const auto& players, const bool won) {
+			for (const auto& player : players) {
+				if (player.nickname.empty()) {
+					continue;
+				}
+				report["players"].push_back({
+					{"nickname", player.nickname},
+					{"kills", std::max(0, player.kills)},
+					{"deaths", std::max(0, player.deaths)},
+					{"won", won}
+				});
+			}
+		};
+
+		if (summary.was_ffa) {
+			append_players(summary.first_faction, true);
+			append_players(summary.second_faction, false);
+		}
+		else {
+			append_players(summary.first_faction, first_team_won);
+			append_players(summary.second_faction, second_team_won);
+		}
+
+		if (!report["players"].empty()) {
+			const auto report_body = report.dump();
+			push_notification_job([report_body, server_secret, match_id]() -> std::string {
+				try {
+					httplib::SSLClient client("middleeastdefense.ir");
+					client.enable_server_certificate_verification(false);
+					client.set_connection_timeout(5, 0);
+					client.set_read_timeout(10, 0);
+					client.set_write_timeout(5, 0);
+					httplib::Headers headers = {{"X-MD2-Server-Secret", server_secret}};
+					const auto response = client.Post("/api/med2/match-reward", headers, report_body, "application/json");
+					if (!response || response->status < 200 || response->status >= 300) {
+						return "MD2 match reward report failed for match " + match_id + ".";
+					}
+					return "MD2 match reward report accepted for match " + match_id + ".";
+				}
+				catch (const std::exception& e) {
+					return "MD2 match reward report error for match " + match_id + ": " + e.what();
+				}
+			});
+		}
+	}
+	else {
+		LOG("MD2_SERVER_SECRET is unset; skipping MD2 match reward report.");
+	}
+#endif
+
 	if (!is_ranked_server()) {
 		LOG("push_report_match_webhook: not a ranked server, skipping.");
 		return;

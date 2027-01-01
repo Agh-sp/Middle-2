@@ -1,10 +1,14 @@
 #pragma once
+#include <cstddef>
 #include <memory>
 #include "augs/misc/async_response.h"
 
 #if PLATFORM_WEB
 #include <emscripten/fetch.h>
 #include "augs/templates/main_thread_queue.h"
+#elif PLATFORM_ANDROID
+#include "application/main/android_bridge.h"
+#include <nlohmann/json.hpp>
 #else
 #include "augs/misc/httplib_utils.h"
 #endif
@@ -19,7 +23,9 @@ namespace augs {
         const std::string& location,
         const Headers& headers = {},
         async_get_progress_callback on_progress = nullptr,
-        const bool follow_redirects = true
+        const bool follow_redirects = true,
+        const std::size_t max_payload_length = 0,
+        const bool verify_server_certificate = true
     ) {
         auto response = std::make_shared<async_response>();
         response->set_on_progress(on_progress);
@@ -99,10 +105,33 @@ namespace augs {
 		};
 
 		main_thread_queue::execute_async(fetch_lbd);
+#elif PLATFORM_ANDROID
+        (void)on_progress;
+        (void)follow_redirects;
+        std::thread([base_url, location, headers, response, max_payload_length, verify_server_certificate]() {
+            (void)headers;
+            (void)max_payload_length;
+            (void)verify_server_certificate;
+            const auto result = android_bridge::http_request("GET", base_url + location);
+            const auto envelope = nlohmann::json::parse(result, nullptr, false);
+            if (envelope.is_object()) {
+                response->set({ envelope.value("status", -1), envelope.value("body", std::string()), envelope.value("status", -1) < 0 ? envelope.value("body", std::string()) : std::string() });
+            } else {
+                response->set({ -1, {}, "Android HTTPS response could not be parsed" });
+            }
+        }).detach();
 #else
-        std::thread([base_url, location, headers, on_progress, response, follow_redirects]() {
+        std::thread([base_url, location, headers, on_progress, response, follow_redirects, max_payload_length, verify_server_certificate]() {
             auto cli = httplib_utils::make_client(base_url);
+#if BUILD_OPENSSL
+            cli->enable_server_certificate_verification(verify_server_certificate);
+#else
+            (void)verify_server_certificate;
+#endif
             cli->set_follow_location(follow_redirects);
+            if (max_payload_length > 0) {
+                cli->set_payload_max_length(max_payload_length);
+            }
 
             httplib::Headers httplib_headers;
 
@@ -121,8 +150,8 @@ namespace augs {
             if (res) {
                 response->set({ res->status, res->body });
             }
-			else {
-                response->set(http_response());
+            else {
+                response->set(http_response { 0, {}, httplib::to_string(res.error()) });
             }
         }).detach();
 #endif

@@ -1,0 +1,78 @@
+plugins {
+    id 'com.android.application'
+}
+
+def androidKeystorePath = System.getenv('ANDROID_KEYSTORE_FILE')
+
+def hasAndroidSigningKey = androidKeystorePath != null && !androidKeystorePath.isEmpty()
+
+android {
+    namespace 'ir.middleeastdefense.android'
+    compileSdk 35
+    ndkVersion '27.2.12479018'
+
+    defaultConfig {
+        applicationId 'ir.middleeastdefense.android'
+        minSdk 26
+        targetSdk 28
+        versionCode 1
+        versionName '1.0.0'
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        externalNativeBuild {
+            cmake {
+                arguments '-DANDROID_STL=c++_shared',
+                          '-DANDROID_PLATFORM=android-26',
+                          '-DBUILD_OPENSSL=OFF',
+                          '-DBUILD_OPENAL=OFF',
+                          '-DBUILD_WEBRTC=OFF',
+                          '-DBUILD_MASTERSERVER=OFF',
+                          '-DBUILD_UNIT_TESTS=OFF'
+                targets 'Hypersomnia'
+                cppFlags '-std=c++20'
+            }
+        }
+    }
+
+    sourceSets {
+        main {
+            java.srcDirs += ["${rootDir}/SDL2/android-project/app/src/main/java"]
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file('../../CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+
+    signingConfigs {
+        if (hasAndroidSigningKey) {
+            release {
+                storeFile file(androidKeystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            if (hasAndroidSigningKey) signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging true
+        }
+    }
+}

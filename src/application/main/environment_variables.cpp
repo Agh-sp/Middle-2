@@ -326,6 +326,7 @@ namespace {
 		environment_variable { "HYPERSOMNIA_PASSWORD", [](auto& c, const auto& v) { c.server_private.server_password = v; } },
 		environment_variable { "HYPERSOMNIA_SLOTS", [](auto& c, const auto& v) { c.server_start.slots = ::as_number(v, 1, max_server_slots_v); } },
 		environment_variable { "HYPERSOMNIA_SERVER_INSTANCES", [](auto& c, const auto& v) { c.instances.casual = ::as_number(v, 1, 20); } },
+
 		environment_variable { "HYPERSOMNIA_PORT", [](auto& c, const auto& v) { c.server_start.port = ::as_number(v, 1, 65535); } },
 		environment_variable { "HYPERSOMNIA_WEB_PORT", [](auto& c, const auto& v) { c.server.webrtc_port_range_begin = ::as_number(v, 1, 65535); } },
 		environment_variable { "HYPERSOMNIA_BROWSER_PLAYERS", [](auto& c, const auto& v) { c.server.allow_webrtc_clients = ::as_on_off(v); } },
