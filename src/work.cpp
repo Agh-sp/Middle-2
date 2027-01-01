@@ -960,7 +960,7 @@ work_result work(
 		std::string nickname = "بازیکن";
 		int level = 1;
 		int xp = 0;
-		int next_level_xp = 3000;
+		int next_level_xp = 4500;
 		int gold = 0;
 		int md = 0;
 		bool is_phone_verified = false;
@@ -987,7 +987,7 @@ work_result work(
 		if (profile->contains("xp") && (*profile)["xp"].is_number()) out.xp = std::max(0, (*profile)["xp"].get<int>());
 		if (profile->contains("nextLevelXp") && (*profile)["nextLevelXp"].is_number()) out.next_level_xp = (*profile)["nextLevelXp"].get<int>();
 		else if (profile->contains("next_level_xp") && (*profile)["next_level_xp"].is_number()) out.next_level_xp = (*profile)["next_level_xp"].get<int>();
-		if (out.level == 1 && out.next_level_xp <= 0) out.next_level_xp = 3000;
+		if (out.level == 1 && out.next_level_xp <= 0) out.next_level_xp = 4500;
 		if (out.level >= 50) out.next_level_xp = 0;
 		if (profile->contains("gold") && (*profile)["gold"].is_number()) out.gold = (*profile)["gold"].get<int>();
 		if (profile->contains("md") && (*profile)["md"].is_number()) out.md = (*profile)["md"].get<int>();
@@ -6171,7 +6171,7 @@ work_result work(
 				if (!has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
 					WEBSTATIC int md2_active_menu_page = -1;
 					const auto display = ImGui::GetIO().DisplaySize;
-					const float header_width = std::min(630.0f, display.x - 32.0f);
+					const float header_width = std::min(820.0f, display.x - 32.0f);
 					const ImVec2 header_pos((display.x - header_width) * 0.5f, 14.0f);
 					ImGui::SetNextWindowPos(header_pos, ImGuiCond_Always);
 					ImGui::SetNextWindowSize(ImVec2(header_width, 74.0f), ImGuiCond_Always);
@@ -6181,14 +6181,21 @@ work_result work(
 					ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 7.0f));
 					ImGui::Begin("##md2_top_navigation", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
 					const std::array<std::string, 3> nav_titles = { "تنظیمات", "فروشگاه اسلحه", "اینونتوری" };
-					const float nav_button_width = (header_width - 32.0f) / 3.0f;
+					const float nav_button_width = (header_width - 48.0f) / 4.0f;
 					for (int nav_index = 0; nav_index < static_cast<int>(nav_titles.size()); ++nav_index) {
 						if (nav_index > 0) ImGui::SameLine();
 						ImGui::PushID(nav_index);
-						const auto button_label = augs::arabic_text::shape_utf8(nav_titles[static_cast<std::size_t>(nav_index)] + "\n" + "در حال آپدیت");
+						const auto label_text = nav_index == 0 ? nav_titles[static_cast<std::size_t>(nav_index)] + "\nدر حال آپدیت" : nav_titles[static_cast<std::size_t>(nav_index)];
+						const auto button_label = augs::arabic_text::shape_utf8(label_text);
 						if (ImGui::Button(button_label.c_str(), ImVec2(nav_button_width, 56.0f))) md2_active_menu_page = nav_index;
 						ImGui::PopID();
 					}
+					ImGui::SameLine();
+					ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.72f, 0.48f, 0.08f, 1.0f));
+					ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.62f, 0.12f, 1.0f));
+					const auto buy_gold_label = augs::arabic_text::shape_utf8("خرید گلد");
+					if (ImGui::Button(buy_gold_label.c_str(), ImVec2(nav_button_width, 56.0f))) augs::open_url("https://middleeastdefense.ir");
+					ImGui::PopStyleColor(2);
 					ImGui::End();
 					ImGui::PopStyleVar(2);
 					ImGui::PopStyleColor(2);
@@ -6204,6 +6211,10 @@ work_result work(
 						ImGui::Separator();
 						ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 16.0f);
 						ImGui::TextWrapped("%s", modal_message.c_str());
+						if (md2_active_menu_page == 1) {
+							const auto gold_store_label = augs::arabic_text::shape_utf8("خرید گلد");
+							if (ImGui::Button(gold_store_label.c_str())) augs::open_url("https://middleeastdefense.ir");
+						}
 						ImGui::SetCursorPosY(ImGui::GetWindowHeight() - 48.0f);
 						ImGui::SetCursorPosX((ImGui::GetWindowWidth() - 110.0f) * 0.5f);
 						if (ImGui::Button(close_label.c_str(), ImVec2(110.0f, 32.0f))) md2_active_menu_page = -1;
