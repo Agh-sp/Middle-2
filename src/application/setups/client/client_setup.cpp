@@ -1909,7 +1909,7 @@ custom_imgui_result client_setup::perform_custom_imgui(
 			ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[0]);
 			ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.025f, 0.035f, 0.055f, 0.97f));
 			ImGui::Begin("##md2_connection_overlay", nullptr, fullscreen_flags);
-			auto finish_overlay = [&]() {
+			auto finish_overlay = []() {
 				ImGui::End();
 				ImGui::PopStyleColor();
 				ImGui::PopFont();
