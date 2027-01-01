@@ -304,9 +304,12 @@ int main(const int argc, const char* const * const argv) {
 		set_cwd_to_exe_path = true;
 	}
 
-	if (params.unit_tests_only || PLATFORM_ANDROID) {
+	if (params.unit_tests_only) {
 		set_cwd_to_exe_path = false;
 	}
+#if PLATFORM_ANDROID
+	set_cwd_to_exe_path = false;
+#endif
 
 	if (set_cwd_to_exe_path) {
 		if (auto executable_folder = augs::get_executable_path(); !executable_folder.empty()) {

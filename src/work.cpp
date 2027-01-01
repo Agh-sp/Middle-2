@@ -6262,7 +6262,11 @@ work_result work(
 					}
 				}
 
-				if (md2_nickname_pending && (!PLATFORM_ANDROID || md2_authenticated)) {
+#if PLATFORM_ANDROID
+				if (md2_nickname_pending && md2_authenticated) {
+#else
+				if (md2_nickname_pending) {
+#endif
 					const auto display_size = ImGui::GetIO().DisplaySize;
 					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
 					ImGui::SetNextWindowSize(display_size, ImGuiCond_Always);
