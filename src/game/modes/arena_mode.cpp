@@ -3390,16 +3390,14 @@ per_actual_faction<uint8_t> arena_mode::get_current_num_bots_per_faction() const
 
 void arena_mode::spawn_and_kick_bots(const input_type in, const logic_step step) {
 	static const std::vector<client_nickname_type> default_bot_names = {
-		client_nickname_type("امیرحسین"),
-		client_nickname_type("Parsa_77"),
-		client_nickname_type("سجاد_تهران"),
-		client_nickname_type("Kian_Pro"),
-		client_nickname_type("مهدی_سایه"),
-		client_nickname_type("Reza_VIP"),
-		client_nickname_type("آرش_کماندو"),
-		client_nickname_type("Ali_Gamer"),
-		client_nickname_type("نیما_شوتر"),
-		client_nickname_type("Sina_021")
+		client_nickname_type("امیرحسین"), client_nickname_type("Parsa_77"), client_nickname_type("سجاد_تهران"), client_nickname_type("Kian_Pro"), client_nickname_type("مهدی_سایه"), client_nickname_type("Reza_VIP"), client_nickname_type("آرش_کماندو"), client_nickname_type("Ali_Gamer"), client_nickname_type("نیما_شوتر"), client_nickname_type("Sina_021"),
+		client_nickname_type("آرمان"), client_nickname_type("پارسا"), client_nickname_type("کیان"), client_nickname_type("سامان"), client_nickname_type("بردیا"), client_nickname_type("اشکان"), client_nickname_type("ماهان"), client_nickname_type("شایان"), client_nickname_type("طاها"), client_nickname_type("عرفان"),
+		client_nickname_type("محمدرضا"), client_nickname_type("علی‌رضا"), client_nickname_type("امیرعلی"), client_nickname_type("مهراد"), client_nickname_type("رادین"), client_nickname_type("آبتین"), client_nickname_type("یاسین"), client_nickname_type("سپهر"), client_nickname_type("سینا"), client_nickname_type("نوید"),
+		client_nickname_type("پویا"), client_nickname_type("پرهام"), client_nickname_type("کسری"), client_nickname_type("ایلیا"), client_nickname_type("مبین"), client_nickname_type("نیما"), client_nickname_type("آریا"), client_nickname_type("پارسا_تهران"), client_nickname_type("سینا_اصفهان"), client_nickname_type("کیان_شیراز"),
+		client_nickname_type("امیر_تبریز"), client_nickname_type("رادین_رشت"), client_nickname_type("ماهان_کرج"), client_nickname_type("آرمان_مشهد"), client_nickname_type("نوید_اهواز"), client_nickname_type("سجاد_قم"), client_nickname_type("یاسین_یزد"), client_nickname_type("بردیا_کرمان"), client_nickname_type("اشکان_اراک"), client_nickname_type("طاها_سنندج"),
+		client_nickname_type("ShadowIR"), client_nickname_type("TehranWolf"), client_nickname_type("PersianFalcon"), client_nickname_type("CaspianFox"), client_nickname_type("Zagros"), client_nickname_type("DesertEagleIR"), client_nickname_type("NightRider"), client_nickname_type("BluePersian"), client_nickname_type("AriaStorm"), client_nickname_type("MehrSniper"),
+		client_nickname_type("KianRush"), client_nickname_type("SinaScout"), client_nickname_type("RadinV"), client_nickname_type("MahanX"), client_nickname_type("Parya"), client_nickname_type("Nika"), client_nickname_type("Yasmin"), client_nickname_type("Taraneh"), client_nickname_type("Roya"), client_nickname_type("Melika"),
+		client_nickname_type("نازنین"), client_nickname_type("هستی"), client_nickname_type("درسا"), client_nickname_type("یلدا"), client_nickname_type("آوا"), client_nickname_type("باران"), client_nickname_type("مهسا"), client_nickname_type("ترانه"), client_nickname_type("روژان"), client_nickname_type("نگار")
 	};
 	const auto& names = in.rules.bot_names.empty() ? default_bot_names : in.rules.bot_names;
 	std::vector<client_nickname_type> shuffled_bot_names(names.begin(), names.end());

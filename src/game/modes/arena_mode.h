@@ -60,7 +60,7 @@ struct arena_mode_ruleset {
 	uint32_t buy_secs_after_freeze = 30;
 	uint32_t warmup_secs = 45;
 	uint32_t warmup_respawn_after_ms = 2000;
-	uint32_t max_team_score = 16;
+	uint32_t max_team_score = 9;
 	uint32_t halftime_summary_seconds = 8;
 	uint32_t match_summary_seconds = 15;
 	uint32_t game_commencing_seconds = 3;
