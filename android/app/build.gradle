@@ -2,6 +2,10 @@ plugins {
     id 'com.android.application'
 }
 
+def androidKeystorePath = System.getenv('ANDROID_KEYSTORE_FILE')
+
+def hasAndroidSigningKey = androidKeystorePath != null && !androidKeystorePath.isEmpty()
+
 android {
     namespace 'ir.middleeastdefense.android'
     compileSdk 35
@@ -44,12 +48,24 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasAndroidSigningKey) {
+            release {
+                storeFile file(androidKeystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
         debug {
             debuggable true
         }
         release {
             minifyEnabled false
+            if (hasAndroidSigningKey) signingConfig signingConfigs.release
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

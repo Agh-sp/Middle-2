@@ -39,48 +39,13 @@ if (Test-Path $gradleWrapper) {
     $gradle = $gradleCommand.Source
 }
 
-# Android's ordinary file APIs need these files in the private app directory at runtime.
-# The activity extracts this packaged tree before SDL starts. JSON uses the same MD2ENC
-# wire format and key as src/augs/filesystem/md2_json_encryption.h.
-if (Test-Path $assetsRoot) { Remove-Item -Recurse -Force $assetsRoot }
-New-Item -ItemType Directory -Force -Path $assetsRoot | Out-Null
-Copy-Item -Recurse -Force (Join-Path $gameRoot 'content') $assetsRoot
-Copy-Item -Recurse -Force (Join-Path $gameRoot 'detail') $assetsRoot
-Copy-Item -Force (Join-Path $gameRoot 'default_config.json') $assetsRoot
-
-$key = [System.Text.Encoding]::UTF8.GetBytes('MD2-json-obfuscation-key-v1-32b!')
-$magic = [byte[]](77, 68, 50, 69, 78, 67, 1)
-foreach ($file in Get-ChildItem -Path $assetsRoot -Filter '*.json' -File -Recurse) {
-    $plain = [System.IO.File]::ReadAllBytes($file.FullName)
-    $alreadyEncrypted = $plain.Length -ge $magic.Length
-    if ($alreadyEncrypted) {
-        for ($i = 0; $i -lt $magic.Length; ++$i) {
-            if ($plain[$i] -ne $magic[$i]) { $alreadyEncrypted = $false; break }
-        }
-    }
-    if ($alreadyEncrypted) { continue }
-    $hmac = [System.Security.Cryptography.HMACSHA256]::new($key)
-    try { $mac = $hmac.ComputeHash($plain) } finally { $hmac.Dispose() }
-    $cipher = [byte[]]::new($plain.Length)
-    for ($i = 0; $i -lt $plain.Length; ++$i) {
-        $keyByte = $key[$i % $key.Length]
-        $positionMask = [byte](($i * 31 + 0x5a) -band 0xff)
-        $blockMask = [byte](($i -shr 3) -band 0xff)
-        $cipher[$i] = [byte]($plain[$i] -bxor $keyByte -bxor $positionMask -bxor $blockMask)
-    }
-    $encoded = [byte[]]::new($magic.Length + $mac.Length + $cipher.Length)
-    [Array]::Copy($magic, 0, $encoded, 0, $magic.Length)
-    [Array]::Copy($mac, 0, $encoded, $magic.Length, $mac.Length)
-    [Array]::Copy($cipher, 0, $encoded, $magic.Length + $mac.Length, $cipher.Length)
-    [System.IO.File]::WriteAllBytes($file.FullName, $encoded)
-}
-
-$hashLines = foreach ($file in Get-ChildItem -Path $assetsRoot -File -Recurse | Sort-Object FullName) {
-    $relative = $file.FullName.Substring($assetsRoot.Length).TrimStart('\', '/') -replace '\\', '/'
-    $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLowerInvariant()
-    "$hash  $relative"
-}
-[System.IO.File]::WriteAllLines((Join-Path $assetsRoot 'asset_manifest.sha256'), $hashLines, [System.Text.UTF8Encoding]::new($false))
+# Prepare the same deterministic MD2ENC assets consumed by CI.
+$assetPrep = Join-Path $androidRoot 'prepare-assets.py'
+$pythonCommand = Get-Command python -ErrorAction SilentlyContinue
+if (-not $pythonCommand) { $pythonCommand = Get-Command python3 -ErrorAction SilentlyContinue }
+if (-not $pythonCommand) { throw 'Python 3 is required to prepare encrypted Android assets.' }
+& $pythonCommand.Source $assetPrep --source-root $gameRoot --output-dir $assetsRoot
+if ($LASTEXITCODE -ne 0) { throw "Android asset preparation failed with exit code $LASTEXITCODE" }
 
 $task = "assemble$Configuration"
 Push-Location $androidRoot
