@@ -902,10 +902,11 @@ work_result work(
 	WEBSTATIC bool md2_nickname_pending = false;
 #if PLATFORM_WINDOWS
 	WEBSTATIC const std::string md2_username = std::getenv("MD2_ACCOUNT_USERNAME") ? std::getenv("MD2_ACCOUNT_USERNAME") : "";
+	WEBSTATIC const std::string md2_token = std::getenv("MD2_ACCOUNT_TOKEN") ? std::getenv("MD2_ACCOUNT_TOKEN") : "";
 	WEBSTATIC const std::string md2_password = std::getenv("MD2_ACCOUNT_PASSWORD") ? std::getenv("MD2_ACCOUNT_PASSWORD") : "";
 	WEBSTATIC std::string md2_nickname = std::getenv("MD2_ACCOUNT_NICKNAME") ? std::getenv("MD2_ACCOUNT_NICKNAME") : "";
 	if (md2_nickname.empty()) md2_nickname = config.client.signed_in.nickname;
-	md2_nickname_pending = md2_nickname.empty();
+	md2_nickname_pending = md2_nickname.empty() && md2_token.empty() && md2_username.empty();
 	WEBSTATIC std::array<char, 128> md2_nickname_input = {};
 	WEBSTATIC bool md2_nickname_input_focus_requested = false;
 	WEBSTATIC std::mutex md2_nickname_mutex;
@@ -923,8 +924,10 @@ work_result work(
 		int next_level_xp = 3000;
 		int gold = 0;
 		int md = 0;
+		bool is_phone_verified = false;
 	};
 	WEBSTATIC md2_player_profile md2_profile;
+	if (!md2_nickname.empty()) md2_profile.nickname = md2_nickname;
 	WEBSTATIC std::mutex md2_profile_mutex;
 	WEBSTATIC bool md2_profile_loaded = false;
 	WEBSTATIC bool md2_profile_was_in_match = false;
@@ -939,7 +942,7 @@ work_result work(
 		const nlohmann::json* profile = &root;
 		if (root.contains("profile") && root["profile"].is_object()) profile = &root["profile"];
 		else if (root.contains("account") && root["account"].is_object()) profile = &root["account"];
-		if (profile->contains("nickname") && (*profile)["nickname"].is_string()) out.nickname = (*profile)["nickname"].get<std::string>();
+		if (profile->contains("nickname") && (*profile)["nickname"].is_string() && !(*profile)["nickname"].get_ref<const std::string&>().empty()) out.nickname = (*profile)["nickname"].get<std::string>();
 		if (profile->contains("level") && (*profile)["level"].is_number()) out.level = std::clamp((*profile)["level"].get<int>(), 1, 50);
 		if (profile->contains("xp") && (*profile)["xp"].is_number()) out.xp = std::max(0, (*profile)["xp"].get<int>());
 		if (profile->contains("nextLevelXp") && (*profile)["nextLevelXp"].is_number()) out.next_level_xp = (*profile)["nextLevelXp"].get<int>();
@@ -948,6 +951,8 @@ work_result work(
 		if (out.level >= 50) out.next_level_xp = 0;
 		if (profile->contains("gold") && (*profile)["gold"].is_number()) out.gold = (*profile)["gold"].get<int>();
 		if (profile->contains("md") && (*profile)["md"].is_number()) out.md = (*profile)["md"].get<int>();
+		if (profile->contains("isPhoneVerified") && (*profile)["isPhoneVerified"].is_boolean()) out.is_phone_verified = (*profile)["isPhoneVerified"].get<bool>();
+		else if (profile->contains("is_phone_verified") && (*profile)["is_phone_verified"].is_boolean()) out.is_phone_verified = (*profile)["is_phone_verified"].get<bool>();
 	};
 	WEBSTATIC const std::string md2_current_version = []() {
 		std::string local_version;
@@ -5975,13 +5980,21 @@ work_result work(
 					md2_profile_fetch_running = true;
 					md2_profile_worker = std::thread([&]() {
 						md2_player_profile updated;
+						updated.nickname = md2_nickname;
 #if BUILD_OPENSSL
 						try {
 							httplib::SSLClient client("middleeastdefense.ir");
 							client.enable_server_certificate_verification(false);
 							client.set_connection_timeout(5, 0);
 							client.set_read_timeout(5, 0);
-						auto response = client.Get("/api/med2/profile");
+							httplib::Headers profile_headers;
+							if (!md2_token.empty()) {
+								profile_headers.emplace("Authorization", "Bearer " + md2_token);
+								profile_headers.emplace("X-MD2-Account-Token", md2_token);
+							}
+							if (!md2_nickname.empty()) profile_headers.emplace("X-MD2-Account-Nickname", md2_nickname);
+							if (!md2_username.empty()) profile_headers.emplace("X-MD2-Account-Username", md2_username);
+							auto response = client.Get("/api/med2/profile", profile_headers);
 							if (response && response->status == 200) {
 								auto data = nlohmann::json::parse(response->body, nullptr, false);
 								if (data.is_object()) {
@@ -6001,41 +6014,112 @@ work_result work(
 				if (md2_profile_fetch_started && !md2_profile_fetch_running.load() && md2_profile_worker.joinable()) {
 					md2_profile_worker.join();
 				}
-				if (!md2_nickname_pending && !has_current_setup() && !browse_servers_gui.dedicated_view) {
+				if (!md2_nickname_pending && !has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
 					md2_player_profile profile;
 					{
 						std::lock_guard<std::mutex> lock(md2_profile_mutex);
 						profile = md2_profile;
 					}
 					const auto display = ImGui::GetIO().DisplaySize;
-					const float card_width = std::min(340.0f, display.x - 32.0f);
-					ImGui::SetNextWindowPos(ImVec2(std::max(16.0f, display.x - card_width - 24.0f), std::max(16.0f, display.y - 165.0f - 24.0f)), ImGuiCond_Always);
-					ImGui::SetNextWindowSize(ImVec2(card_width, 165.0f), ImGuiCond_Always);
-					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImGui::ColorConvertU32ToFloat4(IM_COL32(14, 20, 30, 235)));
-					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.78f, 0.60f, 0.25f, 0.95f));
-					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 8.0f);
-					ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.5f);
-					ImGui::Begin("##md2_player_profile", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoInputs);
-					const auto name_label = augs::arabic_text::shape_utf8("بازیکن");
-					const auto visual_nickname = augs::arabic_text::shape_utf8(profile.nickname);
-					ImGui::TextUnformatted(name_label.c_str());
-					ImGui::SameLine(); ImGui::TextUnformatted(visual_nickname.c_str());
-					const auto level_label = augs::arabic_text::shape_utf8("لول");
-					ImGui::SameLine(); ImGui::Text("%s %d", level_label.c_str(), std::max(1, profile.level));
-					if (profile.level >= 50) {
-						const auto max_level_label = augs::arabic_text::shape_utf8("حداکثر سطح (MAX 50)");
-						ImGui::TextUnformatted(max_level_label.c_str());
+					constexpr float card_width = 390.0f;
+					constexpr float card_height = 195.0f;
+					const ImVec2 card_pos(std::max(16.0f, display.x - card_width - 24.0f), std::max(16.0f, display.y - card_height - 24.0f));
+					ImGui::SetNextWindowPos(card_pos, ImGuiCond_Always);
+					ImGui::SetNextWindowSize(ImVec2(card_width, card_height), ImGuiCond_Always);
+					ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+					ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 14.0f);
+					ImGui::Begin("##md2_player_profile", nullptr,
+						ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+					const ImVec2 p = ImGui::GetWindowPos();
+					const ImVec2 s = ImGui::GetWindowSize();
+					auto* draw = ImGui::GetWindowDrawList();
+					const ImVec2 bottom_right(p.x + s.x, p.y + s.y);
+					draw->AddRectFilledMultiColor(p, bottom_right, IM_COL32(17, 28, 45, 250), IM_COL32(22, 38, 57, 250), IM_COL32(8, 16, 29, 250), IM_COL32(11, 21, 36, 250));
+				draw->AddRect(p, bottom_right, IM_COL32(69, 108, 133, 220), 14.0f, 0, 1.0f);
+				draw->AddRect(ImVec2(p.x + 2.0f, p.y + 2.0f), ImVec2(bottom_right.x - 2.0f, bottom_right.y - 2.0f), IM_COL32(220, 173, 70, 130), 12.0f, 0, 1.0f);
+			draw->AddRectFilledMultiColor(p, ImVec2(bottom_right.x, p.y + 5.0f), IM_COL32(244, 196, 86, 255), IM_COL32(83, 187, 225, 255), IM_COL32(83, 187, 225, 255), IM_COL32(244, 196, 86, 255));
+
+					const ImVec2 level_center(p.x + 43.0f, p.y + 46.0f);
+					ImVec2 level_hex[6];
+					for (int i = 0; i < 6; ++i) {
+						const float angle = (static_cast<float>(i) * 60.0f - 90.0f) * 0.01745329252f;
+						level_hex[i] = ImVec2(level_center.x + std::cos(angle) * 27.0f, level_center.y + std::sin(angle) * 27.0f);
+					}
+					draw->AddConvexPolyFilled(level_hex, 6, IM_COL32(96, 67, 21, 255));
+					draw->AddPolyline(level_hex, 6, IM_COL32(255, 207, 89, 255), ImDrawFlags_Closed, 2.0f);
+					const auto level_text = std::to_string(std::clamp(profile.level, 1, 50));
+					const auto level_size = ImGui::CalcTextSize(level_text.c_str());
+					draw->AddText(ImVec2(level_center.x - level_size.x * 0.5f, level_center.y - level_size.y * 0.5f), IM_COL32(255, 244, 212, 255), level_text.c_str());
+					draw->AddText(ImVec2(p.x + 30.0f, p.y + 72.0f), IM_COL32(230, 194, 111, 255), "LVL");
+
+					const auto visual_nickname = augs::arabic_text::shape_utf8(profile.nickname.empty() ? md2_nickname : profile.nickname);
+					const ImVec2 nickname_pos(p.x + 82.0f, p.y + 28.0f);
+					ImGui::SetWindowFontScale(1.25f);
+					const auto nickname_size = ImGui::CalcTextSize(visual_nickname.c_str());
+					ImGui::SetCursorScreenPos(nickname_pos);
+					ImGui::PushClipRect(nickname_pos, ImVec2(p.x + s.x - 48.0f, p.y + 62.0f), true);
+					ImGui::TextUnformatted(visual_nickname.c_str());
+					ImGui::PopClipRect();
+					ImGui::SetWindowFontScale(1.0f);
+
+					const float verify_x = std::min(nickname_pos.x + nickname_size.x + 15.0f, p.x + s.x - 27.0f);
+					const ImVec2 verify_center(verify_x, p.y + 43.0f);
+					const ImU32 verify_color = profile.is_phone_verified ? IM_COL32(39, 190, 116, 255) : IM_COL32(210, 65, 72, 255);
+					draw->AddCircleFilled(verify_center, 11.0f, verify_color, 24);
+					draw->AddCircle(verify_center, 11.0f, profile.is_phone_verified ? IM_COL32(140, 255, 194, 255) : IM_COL32(255, 155, 155, 255), 24, 1.5f);
+					if (profile.is_phone_verified) {
+						draw->AddLine(ImVec2(verify_x - 5.0f, verify_center.y), ImVec2(verify_x - 1.5f, verify_center.y + 3.5f), IM_COL32(255, 255, 255, 255), 2.2f);
+						draw->AddLine(ImVec2(verify_x - 1.5f, verify_center.y + 3.5f), ImVec2(verify_x + 5.0f, verify_center.y - 4.0f), IM_COL32(255, 255, 255, 255), 2.2f);
 					}
 					else {
-						ImGui::ProgressBar(profile.next_level_xp > 0 ? std::clamp(static_cast<float>(profile.xp) / profile.next_level_xp, 0.0f, 1.0f) : 0.0f, ImVec2(-1.0f, 12.0f));
-						ImGui::Text("%d / %d XP", profile.xp, std::max(1, profile.next_level_xp));
+						draw->AddLine(ImVec2(verify_x - 4.0f, verify_center.y - 4.0f), ImVec2(verify_x + 4.0f, verify_center.y + 4.0f), IM_COL32(255, 255, 255, 255), 2.0f);
+						draw->AddLine(ImVec2(verify_x + 4.0f, verify_center.y - 4.0f), ImVec2(verify_x - 4.0f, verify_center.y + 4.0f), IM_COL32(255, 255, 255, 255), 2.0f);
 					}
+					ImGui::SetCursorScreenPos(ImVec2(verify_x - 11.0f, verify_center.y - 11.0f));
+					ImGui::InvisibleButton("##md2_phone_verified_badge", ImVec2(22.0f, 22.0f));
+					if (ImGui::IsItemHovered()) {
+						const auto tooltip = augs::arabic_text::shape_utf8(profile.is_phone_verified ? "حساب تایید شده" : "حساب تایید نشده — از سایت شماره خود را تایید کنید");
+						ImGui::SetTooltip("%s", tooltip.c_str());
+					}
+
+					const auto xp_title = augs::arabic_text::shape_utf8("تجربه (XP)");
+					draw->AddText(ImVec2(p.x + 22.0f, p.y + 83.0f), IM_COL32(208, 222, 237, 255), xp_title.c_str());
+					const int xp_target = std::max(1, profile.next_level_xp);
+					const auto xp_value = profile.level >= 50 ? std::string("MAX 50") : std::to_string(profile.xp) + " / " + std::to_string(xp_target) + " XP";
+					draw->AddText(ImVec2(p.x + s.x - 20.0f - ImGui::CalcTextSize(xp_value.c_str()).x, p.y + 83.0f), IM_COL32(244, 222, 173, 255), xp_value.c_str());
+					const ImVec2 bar_min(p.x + 22.0f, p.y + 108.0f);
+					const ImVec2 bar_max(p.x + s.x - 22.0f, p.y + 120.0f);
+					draw->AddRectFilled(bar_min, bar_max, IM_COL32(7, 13, 22, 255), 6.0f);
+					const float xp_fraction = profile.level >= 50 ? 1.0f : (profile.next_level_xp > 0 ? std::clamp(static_cast<float>(profile.xp) / profile.next_level_xp, 0.0f, 1.0f) : 0.0f);
+					if (xp_fraction > 0.0f) {
+						const ImVec2 fill_max(bar_min.x + (bar_max.x - bar_min.x) * xp_fraction, bar_max.y);
+						draw->AddRectFilledMultiColor(bar_min, fill_max, IM_COL32(245, 194, 79, 255), IM_COL32(81, 196, 221, 255), IM_COL32(54, 154, 205, 255), IM_COL32(242, 174, 61, 255));
+						draw->AddRect(bar_min, fill_max, IM_COL32(255, 236, 174, 190), 6.0f, 0, 1.0f);
+					}
+
+					const float wallet_top = p.y + 137.0f;
+					const float wallet_height = 43.0f;
+					const float wallet_gap = 10.0f;
+					const float wallet_width = (s.x - 44.0f - wallet_gap) * 0.5f;
+					const ImVec2 gold_min(p.x + 22.0f, wallet_top);
+					const ImVec2 gold_max(gold_min.x + wallet_width, wallet_top + wallet_height);
+					const ImVec2 md_min(gold_max.x + wallet_gap, wallet_top);
+					const ImVec2 md_max(md_min.x + wallet_width, wallet_top + wallet_height);
+				draw->AddRectFilled(gold_min, gold_max, IM_COL32(52, 42, 25, 220), 8.0f);
+				draw->AddRect(gold_min, gold_max, IM_COL32(209, 164, 68, 170), 8.0f, 0, 1.0f);
+				draw->AddRectFilled(md_min, md_max, IM_COL32(18, 49, 61, 220), 8.0f);
+				draw->AddRect(md_min, md_max, IM_COL32(71, 190, 215, 170), 8.0f, 0, 1.0f);
 					const auto gold_label = augs::arabic_text::shape_utf8("گلد");
 					const auto md_label = augs::arabic_text::shape_utf8("سکه MD");
-					ImGui::TextColored(ImVec4(1.0f, 0.78f, 0.24f, 1.0f), "%s: %d", gold_label.c_str(), profile.gold);
-					ImGui::SameLine(); ImGui::Text("%s: %d", md_label.c_str(), profile.md);
+					draw->AddText(ImVec2(gold_min.x + 12.0f, gold_min.y + 5.0f), IM_COL32(239, 199, 94, 255), gold_label.c_str());
+					draw->AddText(ImVec2(gold_min.x + 12.0f, gold_min.y + 23.0f), IM_COL32(255, 242, 208, 255), std::to_string(profile.gold).c_str());
+					draw->AddText(ImVec2(md_min.x + 12.0f, md_min.y + 5.0f), IM_COL32(111, 225, 235, 255), md_label.c_str());
+					draw->AddText(ImVec2(md_min.x + 12.0f, md_min.y + 23.0f), IM_COL32(220, 250, 255, 255), std::to_string(profile.md).c_str());
 					ImGui::End();
-					ImGui::PopStyleVar(2); ImGui::PopStyleColor(2);
+					ImGui::PopStyleVar(2);
+					ImGui::PopStyleColor(2);
 					const auto level_up_to = md2_level_up_announcement.exchange(0);
 					if (level_up_to > 0) {
 						const auto congratulation = augs::arabic_text::shape_utf8("تبریک! به سطح (لول) " + std::to_string(level_up_to) + " ارتقا یافتید!");
@@ -6046,6 +6130,7 @@ work_result work(
 						ImGui::End();
 					}
 				}
+
 				if (md2_nickname_pending) {
 					const auto display_size = ImGui::GetIO().DisplaySize;
 					ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);

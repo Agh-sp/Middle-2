@@ -2479,7 +2479,7 @@ void server_setup::push_report_match_webhook(const messages::match_summary_messa
 					client.set_read_timeout(10, 0);
 					client.set_write_timeout(5, 0);
 					httplib::Headers headers = {{"X-MD2-Server-Secret", server_secret}};
-					const auto response = client.Post("/api/med2/match-result", headers, report_body, "application/json");
+					const auto response = client.Post("/api/med2/match-reward", headers, report_body, "application/json");
 					if (!response || response->status < 200 || response->status >= 300) {
 						return "MD2 match reward report failed for match " + match_id + ".";
 					}
