@@ -29,6 +29,7 @@ struct netcode_socket_t;
 class favorite_servers;
 
 struct browse_servers_input {
+	const std::string& game_version;
 	const std::string& server_list_provider;
 	client_connect_string& client_connect;
 	std::string& displayed_connecting_server_name;

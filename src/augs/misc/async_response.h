@@ -14,6 +14,7 @@ namespace augs {
     struct http_response {
         int status = -1;
         std::string body;
+        std::string error;
     };
 
 	/*

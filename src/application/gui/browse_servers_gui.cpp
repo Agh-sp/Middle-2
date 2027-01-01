@@ -205,14 +205,15 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
 	*/
 
 	if (status <= 0) {
-#if PLATFORM_WEB
-		/*
-			The browser joins through the same host's signalling - by address too.
-		*/
-
-		error_message = "اتصال به میزبان فهرست سرورها ممکن نشد.";
-#else
-		error_message = "اتصال به میزبان فهرست سرورها ممکن نشد.\nهمچنان می‌توانید با واردکردن نشانی سرور به آن وصل شوید.";
+		error_message = "دریافت فهرست اتاق‌ها ناموفق بود";
+		if (!response.error.empty()) {
+			error_message += ": " + response.error;
+		}
+		else {
+			error_message += " (اتصال برقرار نشد یا مهلت درخواست تمام شد)";
+		}
+#if !PLATFORM_WEB
+		error_message += "\nآدرس: https://middleeastdefense.ir/middleeastdefense2/api/server_list_json";
 #endif
 		return {};
 	}
@@ -587,7 +588,7 @@ void browse_servers_gui_state::refresh_server_list(const browse_servers_input in
 
 	error_message.clear();
 
-	if (in.server_list_provider.empty()) {
+	if (in.server_list_provider.empty() && !dedicated_view) {
 		error_message = "فهرست سرورها پیکربندی نشده است؛ اتصال مستقیم همچنان در دسترس است.";
 		return;
 	}
@@ -612,7 +613,9 @@ void browse_servers_gui_state::refresh_server_list(const browse_servers_input in
 		The whole link to the list - without a scheme, https (as typed in a browser).
 	*/
 
-	const auto& provider = in.server_list_provider;
+	const auto provider = dedicated_view
+		? std::string("https://middleeastdefense.ir/middleeastdefense2/api/server_list_json")
+		: in.server_list_provider;
 	const auto list_url = parsed_url(provider.find("://") == std::string::npos ? "https://" + provider : provider);
 	const auto list_path = (list_url.location.empty() ? std::string("/") : list_url.location) + (list_url.query.empty() ? "" : "?" + list_url.query);
 
@@ -622,7 +625,8 @@ void browse_servers_gui_state::refresh_server_list(const browse_servers_input in
 		{},
 		nullptr,
 		true,
-		1024 * 1024
+		1024 * 1024,
+		!dedicated_view
 	);
 
 	LOG("refresh_server_list returns.");
@@ -1996,14 +2000,6 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			return false;
 		}
 
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, 18.0f));
-		const auto back_label = augs::arabic_text::shape_utf8("بازگشت به منو");
-		auto back_style = scoped_button_colors({ rgba(40, 150, 94, 255), rgba(54, 183, 115, 255), rgba(26, 117, 70, 255) });
-		if (ImGui::Button(back_label.c_str(), ImVec2(220.0f, 46.0f))) {
-			leave_browser();
-			return false;
-		}
-
 		ImGui::SetCursorScreenPos(ImVec2(display.x - 56.0f, 20.0f));
 		if (ImGui::Button("×", ImVec2(36.0f, 36.0f))) {
 			leave_browser();
@@ -2015,6 +2011,29 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		ImGui::SetCursorScreenPos(ImVec2(24.0f, 78.0f));
 		ImGui::Separator();
 		ImGui::SetCursorScreenPos(ImVec2(24.0f, 96.0f));
+
+		const auto back_label = augs::arabic_text::shape_utf8("بازگشت به منوی اصلی");
+		auto back_style = scoped_button_colors({ rgba(40, 150, 94, 255), rgba(54, 183, 115, 255), rgba(26, 117, 70, 255) });
+		ImGui::SetCursorScreenPos(ImVec2(24.0f, display.y - 68.0f));
+		ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
+		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 255, 255, 255));
+		if (ImGui::Button(back_label.c_str(), ImVec2(280.0f, 52.0f))) {
+			ImGui::PopStyleColor();
+			ImGui::PopFont();
+			leave_browser();
+			return false;
+		}
+		ImGui::PopStyleColor();
+		ImGui::PopFont();
+
+		const auto version_label = in.game_version.empty() ? std::string() : (in.game_version.front() == 'v' ? in.game_version : "v" + in.game_version);
+		if (!version_label.empty()) {
+			auto* overlay = ImGui::GetForegroundDrawList();
+			const auto version_size = ImGui::CalcTextSize(version_label.c_str());
+			const ImVec2 version_pos(display.x - version_size.x - 22.0f, display.y - version_size.y - 16.0f);
+			overlay->AddText(ImVec2(version_pos.x + 1.0f, version_pos.y + 1.0f), IM_COL32(0, 0, 0, 210), version_label.c_str());
+			overlay->AddText(version_pos, IM_COL32(222, 236, 247, 255), version_label.c_str());
+		}
 	}
 
 	/*
@@ -2698,11 +2717,13 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			white,
 			"rooms",
 			all_active_rooms,
-			"اتاق فعالی پیدا نشد؛ می‌توانید یک اتاق بسازید."
+			error_message.empty() ? std::string("اتاق فعالی پیدا نشد؛ می‌توانید یک اتاق بسازید.") : std::string()
 		);
 	};
 
+	ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
 	do_list_view(false);
+	ImGui::PopFont();
 
 #if !PLATFORM_WEB
 	if (add_row_pinned_now) {

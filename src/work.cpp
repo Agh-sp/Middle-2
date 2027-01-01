@@ -4080,6 +4080,7 @@ work_result work(
 
 	WEBSTATIC auto get_browse_servers_input = [&]() {
 		return browse_servers_input {
+			md2_current_version,
 			config.server_list_provider,
 			config.client_connect,
 			displayed_connecting_server_name,
@@ -6367,6 +6368,14 @@ work_result work(
 				}
 				}
 #endif
+				if (!has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
+					const auto display = ImGui::GetIO().DisplaySize;
+					const auto version_label = md2_current_version.empty() || md2_current_version.front() == 'v' ? md2_current_version : "v" + md2_current_version;
+					auto* overlay = ImGui::GetForegroundDrawList();
+					const ImVec2 version_pos(std::max(20.0f, display.x - 390.0f - 24.0f), display.y - ImGui::GetFontSize() - 18.0f);
+					overlay->AddText(ImVec2(version_pos.x + 1.0f, version_pos.y + 1.0f), IM_COL32(0, 0, 0, 210), version_label.c_str());
+					overlay->AddText(version_pos, IM_COL32(222, 236, 247, 255), version_label.c_str());
+				}
 				streaming.display_loading_progress();
 			},
 
