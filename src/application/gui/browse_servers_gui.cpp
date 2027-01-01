@@ -1957,6 +1957,7 @@ static std::optional<bool> ask_to_forget(const std::string& name, const bool str
 
 bool browse_servers_gui_state::perform(const browse_servers_input in) {
 	using namespace httplib_utils;
+	using namespace augs::imgui;
 
 	advance_list(in);
 
