@@ -6731,6 +6731,9 @@ work_result work(
 #if BUILD_NETWORKING
 				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
+				if (!browse_servers_gui.refresh_in_progress()) {
+					browse_servers_gui.refresh_server_list(get_browse_servers_input());
+				}
 #endif
 
 				break;
@@ -6853,6 +6856,9 @@ work_result work(
 #if BUILD_NETWORKING
 				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
+				if (!browse_servers_gui.refresh_in_progress()) {
+					browse_servers_gui.refresh_server_list(get_browse_servers_input());
+				}
 #endif
 				break;
 

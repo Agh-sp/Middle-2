@@ -267,7 +267,16 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
 				host_with_default_port address_input;
 				address_input.address = endpoint;
 				address_input.default_port = DEFAULT_GAME_PORT_V;
+#if BUILD_NATIVE_SOCKETS
+				const auto resolved_address = ::resolve_address(address_input);
+				if (resolved_address.result != resolve_result_type::OK) {
+					LOG("Ignoring server-list JSON entry with an unresolvable address: %x (%x)", endpoint, resolved_address.report());
+					continue;
+				}
+				const auto address = std::optional<netcode_address_t>(resolved_address.addr);
+#else
 				const auto address = ::find_netcode_addr(address_input);
+#endif
 				if (!address) {
 					LOG("Ignoring server-list JSON entry with an invalid address: %x", endpoint);
 					continue;
@@ -1970,7 +1979,8 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		ImGui::SetNextWindowPos(ImVec2(40.0f, 40.0f), ImGuiCond_Always);
 		ImGui::SetNextWindowSize(ImVec2(std::max(80.0f, display.x - 80.0f), std::max(80.0f, display.y - 80.0f)), ImGuiCond_Always);
 		constexpr auto browser_window_flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
-		ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
+		// Font 0 is the primary atlas font built with the game's configured Arabic glyph ranges.
+		ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[0]);
 		ImGui::Begin("##md2_server_browser", nullptr, browser_window_flags);
 		const auto browser_pos = ImGui::GetWindowPos();
 		const auto browser_size = ImGui::GetWindowSize();
