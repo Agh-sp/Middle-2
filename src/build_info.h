@@ -102,7 +102,11 @@ Options:
     --dedicated-server          The same as --server, but applies some settings suitable for a dedicated server instance.
                                 For example - the game will be started without a window.
                                 Remember to set --no-router if you're hosting e.g. on a proper VPS without a router.
-	--no-router					Disables NAT traversal for incoming connections. NAT traversal is unnecessary if you forwarded the ports,
+    --server-port [PORT]        Bind the dedicated server to a specific UDP port.
+    --map [ARENA]               Start with a map, e.g. de_silo, de_cyberaqua or fy_minilab.
+    --server-name [NAME]        Set the room name shown in the browser (alias: --room-name).
+    --bots [COUNT]              Set the total bot quota, e.g. --bots 7.
+\t--no-router					Disables NAT traversal for incoming connections. NAT traversal is unnecessary if you forwarded the ports,
                                 plan to only play over LAN or have a proper server instance with a dedicated IP address, without a router.
     --daily-autoupdate          Dedicated server only. Set this to apply updates when available, at a given hour every day - 03:00 (AM) by default.
                                 To change the hour, set the server.daily_autoupdate_hour variable in config.json, e.g. to "19:30".

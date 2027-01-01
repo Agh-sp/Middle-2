@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <cstdint>
+#include <charconv>
 #include <stdexcept>
 #include "augs/string/hex.h"
 #include "augs/misc/future.h"
@@ -251,6 +252,13 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
 				const auto& field = value[key];
 				if (field.IsUint()) return field.GetUint();
 				if (field.IsInt() && field.GetInt() >= 0) return static_cast<uint32_t>(field.GetInt());
+				if (field.IsString()) {
+					const auto* begin = field.GetString();
+					const auto* end = begin + field.GetStringLength();
+					uint32_t parsed = 0;
+					const auto result = std::from_chars(begin, end, parsed);
+					if (result.ec == std::errc() && result.ptr == end) return parsed;
+				}
 				return 0;
 			};
 
@@ -2013,7 +2021,19 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		const auto refresh_label = augs::arabic_text::shape_utf8("به‌روزرسانی لیست");
 		if (ImGui::Button(refresh_label.c_str(), ImVec2(220.0f, 54.0f))) refresh_server_list(in);
 		const auto title = augs::arabic_text::shape_utf8("ورود به سرور — اتاق‌های فعال");
-		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 590.0f, browser_pos.y + 28.0f));
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 590.0f, browser_pos.y + 18.0f));
+		{
+			const auto create_room_label = augs::arabic_text::shape_utf8("ساخت اتاق جدید");
+			auto create_style = scoped_button_colors({ rgba(35, 145, 82, 255), rgba(48, 180, 101, 255), rgba(24, 108, 62, 255) });
+			if (ImGui::Button(create_room_label.c_str(), ImVec2(210.0f, 54.0f))) {
+				request_create_room = true;
+				close_browser_window();
+				close();
+				dedicated_view = false;
+				return false;
+			}
+		}
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 820.0f, browser_pos.y + 28.0f));
 		ImGui::TextUnformatted(title.c_str());
 		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 24.0f, browser_pos.y + 84.0f));
 		ImGui::Separator();

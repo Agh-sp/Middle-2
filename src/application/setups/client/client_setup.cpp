@@ -1,5 +1,7 @@
 #include <cstdint>
+#include <cmath>
 #include "augs/string/localization.h"
+#include "augs/string/arabic_text.h"
 #include "augs/misc/pool/pool_io.hpp"
 #include "augs/misc/imgui/imgui_scope_wrappers.h"
 #include "augs/misc/imgui/imgui_control_wrappers.h"
@@ -1893,6 +1895,91 @@ custom_imgui_result client_setup::perform_custom_imgui(
 				text(augs::localization::tr("client.reason_label", "Reason:\n\n%x"), last_disconnect_reason);
 			}
 		};
+
+		if (!is_connected()) {
+			const auto display = ImGui::GetIO().DisplaySize;
+			const auto elapsed = std::max(0.0, get_current_time() - when_initiated_connection);
+			const bool connection_failed = nickname_refused
+				|| (is_webrtc() && webrtc_client && webrtc_client->is_error() && !connect_called)
+				|| adapter->has_connection_failed()
+				|| (connect_called && adapter->is_disconnected() && !last_disconnect_reason.empty());
+			constexpr auto fullscreen_flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar;
+			ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+			ImGui::SetNextWindowSize(display, ImGuiCond_Always);
+			ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[0]);
+			ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.025f, 0.035f, 0.055f, 0.97f));
+			ImGui::Begin("##md2_connection_overlay", nullptr, fullscreen_flags);
+			auto finish_overlay = [&]() {
+				ImGui::End();
+				ImGui::PopStyleColor();
+				ImGui::PopFont();
+			};
+			auto* const draw = ImGui::GetWindowDrawList();
+			draw->AddRectFilled(ImVec2(0.0f, 0.0f), display, IM_COL32(6, 10, 18, 235));
+			const ImVec2 panel_min(display.x * 0.12f, display.y * 0.12f);
+			const ImVec2 panel_max(display.x * 0.88f, display.y * 0.88f);
+			draw->AddRectFilled(panel_min, panel_max, IM_COL32(16, 25, 39, 250), 22.0f);
+			draw->AddRect(panel_min, panel_max, IM_COL32(211, 169, 79, 245), 22.0f, 0, 2.0f);
+			const auto title = augs::arabic_text::shape_utf8(connection_failed ? "اتصال به اتاق برقرار نشد" : "در حال اتصال به اتاق...");
+			const auto room_name = augs::arabic_text::shape_utf8(get_displayed_connecting_server_name());
+			const auto title_size = ImGui::CalcTextSize(title.c_str(), nullptr, false, panel_max.x - panel_min.x - 64.0f);
+			ImGui::SetCursorPos(ImVec2((display.x - title_size.x) * 0.5f, display.y * 0.28f));
+			ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.85f, 0.48f, 1.0f));
+			ImGui::TextUnformatted(title.c_str());
+			ImGui::PopStyleColor();
+			const auto room_size = ImGui::CalcTextSize(room_name.c_str(), nullptr, false, panel_max.x - panel_min.x - 64.0f);
+			ImGui::SetCursorPos(ImVec2((display.x - room_size.x) * 0.5f, display.y * 0.38f));
+			ImGui::TextWrapped("%s", room_name.c_str());
+			if (connection_failed) {
+				const auto message = augs::arabic_text::shape_utf8("اتصال به اتاق برقرار نشد؛ لطفاً وضعیت سرور یا اینترنت را بررسی کنید");
+				const auto message_size = ImGui::CalcTextSize(message.c_str(), nullptr, false, panel_max.x - panel_min.x - 80.0f);
+				ImGui::SetCursorPos(ImVec2((display.x - message_size.x) * 0.5f, display.y * 0.48f));
+				ImGui::TextWrapped("%s", message.c_str());
+				const auto retry_label = augs::arabic_text::shape_utf8("تلاش مجدد");
+				const auto back_label = augs::arabic_text::shape_utf8("بازگشت به لیست اتاق‌ها");
+				const float button_width = std::min(260.0f, display.x * 0.32f);
+				ImGui::SetCursorPos(ImVec2(display.x * 0.5f - button_width - 12.0f, display.y * 0.68f));
+				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.12f, 0.47f, 0.31f, 1.0f));
+				ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.17f, 0.62f, 0.40f, 1.0f));
+				const bool retry_clicked = ImGui::Button(retry_label.c_str(), ImVec2(button_width, 58.0f));
+				ImGui::PopStyleColor(2);
+				if (retry_clicked) {
+					finish_overlay();
+					return custom_imgui_result::RETRY;
+				}
+				ImGui::SetCursorPos(ImVec2(display.x * 0.5f + 12.0f, display.y * 0.68f));
+				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.38f, 0.16f, 0.16f, 1.0f));
+				ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.58f, 0.20f, 0.18f, 1.0f));
+				const bool back_clicked = ImGui::Button(back_label.c_str(), ImVec2(button_width, 58.0f));
+				ImGui::PopStyleColor(2);
+				if (back_clicked) {
+					finish_overlay();
+					return custom_imgui_result::GO_TO_SERVER_BROWSER;
+				}
+			}
+			else {
+				const auto waiting = augs::arabic_text::shape_utf8("مدت انتظار: " + std::to_string(static_cast<int>(elapsed)) + " ثانیه");
+				const auto waiting_size = ImGui::CalcTextSize(waiting.c_str());
+				ImGui::SetCursorPos(ImVec2((display.x - waiting_size.x) * 0.5f, display.y * 0.52f));
+				ImGui::TextUnformatted(waiting.c_str());
+				ImGui::SetCursorPos(ImVec2(display.x * 0.28f, display.y * 0.60f));
+				const float progress = std::fmod(static_cast<float>(elapsed), 1.8f) / 1.8f;
+				ImGui::ProgressBar(progress, ImVec2(display.x * 0.44f, 24.0f), "");
+				const auto abort_label = augs::arabic_text::shape_utf8("انصراف");
+				ImGui::SetCursorPos(ImVec2((display.x - 220.0f) * 0.5f, display.y * 0.70f));
+				ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.12f, 0.13f, 1.0f));
+				ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.75f, 0.18f, 0.18f, 1.0f));
+				if (ImGui::Button(abort_label.c_str(), ImVec2(220.0f, 58.0f))) {
+					ImGui::PopStyleColor(2);
+					finish_overlay();
+					disconnect();
+					return custom_imgui_result::GO_TO_MAIN_MENU;
+				}
+				ImGui::PopStyleColor(2);
+			}
+			finish_overlay();
+			return custom_imgui_result::NONE;
+		}
 
 		ImGuiWindowFlags window_flags = 
 			ImGuiWindowFlags_NoTitleBar

@@ -260,6 +260,14 @@ option(BUILD_UNIT_TESTS "Build unit tests that are run on game startup." ${DEFAU
 option(BUILD_SOUND_FORMAT_DECODERS "Build stb_vorbis. If this is off, ogg files won't be loaded." ${DEFAULT_OPT})
 option(BLAKE_PORTABLE "Build BLAKE3 in portable mode (no SIMD)." OFF)
 
+if (HEADLESS)
+	# Dedicated Linux servers have no display, sound, or font pipeline. Force these off even if a reused CMake cache
+	# was previously configured for the desktop client; networking remains enabled by DEFAULT_NET_OPT.
+	foreach(headless_graphics_option IN ITEMS BUILD_OPENAL BUILD_OPENGL BUILD_FREETYPE BUILD_WINDOW_FRAMEWORK BUILD_SOUND_FORMAT_DECODERS)
+		set(${headless_graphics_option} OFF CACHE BOOL "Disabled for the headless dedicated server" FORCE)
+	endforeach()
+endif()
+
 if(ANDROID)
 	# Keep the Android target focused on the native client core; desktop/server-only
 	# subsystems and host OpenSSL/OpenAL packages are not available in the NDK.

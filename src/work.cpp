@@ -845,6 +845,18 @@ work_result work(
 			config_layers.push_back({ cli_config_path, true });
 		}
 
+		if (!params.server_map.empty()) {
+			result->server.map = params.server_map;
+		}
+		if (!params.server_name.empty()) {
+			result->server.server_name = params.server_name;
+		}
+		if (params.bot_quota.has_value()) {
+			result->server.bots = *params.bot_quota > 0;
+			result->server.bot_quota.clear();
+			result->server.bot_quota.emplace_back(*params.bot_quota);
+		}
+
 		if (params.daily_autoupdate) {
 			result->server.daily_autoupdate = true;
 		}
@@ -4762,6 +4774,16 @@ work_result work(
 
 		if (std::exchange(browse_servers_gui.request_create_room, false)) {
 			browse_servers_gui.close();
+			browse_servers_gui.dedicated_view = false;
+			config.server.map = "de_silo";
+			config.server.map_cycle = { "de_silo", "de_cyberaqua", "fy_minilab" };
+			config.server.map_cycle_random = true;
+			config.server.bots = true;
+			config.server.bot_difficulty = difficulty_type::HARD;
+			config.server.bot_quota.clear();
+			config.server.bot_quota.emplace_back(7);
+			config.server_start.slots = 10;
+			config.server.server_name = "اتاق ایرانی";
 			start_server_gui.open();
 		}
 	};
@@ -5408,6 +5430,19 @@ work_result work(
 					}
 
 					launch_setup(activity_type::MAIN_MENU);
+					break;
+
+				case custom_imgui_result::GO_TO_SERVER_BROWSER:
+					if constexpr(std::is_same_v<S, client_setup>) {
+						browse_servers_gui.dedicated_view = true;
+						browse_servers_gui.open();
+					}
+					launch_setup(activity_type::MAIN_MENU);
+					if constexpr(std::is_same_v<S, client_setup>) {
+						if (!browse_servers_gui.refresh_in_progress()) {
+							browse_servers_gui.refresh_server_list(get_browse_servers_input());
+						}
+					}
 					break;
 
 				case custom_imgui_result::GO_TO_PROJECT_SELECTOR:
