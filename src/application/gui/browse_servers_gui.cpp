@@ -1998,7 +1998,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 		ImGui::SetCursorScreenPos(ImVec2(24.0f, 18.0f));
 		const auto back_label = augs::arabic_text::shape_utf8("بازگشت به منو");
-		auto back_style = scoped_button_colors({ rgba(40, 150, 94), rgba(54, 183, 115), rgba(26, 117, 70) });
+		auto back_style = scoped_button_colors({ rgba(40, 150, 94, 255), rgba(54, 183, 115, 255), rgba(26, 117, 70, 255) });
 		if (ImGui::Button(back_label.c_str(), ImVec2(220.0f, 46.0f))) {
 			leave_browser();
 			return false;
