@@ -49,6 +49,11 @@ using namespace augs::event::keys;
 using namespace augs::gui::text;
 using namespace augs::gui;
 
+const std::array<std::string_view, 3>& main_menu_setup::local_quick_play_maps() {
+	static constexpr std::array<std::string_view, 3> maps = { "de_silo", "de_cyberaqua", "fy_minilab" };
+	return maps;
+}
+
 entity_id main_menu_setup::get_viewed_character_id() const {
 	return viewed_character_id;
 }

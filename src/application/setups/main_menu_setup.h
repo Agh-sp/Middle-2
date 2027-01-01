@@ -4,6 +4,8 @@
 #include <future>
 #include <string>
 #include <optional>
+#include <array>
+#include <string_view>
 
 #include "augs/math/camera_cone.h"
 #include "augs/templates/thread_templates.h"
@@ -77,6 +79,7 @@ class main_menu_setup : public default_setup_settings {
 
 public:
 	static constexpr auto loading_strategy = viewables_loading_type::LOAD_ALL;
+	static const std::array<std::string_view, 3>& local_quick_play_maps();
 
 	main_menu_setup(const packaged_official_content&, const main_menu_settings);
 	~main_menu_setup();

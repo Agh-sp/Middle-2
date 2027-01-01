@@ -278,7 +278,10 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
 				auto& heartbeat = entry.heartbeat;
 				heartbeat.server_name = string_field(source, "name");
 				heartbeat.current_arena = string_field(source, "map");
+				if (heartbeat.current_arena.empty()) heartbeat.current_arena = string_field(source, "mapId");
 				heartbeat.game_mode = string_field(source, "mode");
+				if (heartbeat.game_mode.empty()) heartbeat.game_mode = string_field(source, "modeId");
+				heartbeat.nat.type = nat_type::PUBLIC_INTERNET;
 				heartbeat.num_online_humans = static_cast<uint8_t>(std::min<uint32_t>(number_field(source, "players"), 255));
 				heartbeat.num_online = heartbeat.num_online_humans;
 				heartbeat.server_slots = static_cast<uint8_t>(std::min<uint32_t>(number_field(source, "maxPlayers"), 255));
@@ -619,15 +622,38 @@ void browse_servers_gui_state::refresh_server_list(const browse_servers_input in
 	const auto list_url = parsed_url(provider.find("://") == std::string::npos ? "https://" + provider : provider);
 	const auto list_path = (list_url.location.empty() ? std::string("/") : list_url.location) + (list_url.query.empty() ? "" : "?" + list_url.query);
 
-	data->future_response = augs::async_get(
-		list_url.get_base_url(),
-		list_path,
-		{},
-		nullptr,
-		true,
-		1024 * 1024,
-		!dedicated_view
-	);
+#if PLATFORM_WINDOWS && BUILD_OPENSSL
+	if (dedicated_view) {
+		const auto response = std::make_shared<augs::async_response>();
+		data->future_response = response;
+		std::thread([response, list_path]() {
+			try {
+				httplib::SSLClient client("middleeastdefense.ir");
+				client.enable_server_certificate_verification(false);
+				client.set_connection_timeout(5, 0);
+				client.set_read_timeout(5, 0);
+				client.set_write_timeout(5, 0);
+				const auto result = client.Get(list_path.c_str());
+				if (result) response->set({ result->status, result->body, {} });
+				else response->set({ 0, {}, httplib::to_string(result.error()) });
+			} catch (const std::exception& error) {
+				response->set({ 0, {}, error.what() });
+			}
+		}).detach();
+	}
+	else
+#endif
+	{
+		data->future_response = augs::async_get(
+			list_url.get_base_url(),
+			list_path,
+			{},
+			nullptr,
+			true,
+			1024 * 1024,
+			!dedicated_view
+		);
+	}
 
 	LOG("refresh_server_list returns.");
 
@@ -1939,54 +1965,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 
 	if (!show) {
 		if (dedicated_view) {
-			dedicated_view = false;
-			request_return_to_main_menu = true;
-		}
-
-		/*
-			Local servers take the first look in a run only - not a later one.
-		*/
-
-		if (shown_once) {
-			local_tab_precedence_pending = false;
-		}
-
-		return false;
-	}
-
-	if (!std::exchange(shown_once, true)) {
-		first_shown_at = augs::steady_secs();
-	}
-
-	using namespace augs::imgui;
-
-	{
-		const auto current_time = augs::steady_secs();
-
-		if (current_time - when_last_updated_time_to_events > 1.0) {
-			when_last_updated_time_to_events = current_time;
-
-			update_cached_time_to_event(displayed_list());
-		}
-	}
-
-	center_flag = ImGuiCond_Always;
-
-	if (ImGui::GetIO().DisplaySize.x <= 1200) {
-		centered_size_mult = vec2(0.97f, 0.96f);
-	}
-	else {
-		centered_size_mult = vec2(0.85f, 0.8f);
-	}
-
-	const auto browser_window_flags = ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | (dedicated_view ? ImGuiWindowFlags_NoTitleBar : ImGuiWindowFlags_None);
-	auto imgui_window = make_scoped_window(browser_window_flags);
-
-	if (!imgui_window) {
-		return false;
-	}
-
-	if (dedicated_view) {
+		requested_connection.reset();
 		const auto display = ImGui::GetIO().DisplaySize;
 		ImGui::SetWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
 		ImGui::SetWindowSize(display, ImGuiCond_Always);
@@ -2000,40 +1979,85 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			return false;
 		}
 
-		ImGui::SetCursorScreenPos(ImVec2(display.x - 56.0f, 20.0f));
-		if (ImGui::Button("×", ImVec2(36.0f, 36.0f))) {
-			leave_browser();
-			return false;
-		}
-		const auto title = augs::arabic_text::shape_utf8("اتاق‌های فعال");
-		ImGui::SetCursorScreenPos(ImVec2(display.x * 0.5f - 100.0f, 24.0f));
-		ImGui::TextUnformatted(title.c_str());
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, 78.0f));
-		ImGui::Separator();
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, 96.0f));
-
 		const auto back_label = augs::arabic_text::shape_utf8("بازگشت به منوی اصلی");
-		auto back_style = scoped_button_colors({ rgba(40, 150, 94, 255), rgba(54, 183, 115, 255), rgba(26, 117, 70, 255) });
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, display.y - 68.0f));
-		ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[1]);
-		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 255, 255, 255));
-		if (ImGui::Button(back_label.c_str(), ImVec2(280.0f, 52.0f))) {
-			ImGui::PopStyleColor();
-			ImGui::PopFont();
-			leave_browser();
-			return false;
+		ImGui::SetCursorScreenPos(ImVec2(24.0f, 18.0f));
+		{
+			auto back_style = scoped_button_colors({ rgba(35, 145, 82, 255), rgba(48, 180, 101, 255), rgba(24, 108, 62, 255) });
+			if (ImGui::Button(back_label.c_str(), ImVec2(300.0f, 54.0f))) {
+				leave_browser();
+				return false;
+			}
 		}
-		ImGui::PopStyleColor();
-		ImGui::PopFont();
-
-		const auto version_label = in.game_version.empty() ? std::string() : (in.game_version.front() == 'v' ? in.game_version : "v" + in.game_version);
-		if (!version_label.empty()) {
-			auto* overlay = ImGui::GetForegroundDrawList();
-			const auto version_size = ImGui::CalcTextSize(version_label.c_str());
-			const ImVec2 version_pos(display.x - version_size.x - 22.0f, display.y - version_size.y - 16.0f);
-			overlay->AddText(ImVec2(version_pos.x + 1.0f, version_pos.y + 1.0f), IM_COL32(0, 0, 0, 210), version_label.c_str());
-			overlay->AddText(version_pos, IM_COL32(222, 236, 247, 255), version_label.c_str());
+		ImGui::SetCursorScreenPos(ImVec2(348.0f, 18.0f));
+		const auto refresh_label = augs::arabic_text::shape_utf8("به‌روزرسانی لیست");
+		if (ImGui::Button(refresh_label.c_str(), ImVec2(220.0f, 54.0f))) refresh_server_list(in);
+		const auto title = augs::arabic_text::shape_utf8("ورود به سرور — اتاق‌های فعال");
+		ImGui::SetCursorScreenPos(ImVec2(590.0f, 28.0f));
+		ImGui::TextUnformatted(title.c_str());
+		ImGui::SetCursorScreenPos(ImVec2(24.0f, 84.0f));
+		ImGui::Separator();
+		ImGui::SetCursorScreenPos(ImVec2(24.0f, 102.0f));
+		const float body_height = std::max(120.0f, display.y - 126.0f);
+		if (ImGui::BeginChild("##active_room_list_scroll", ImVec2(display.x - 48.0f, body_height), true)) {
+			if (!error_message.empty()) {
+				const auto visual_error = augs::arabic_text::shape_utf8(error_message);
+				ImGui::TextWrapped("%s", visual_error.c_str());
+			}
+			if (server_list.empty()) {
+				const auto empty = augs::arabic_text::shape_utf8(refresh_in_progress() ? "در حال دریافت فهرست اتاق‌ها..." : "اتاق فعالی پیدا نشد؛ فهرست را به‌روزرسانی کنید.");
+				ImGui::TextUnformatted(empty.c_str());
+			}
+			else if (ImGui::BeginTable("##active_rooms", 5, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY, ImVec2(0.0f, body_height - 16.0f))) {
+				const auto room_heading = augs::arabic_text::shape_utf8("نام اتاق");
+				const auto map_heading = augs::arabic_text::shape_utf8("نقشه");
+				const auto mode_heading = augs::arabic_text::shape_utf8("حالت بازی");
+				const auto players_heading = augs::arabic_text::shape_utf8("بازیکنان");
+				const auto join_heading = augs::arabic_text::shape_utf8("ورود");
+				ImGui::TableSetupColumn(room_heading.c_str(), ImGuiTableColumnFlags_WidthStretch, 2.0f);
+				ImGui::TableSetupColumn(map_heading.c_str(), ImGuiTableColumnFlags_WidthStretch, 1.2f);
+				ImGui::TableSetupColumn(mode_heading.c_str(), ImGuiTableColumnFlags_WidthStretch, 1.2f);
+				ImGui::TableSetupColumn(players_heading.c_str(), ImGuiTableColumnFlags_WidthFixed, 110.0f);
+				ImGui::TableSetupColumn(join_heading.c_str(), ImGuiTableColumnFlags_WidthFixed, 190.0f);
+				ImGui::TableHeadersRow();
+				for (std::size_t index = 0; index < server_list.size(); ++index) {
+					const auto& room = server_list[index];
+					ImGui::TableNextRow(ImGuiTableRowFlags_None, 56.0f);
+					ImGui::TableSetColumnIndex(0);
+					const auto room_name = augs::arabic_text::shape_utf8(std::string(room.heartbeat.server_name));
+					const auto unnamed_room = augs::arabic_text::shape_utf8("بدون نام");
+					ImGui::TextUnformatted(room_name.empty() ? unnamed_room.c_str() : room_name.c_str());
+					ImGui::TableSetColumnIndex(1);
+					const auto map_name = augs::arabic_text::shape_utf8(std::string(room.heartbeat.current_arena));
+					ImGui::TextUnformatted(map_name.empty() ? "—" : map_name.c_str());
+					ImGui::TableSetColumnIndex(2);
+					const auto mode_name = augs::arabic_text::shape_utf8(std::string(room.heartbeat.game_mode));
+					ImGui::TextUnformatted(mode_name.empty() ? "—" : mode_name.c_str());
+					ImGui::TableSetColumnIndex(3);
+					ImGui::Text("%u/%u", static_cast<unsigned>(room.heartbeat.num_online_humans), static_cast<unsigned>(room.heartbeat.server_slots));
+					ImGui::TableSetColumnIndex(4);
+						ImGui::PushID(static_cast<int>(index));
+						{
+							auto join_style = scoped_button_colors({ rgba(35, 145, 82, 255), rgba(48, 180, 101, 255), rgba(24, 108, 62, 255) });
+							const auto join_room_label = augs::arabic_text::shape_utf8("ورود به اتاق");
+							if (ImGui::Button(join_room_label.c_str(), ImVec2(-1.0f, 42.0f))) {
+							requested_connection = room.get_join_string();
+							displayed_connecting_server_name = room.heartbeat.server_name;
+							ImGui::PopID();
+							break;
+						}
+					}
+					ImGui::PopID();
+				}
+				ImGui::EndTable();
+			}
 		}
+		ImGui::EndChild();
+		if (requested_connection.has_value()) {
+			in.client_connect = *requested_connection;
+			in.displayed_connecting_server_name = displayed_connecting_server_name;
+			return true;
+		}
+		return false;
 	}
 
 	/*

@@ -4802,83 +4802,31 @@ work_result work(
 	};
 
 	/*
-		Quick play refreshes the server list, lets rooms answer pings, then randomly joins a responding compatible
-		room with spare capacity (excluding ranked, password-protected and invite-only rooms).
+		Quick play is a locally hosted integrated server so this button never depends on a public room being online.
+		Map names live with the menu's curated quick-play map rotation; the map's own rules supply spawn points.
 	*/
-
-	WEBSTATIC bool quick_play_pending = false;
-	WEBSTATIC std::optional<double> quick_play_list_ready_at;
-	WEBSTATIC std::optional<simple_popup> quick_play_popup;
-
 	WEBSTATIC auto start_quick_play = [&]() {
-		quick_play_pending = true;
-		quick_play_list_ready_at.reset();
-
-		if (!browse_servers_gui.refresh_in_progress()) {
-			browse_servers_gui.refresh_server_list(get_browse_servers_input());
+		const auto& maps = main_menu_setup::local_quick_play_maps();
+		uint32_t random_value = 0;
+		if (!augs::secure_random_bytes(reinterpret_cast<uint8_t*>(std::addressof(random_value)), sizeof(random_value))) {
+			random_value = static_cast<uint32_t>(augs::steady_secs() * 1000000.0);
 		}
-	};
+		const auto map_name = std::string(maps[static_cast<std::size_t>(random_value) % maps.size()]);
 
-	WEBSTATIC auto perform_quick_play = [&]() {
-		using namespace augs::imgui;
-
-		if (quick_play_popup.has_value() && quick_play_popup->perform()) {
-			quick_play_popup.reset();
-		}
-
-		if (!quick_play_pending) {
-			return;
-		}
-
-		const auto now = augs::steady_secs();
-		const auto pings_secs = 1.5;
-
-		if (browse_servers_gui.refresh_in_progress()) {
-			quick_play_list_ready_at.reset();
-		}
-		else if (!quick_play_list_ready_at.has_value()) {
-			quick_play_list_ready_at = now;
-		}
-
-		if (quick_play_list_ready_at.has_value() && now - *quick_play_list_ready_at > pings_secs) {
-			quick_play_pending = false;
-
-			if (const auto best = browse_servers_gui.find_quick_play_server()) {
-				LOG("Quick play: %x (%x).", best->heartbeat.server_name, best->get_join_string());
-
-				config.client_connect = best->get_join_string();
-				displayed_connecting_server_name = best->heartbeat.server_name;
-				start_client_setup();
-			}
-			else {
-				auto popup = simple_popup();
-				popup.title = "Quick play";
-				popup.message =
-					browse_servers_gui.server_list_failed() ?
-					"Couldn't reach the server list.\n\nYou can still join a server by its address in Connect to server." :
-					"No server to join right now.\n\nTry again in a moment, or host one yourself."
-				;
-				quick_play_popup = popup;
-			}
-
-			return;
-		}
-
-		const auto display = ImGui::GetIO().DisplaySize;
-		ImGui::SetNextWindowPos(ImVec2(display.x / 2, display.y / 2), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-		ImGui::OpenPopup("Quick play##Finding");
-
-		if (ImGui::BeginPopupModal("Quick play##Finding", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-			spinner_line("Finding the best server...", white);
-			ImGui::Separator();
-
-			if (ImGui::Button("Cancel##QuickPlay", ImVec2(120, 0))) {
-				quick_play_pending = false;
-				ImGui::CloseCurrentPopup();
-			}
-
-			ImGui::EndPopup();
-		}
+		config.server.map = map_name;
+		config.server.map_cycle.clear();
+		config.server.map_cycle.emplace_back(map_name);
+		config.server.map_cycle_random = false;
+		config.server.map_cycle_game_mode_always.clear();
+		config.server.game_mode.clear();
+		config.server.bots = true;
+		config.server.bot_difficulty = difficulty_type::HARD;
+		config.server.bot_quota.clear();
+		config.server.bot_quota.emplace_back(7);
+		config.server.server_name = "بازی سریع محلی";
+		displayed_connecting_server_name = "بازی سریع محلی";
+		LOG("Quick play: launching an integrated local bot match on %x with seven bots.", map_name);
+		launch_setup(activity_type::SERVER);
 	};
 
 	WEBSTATIC auto perform_start_server_gui = [&]() {
@@ -6122,10 +6070,6 @@ work_result work(
 					ImGui::PopStyleColor();
 				}
 #endif
-#if BUILD_NETWORKING
-				perform_quick_play();
-#endif
-
 #if PLATFORM_WINDOWS || PLATFORM_ANDROID
 				if (!md2_nickname.empty()) {
 					config.client.nickname = md2_nickname;
