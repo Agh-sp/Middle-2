@@ -8976,6 +8976,21 @@ work_result work(
 					return false;
 				});
 
+				std::vector<std::string> vip_nicknames;
+				visit_current_setup([&vip_nicknames](const auto& setup) {
+					if constexpr (requires { setup.find_player_metas(); }) {
+						const auto* metas = setup.find_player_metas();
+						if (metas == nullptr) return;
+						setup.on_mode_with_input([&vip_nicknames, metas](const auto& mode, const auto&) {
+							if constexpr (requires { mode.players; }) {
+								for (const auto& [player_id, player] : mode.players) {
+									if (player_id.value < metas->size() && std::string((*metas)[player_id.value].synced.badge) == "VIP") vip_nicknames.emplace_back(player.session.nickname);
+								}
+							}
+						});
+					}
+				});
+
 				return illuminated_rendering_input {
 					{ viewed_character, cone },
 					get_camera_requested_fow_expansion(),
@@ -9008,6 +9023,7 @@ work_result work(
 					viewing_config.damage_indication,
 					cached_visibility.light_requests,
 					viewing_config.streamer_mode && viewing_config.streamer_mode_flags.inworld_hud,
+					vip_nicknames,
 					std::addressof(minimap_transform),
 					thread_pool,
 					streaming.portal_swirl_data ? std::addressof(*streaming.portal_swirl_data) : nullptr

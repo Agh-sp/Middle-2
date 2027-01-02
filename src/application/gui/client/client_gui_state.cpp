@@ -15,6 +15,11 @@ bool client_gui_state::control(const handle_input_before_game_input in) {
 	if (ch == key_change::PRESSED) {
 		const auto key = in.e.get_key();
 
+		if (key == keys::Y) {
+			if (!::platform_disables_chat()) chat.open_input_bar(chat_target_type::TEAM_ONLY);
+			return true;
+		}
+
 		if (const auto it = mapped_or_nullptr(in.app_controls, key)) {
 			if (*it == general_gui_intent_type::SERVER_ADMIN_PANEL) {
 				auto& s = rcon.show;
