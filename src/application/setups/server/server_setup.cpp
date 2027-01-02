@@ -3827,10 +3827,7 @@ std::string server_setup::calc_badge(const std::string& account_id) const {
 		return profile->badge;
 	}
 
-	if (::is_developer_account(account_id)) {
-		return "DEV";
-	}
-
+	/* Site/developer badges are never inferred from a nickname or a hard-coded account list. */
 	if (profile.has_value()) {
 		return "ADMIN";
 	}
@@ -3896,21 +3893,7 @@ void server_setup::update_badges() {
 	for_each_id_and_client([&](const auto id, auto& c) {
 		const bool integrated = is_integrated() && id == get_integrated_client_id();
 		const auto& account_id = integrated ? integrated_account_id : c.admin_account;
-		const auto new_badge = clan_name_type([&]() {
-			const auto badge = calc_badge(account_id);
-
-#if !IS_PRODUCTION_BUILD
-			/*
-				Whoever hosts with a development build is a developer.
-			*/
-
-			if (integrated && badge.empty()) {
-				return std::string("DEV");
-			}
-#endif
-
-			return badge;
-		}());
+		const auto new_badge = clan_name_type(calc_badge(account_id));
 
 		if (c.badge != new_badge) {
 			c.badge = new_badge;
