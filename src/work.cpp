@@ -965,6 +965,8 @@ work_result work(
 		int md = 0;
 		bool is_phone_verified = false;
 		bool is_admin = false;
+		bool is_vip = false;
+		int vip_days_remaining = 0;
 	};
 	WEBSTATIC md2_player_profile md2_profile;
 	if (!md2_nickname.empty()) md2_profile.nickname = md2_nickname;
@@ -997,6 +999,8 @@ work_result work(
 		if (profile->contains("isPhoneVerified") && (*profile)["isPhoneVerified"].is_boolean()) out.is_phone_verified = (*profile)["isPhoneVerified"].get<bool>();
 		else if (profile->contains("is_phone_verified") && (*profile)["is_phone_verified"].is_boolean()) out.is_phone_verified = (*profile)["is_phone_verified"].get<bool>();
 		if (profile->contains("isAdmin") && (*profile)["isAdmin"].is_boolean()) out.is_admin = (*profile)["isAdmin"].get<bool>();
+		if (profile->contains("isVip") && (*profile)["isVip"].is_boolean()) out.is_vip = (*profile)["isVip"].get<bool>();
+		if (profile->contains("vipDaysRemaining") && (*profile)["vipDaysRemaining"].is_number()) out.vip_days_remaining = std::max(0, (*profile)["vipDaysRemaining"].get<int>());
 	};
 	WEBSTATIC nlohmann::json md2_inventory_data = nlohmann::json::object();
 	WEBSTATIC nlohmann::json md2_api_last_response = nlohmann::json::object();
@@ -6253,19 +6257,36 @@ work_result work(
 					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 12.0f);
 					ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 7.0f));
 					ImGui::Begin("##md2_top_navigation", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
-					const std::array<std::string, 3> nav_titles = { "تنظیمات", "فروشگاه اسلحه", "اینونتوری" };
-					const float nav_button_width = (header_width - 48.0f) / 4.0f;
+					const std::array<std::string, 4> nav_titles = { "تنظیمات", "فروشگاه اسلحه", "اینونتوری", "بتل پس\n(در حال آپدیت)" };
+					const float nav_button_width = (header_width - 48.0f) / 6.0f;
 					for (int nav_index = 0; nav_index < static_cast<int>(nav_titles.size()); ++nav_index) {
 						if (nav_index > 0) ImGui::SameLine();
 						ImGui::PushID(nav_index);
 						const auto label_text = nav_index == 0 ? nav_titles[static_cast<std::size_t>(nav_index)] + "\nدر حال آپدیت" : nav_titles[static_cast<std::size_t>(nav_index)];
 						const auto button_label = augs::arabic_text::shape_utf8(label_text);
 						if (ImGui::Button(button_label.c_str(), ImVec2(nav_button_width, 56.0f))) {
-							md2_active_menu_page = nav_index;
-							if (nav_index == 1 || nav_index == 2) start_md2_api_request("GET", "/api/med2/inventory", nlohmann::json::object());
+							if (nav_index == 3) ImGui::OpenPopup("##md2_battlepass_notice");
+							else {
+								md2_active_menu_page = nav_index;
+								if (nav_index == 1 || nav_index == 2) start_md2_api_request("GET", "/api/med2/inventory", nlohmann::json::object());
+							}
 						}
 						ImGui::PopID();
 					}
+					if (ImGui::BeginPopup("##md2_battlepass_notice")) {
+						const auto notice = augs::arabic_text::shape_utf8("سیستم بتل پس و جوایز فصلی در آپدیت بعدی فعال خواهد شد");
+						ImGui::TextWrapped("%s", notice.c_str());
+						if (ImGui::Button("باشه")) ImGui::CloseCurrentPopup();
+						ImGui::EndPopup();
+					}
+					ImGui::SameLine();
+					ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.48f, 0.22f, 0.72f, 1.0f));
+					ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.64f, 0.34f, 0.88f, 1.0f));
+					md2_player_profile vip_profile;
+					{ std::lock_guard<std::mutex> lock(md2_profile_mutex); vip_profile = md2_profile; }
+					const auto vip_label = augs::arabic_text::shape_utf8(vip_profile.is_vip ? "اشتراک VIP فعال - " + std::to_string(vip_profile.vip_days_remaining) + " روز" : "اشتراک VIP");
+					if (ImGui::Button(vip_label.c_str(), ImVec2(nav_button_width, 56.0f))) { md2_gold_purchase_waiting_for_focus = true; md2_gold_purchase_saw_focus_loss = false; md2_profile_last_fetch_at = -1000.0; augs::open_url("https://middleeastdefense.ir"); }
+					ImGui::PopStyleColor(2);
 					ImGui::SameLine();
 					ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.72f, 0.48f, 0.08f, 1.0f));
 					ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.62f, 0.12f, 1.0f));

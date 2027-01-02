@@ -453,7 +453,7 @@ void chat_gui_state::draw_recent_messages(
 		const auto author_col = entry.overridden_message_color == rgba::zero ? faction_col : entry.overridden_message_color;
 		const auto message_col =
 			entry.overridden_message_color == rgba::zero ?
-			(entry.author.empty() ? faction_col : white) :
+			(entry.author.empty() ? faction_col : entry.author_badge == "VIP" ? rgba(255, 222, 120, 255) : white) :
 			entry.overridden_message_color
 		;
 

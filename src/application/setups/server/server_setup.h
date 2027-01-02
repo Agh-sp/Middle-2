@@ -227,6 +227,8 @@ class server_setup :
 	struct md2_inventory_profile_cache_entry {
 		bool fetched = false;
 		bool is_admin = false;
+		bool is_vip = false;
+		int vip_days_remaining = 0;
 		std::string primary_weapon_resource_id;
 	};
 	mutable std::shared_ptr<std::mutex> md2_inventory_cache_mutex = std::make_shared<std::mutex>();

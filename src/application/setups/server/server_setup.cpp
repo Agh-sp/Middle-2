@@ -3863,6 +3863,8 @@ void server_setup::request_md2_inventory_for(const std::string& nickname, const 
 					if (body.contains("profile") && body["profile"].is_object()) account = &body["profile"];
 					else if (body.contains("account") && body["account"].is_object()) account = &body["account"];
 					profile.is_admin = body.value("isAdmin", account->value("isAdmin", false));
+					profile.is_vip = body.value("isVip", account->value("isVip", false));
+					profile.vip_days_remaining = body.value("vipDaysRemaining", account->value("vipDaysRemaining", 0));
 					if (body.contains("inventory") && body["inventory"].is_array()) {
 						for (const auto& item : body["inventory"]) {
 							if (!item.is_object() || item.value("slot", std::string()) != "primary") continue;
@@ -4075,7 +4077,7 @@ void server_setup::update_badges() {
 	for_each_id_and_client([&](const auto id, auto& c) {
 		const bool integrated = is_integrated() && id == get_integrated_client_id();
 		const auto& account_id = integrated ? integrated_account_id : c.admin_account;
-		const auto new_badge = clan_name_type(md2_site_admin_for(c.get_nickname()) ? "DEV" : calc_badge(account_id));
+		const auto new_badge = clan_name_type(md2_site_admin_for(c.get_nickname()) ? "DEV" : ([&]() { std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex); const auto profile = md2_inventory_profile_cache.find(std::string(c.get_nickname())); return profile != md2_inventory_profile_cache.end() && profile->second.fetched && profile->second.is_vip ? std::string("VIP") : calc_badge(account_id); })());
 
 		if (c.badge != new_badge) {
 			c.badge = new_badge;
