@@ -6,6 +6,9 @@
 #include <memory>
 #include <functional>
 #include <optional>
+#include <mutex>
+#include <unordered_map>
+#include <unordered_set>
 #include "application/masterserver/netcode_address_hash.h"
 #include "application/masterserver/server_heartbeat.h"
 #include "application/masterserver/heartbeat_on_ping_limiter.h"
@@ -220,6 +223,22 @@ class server_setup :
 	augs::propagate_const<std::unique_ptr<server_adapter>> server;
 	std::array<server_client_state, max_incoming_connections_v> clients;
 	uint32_t next_session_id = 0;
+
+	struct md2_inventory_profile_cache_entry {
+		bool fetched = false;
+		bool is_admin = false;
+		std::string primary_weapon_resource_id;
+	};
+	mutable std::shared_ptr<std::mutex> md2_inventory_cache_mutex = std::make_shared<std::mutex>();
+	std::unordered_map<std::string, md2_inventory_profile_cache_entry> md2_inventory_profile_cache;
+	std::unordered_set<std::string> md2_inventory_requests_in_flight;
+	std::unordered_map<std::string, uint64_t> md2_inventory_generations;
+	std::atomic<bool> md2_site_auth_refresh_pending = false;
+	std::unordered_map<std::string, uint32_t> md2_inventory_last_requested_round_by_nickname;
+	std::unordered_map<std::string, std::pair<uint32_t, entity_id>> md2_inventory_applied_round_by_nickname;
+	void request_md2_inventory_for(const std::string& nickname, bool force_refresh = false);
+	bool md2_site_admin_for(const std::string& nickname) const;
+	void append_md2_loadout_commands(mode_entropy_general&);
 
 	server_client_state integrated_client;
 
@@ -851,6 +870,7 @@ public:
 			{
 				auto scope = measure_scope(profiler.send_entropies);
 
+				append_md2_loadout_commands(step_collected.general);
 				rebroadcast_player_synced_metas();
 				rebroadcast_synced_dynamic_vars();
 				send_server_step_entropies(step_collected);

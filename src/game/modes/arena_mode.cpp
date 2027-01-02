@@ -228,8 +228,6 @@ void arena_mode::init_spawned(
 ) {
 	auto& cosm = in.cosm;
 	const auto handle = cosm[id];
-	const auto& faction_rules = in.rules.factions[handle.get_official_faction()];
-
 	auto access = allocate_new_entity_access();
 
 	handle.dispatch_on_having_all<components::sentience>([&](const auto& typed_handle) {
@@ -412,15 +410,19 @@ void arena_mode::init_spawned(
 			if (const auto transfers = typed_handle.template find<components::item_slot_transfers>()) {
 				transfers->num_incoming_transfers = transferred->num_incoming_transfers;
 			}
+
+			requested_equipment base_loadout;
+			base_loadout.weapon = to_entity_flavour_id(test_melee_weapons::MINI_KNIFE);
+			base_loadout.other_equipment.push_back({ 1, to_entity_flavour_id(test_shootable_weapons::DEAGLE) });
+			base_loadout.generate_for(access, typed_handle, step, 1);
 		}
 		else {
-			const auto& eq =
-				state == arena_mode_state::WARMUP
-				? faction_rules.warmup_initial_eq
-				: faction_rules.round_start_eq
-			;
-
-			eq.generate_for(access, typed_handle, step, 1);
+			/* Every Arena spawn starts with the MD2 baseline; a server-synchronized inventory command
+			   adds the one currently equipped, valid primary weapon after its account lookup completes. */
+			requested_equipment base_loadout;
+			base_loadout.weapon = to_entity_flavour_id(test_melee_weapons::MINI_KNIFE);
+			base_loadout.other_equipment.push_back({ 1, to_entity_flavour_id(test_shootable_weapons::DEAGLE) });
+			base_loadout.generate_for(access, typed_handle, step, 1);
 		}
 
 		::resurrect(step, typed_handle, in.rules.spawn_protection_ms);
@@ -1424,49 +1426,9 @@ arena_mode::round_transferred_players arena_mode::make_transferred_players(const
 				pm.saved_spells = sentience->learnt_spells;
 			}
 
-			if (const auto transfers = handle.find<components::item_slot_transfers>()) {
-				pm.num_incoming_transfers = transfers->num_incoming_transfers;
-			}
-
-			auto& eq = pm.saved_eq;
-			auto& items = eq.items;
+			/* Inventory loadouts are re-applied by the authoritative server command each round.
+			   Do not carry map/default weapons across a round boundary. */
 			pm.survived = true;
-
-			std::unordered_map<entity_id, std::size_t> id_to_container_idx;
-
-			handle.for_each_contained_item_recursive(
-				[&](const auto& typed_item) {
-					const auto flavour_id = typed_item.get_flavour_id();
-
-					if (entity_flavour_id(flavour_id) == entity_flavour_id(in.rules.bomb_flavour)) {
-						return recursive_callback_result::CONTINUE_DONT_RECURSE;
-					}
-
-					const auto slot = typed_item.get_current_slot();
-					const auto container_id = slot.get_container().get_id();
-					const auto container_index = mapped_or_default(
-						id_to_container_idx, 
-						container_id, 
-						static_cast<std::size_t>(-1)
-					);
-					
-					if (container_index == static_cast<std::size_t>(-1)) {
-						//ensure_eq(handle.get_id(), container_id);
-					}
-
-					if (typed_item.template has<invariants::container>()) {
-						const auto new_idx = eq.items.size();
-						id_to_container_idx.try_emplace(typed_item.get_id(), new_idx);
-					}
-
-					const auto source_entity_id = typed_item.get_id();
-					const auto& item = typed_item.template get<components::item>();
-
-					items.push_back({ flavour_id, item.get_charges(), item.get_raw_component().owner_meta, container_index, slot.get_type(), source_entity_id, item.get_incoming_transfer_id() });
-
-					return recursive_callback_result::CONTINUE_AND_RECURSE;
-				}
-			);
 		}
 	}
 
