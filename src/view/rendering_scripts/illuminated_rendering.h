@@ -78,6 +78,7 @@ struct illuminated_rendering_input {
 	
 	const std::vector<visibility_request>& light_requests;
 	const bool streamer_mode;
+	const std::vector<std::string> vip_nicknames;
 	minimap_world_transform* const minimap_transform;
 	augs::thread_pool& pool;
 	const augs::graphics::texture* const portal_swirl_data = nullptr;

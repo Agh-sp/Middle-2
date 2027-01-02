@@ -845,6 +845,18 @@ work_result work(
 			config_layers.push_back({ cli_config_path, true });
 		}
 
+		if (!params.server_map.empty()) {
+			result->server.map = params.server_map;
+		}
+		if (!params.server_name.empty()) {
+			result->server.server_name = params.server_name;
+		}
+		if (params.bot_quota.has_value()) {
+			result->server.bots = *params.bot_quota > 0;
+			result->server.bot_quota.clear();
+			result->server.bot_quota.emplace_back(*params.bot_quota);
+		}
+
 		if (params.daily_autoupdate) {
 			result->server.daily_autoupdate = true;
 		}
@@ -853,10 +865,8 @@ work_result work(
 			result->server.autoupdate_delay = *params.autoupdate_delay;
 		}
 
-		// Carry existing installs onto the new product name as well as fresh installs.
-		if (result->window.name == "Hypersomnia" || result->window.name == "Middle 2") {
-			result->window.name = "Middle East Defense 2";
-		}
+		// Ensure legacy configs also use the current product name in the native window title.
+		result->window.name = "Middle East Defense 2";
 
 #if !PLATFORM_WEB
 		if (result->client.nickname.empty()) {
@@ -950,10 +960,13 @@ work_result work(
 		std::string nickname = "بازیکن";
 		int level = 1;
 		int xp = 0;
-		int next_level_xp = 3000;
+		int next_level_xp = 4500;
 		int gold = 0;
 		int md = 0;
 		bool is_phone_verified = false;
+		bool is_admin = false;
+		bool is_vip = false;
+		int vip_days_remaining = 0;
 	};
 	WEBSTATIC md2_player_profile md2_profile;
 	if (!md2_nickname.empty()) md2_profile.nickname = md2_nickname;
@@ -962,6 +975,8 @@ work_result work(
 	WEBSTATIC bool md2_profile_was_in_match = false;
 	WEBSTATIC std::atomic<int> md2_level_up_announcement = 0;
 	WEBSTATIC bool md2_profile_fetch_started = false;
+	WEBSTATIC bool md2_gold_purchase_waiting_for_focus = false;
+	WEBSTATIC bool md2_gold_purchase_saw_focus_loss = false;
 	WEBSTATIC double md2_profile_last_fetch_at = -15.0;
 	WEBSTATIC std::thread md2_profile_worker;
 	auto md2_profile_worker_join_guard = augs::scope_guard([&]() {
@@ -977,12 +992,78 @@ work_result work(
 		if (profile->contains("xp") && (*profile)["xp"].is_number()) out.xp = std::max(0, (*profile)["xp"].get<int>());
 		if (profile->contains("nextLevelXp") && (*profile)["nextLevelXp"].is_number()) out.next_level_xp = (*profile)["nextLevelXp"].get<int>();
 		else if (profile->contains("next_level_xp") && (*profile)["next_level_xp"].is_number()) out.next_level_xp = (*profile)["next_level_xp"].get<int>();
-		if (out.level == 1 && out.next_level_xp <= 0) out.next_level_xp = 3000;
+		if (out.level == 1 && out.next_level_xp <= 0) out.next_level_xp = 4500;
 		if (out.level >= 50) out.next_level_xp = 0;
 		if (profile->contains("gold") && (*profile)["gold"].is_number()) out.gold = (*profile)["gold"].get<int>();
 		if (profile->contains("md") && (*profile)["md"].is_number()) out.md = (*profile)["md"].get<int>();
 		if (profile->contains("isPhoneVerified") && (*profile)["isPhoneVerified"].is_boolean()) out.is_phone_verified = (*profile)["isPhoneVerified"].get<bool>();
 		else if (profile->contains("is_phone_verified") && (*profile)["is_phone_verified"].is_boolean()) out.is_phone_verified = (*profile)["is_phone_verified"].get<bool>();
+		if (profile->contains("isAdmin") && (*profile)["isAdmin"].is_boolean()) out.is_admin = (*profile)["isAdmin"].get<bool>();
+		if (profile->contains("isVip") && (*profile)["isVip"].is_boolean()) out.is_vip = (*profile)["isVip"].get<bool>();
+		if (profile->contains("vipDaysRemaining") && (*profile)["vipDaysRemaining"].is_number()) out.vip_days_remaining = std::max(0, (*profile)["vipDaysRemaining"].get<int>());
+	};
+	WEBSTATIC nlohmann::json md2_inventory_data = nlohmann::json::object();
+	WEBSTATIC nlohmann::json md2_api_last_response = nlohmann::json::object();
+	WEBSTATIC std::mutex md2_inventory_mutex;
+	WEBSTATIC std::atomic<bool> md2_api_request_running = false;
+	WEBSTATIC std::string md2_api_error;
+	WEBSTATIC bool md2_refresh_inventory_after_action = false;
+	WEBSTATIC std::thread md2_api_worker;
+	auto md2_api_join_guard = augs::scope_guard([]() { if (md2_api_worker.joinable()) md2_api_worker.join(); });
+	auto start_md2_api_request = [](std::string method, std::string path, nlohmann::json body) {
+		if (md2_api_request_running.exchange(true)) return;
+		if (md2_api_worker.joinable()) md2_api_worker.join();
+		{
+			std::lock_guard<std::mutex> lock(md2_inventory_mutex);
+			md2_api_error.clear();
+			if (method != "GET") md2_api_last_response = nlohmann::json::object();
+		}
+		if (method != "GET") md2_refresh_inventory_after_action = true;
+		const auto body_text = method == "GET" ? std::string() : body.dump();
+		const auto token = md2_token;
+		md2_api_worker = std::thread([method, path, body_text, token]() {
+			int status = 0;
+			std::string response_text;
+			std::string request_error;
+#if PLATFORM_ANDROID
+			try {
+				const auto envelope = nlohmann::json::parse(android_bridge::http_request(method, "https://middleeastdefense.ir" + path, body_text, token), nullptr, false);
+				if (envelope.is_object()) {
+					status = envelope.value("status", 0);
+					response_text = envelope.value("body", std::string());
+				}
+			}
+			catch (const std::exception& e) { request_error = e.what(); }
+#elif BUILD_OPENSSL
+			try {
+				httplib::SSLClient client("middleeastdefense.ir");
+				client.enable_server_certificate_verification(false);
+				client.set_connection_timeout(5, 0);
+				client.set_read_timeout(10, 0);
+				client.set_write_timeout(5, 0);
+				httplib::Headers headers;
+				if (!token.empty()) headers.emplace("Authorization", "Bearer " + token);
+				auto response = method == "GET" ? client.Get(path.c_str(), headers) : client.Post(path.c_str(), headers, body_text, "application/json");
+				if (response) { status = response->status; response_text = response->body; }
+			}
+			catch (const std::exception& e) { request_error = e.what(); }
+#endif
+			auto parsed = nlohmann::json::parse(response_text, nullptr, false);
+			if (request_error.empty() && (status < 200 || status >= 300 || !parsed.is_object() || !parsed.value("ok", true))) {
+				request_error = parsed.is_object() ? parsed.value("message", std::string("درخواست ناموفق بود")) : std::string("پاسخ نامعتبر از سرور");
+			}
+			{
+				std::scoped_lock lock(md2_inventory_mutex, md2_profile_mutex);
+				md2_api_error = request_error;
+				if (request_error.empty()) {
+					if (method != "GET") md2_api_last_response = parsed;
+					if (method == "GET" && path.rfind("/api/med2/inventory", 0) == 0) md2_inventory_data = parsed;
+					if (parsed.contains("gold") && parsed["gold"].is_number()) md2_profile.gold = parsed["gold"].get<int>();
+					if (parsed.contains("md") && parsed["md"].is_number()) md2_profile.md = parsed["md"].get<int>();
+				}
+			}
+			md2_api_request_running = false;
+		});
 	};
 	WEBSTATIC const std::string md2_current_version = []() {
 		std::string local_version;
@@ -4764,6 +4845,16 @@ work_result work(
 
 		if (std::exchange(browse_servers_gui.request_create_room, false)) {
 			browse_servers_gui.close();
+			browse_servers_gui.dedicated_view = false;
+			config.server.map = "de_silo";
+			config.server.map_cycle = { "de_silo", "de_cyberaqua", "fy_minilab" };
+			config.server.map_cycle_random = true;
+			config.server.bots = true;
+			config.server.bot_difficulty = difficulty_type::HARD;
+			config.server.bot_quota.clear();
+			config.server.bot_quota.emplace_back(7);
+			config.server_start.slots = 10;
+			config.server.server_name = "اتاق ایرانی";
 			start_server_gui.open();
 		}
 	};
@@ -5410,6 +5501,19 @@ work_result work(
 					}
 
 					launch_setup(activity_type::MAIN_MENU);
+					break;
+
+				case custom_imgui_result::GO_TO_SERVER_BROWSER:
+					if constexpr(std::is_same_v<S, client_setup>) {
+						browse_servers_gui.dedicated_view = true;
+						browse_servers_gui.open();
+					}
+					launch_setup(activity_type::MAIN_MENU);
+					if constexpr(std::is_same_v<S, client_setup>) {
+						if (!browse_servers_gui.refresh_in_progress()) {
+							browse_servers_gui.refresh_server_list(get_browse_servers_input());
+						}
+					}
 					break;
 
 				case custom_imgui_result::GO_TO_PROJECT_SELECTOR:
@@ -6077,6 +6181,12 @@ work_result work(
 					last_saved_config.client.nickname = md2_nickname;
 					last_saved_config.client.signed_in.nickname = md2_nickname;
 				}
+				if (md2_gold_purchase_waiting_for_focus && !window.is_active()) md2_gold_purchase_saw_focus_loss = true;
+				if (md2_gold_purchase_waiting_for_focus && md2_gold_purchase_saw_focus_loss && window.is_active()) {
+					md2_profile_last_fetch_at = -1000.0;
+					md2_gold_purchase_waiting_for_focus = false;
+					md2_gold_purchase_saw_focus_loss = false;
+				}
 				const auto profile_fetch_time = augs::steady_secs();
 				if (!md2_nickname_pending && !has_current_setup() && has_main_menu() && !md2_profile_fetch_running.load() && (!md2_profile_fetch_started || profile_fetch_time - md2_profile_last_fetch_at >= 15.0)) {
 					if (md2_profile_worker.joinable()) md2_profile_worker.join();
@@ -6138,7 +6248,7 @@ work_result work(
 				if (!has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
 					WEBSTATIC int md2_active_menu_page = -1;
 					const auto display = ImGui::GetIO().DisplaySize;
-					const float header_width = std::min(630.0f, display.x - 32.0f);
+					const float header_width = std::min(820.0f, display.x - 32.0f);
 					const ImVec2 header_pos((display.x - header_width) * 0.5f, 14.0f);
 					ImGui::SetNextWindowPos(header_pos, ImGuiCond_Always);
 					ImGui::SetNextWindowSize(ImVec2(header_width, 74.0f), ImGuiCond_Always);
@@ -6147,36 +6257,154 @@ work_result work(
 					ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 12.0f);
 					ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 7.0f));
 					ImGui::Begin("##md2_top_navigation", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar);
-					const std::array<std::string, 3> nav_titles = { "تنظیمات", "فروشگاه اسلحه", "اینونتوری" };
-					const float nav_button_width = (header_width - 32.0f) / 3.0f;
+					const std::array<std::string, 4> nav_titles = { "تنظیمات", "فروشگاه اسلحه", "اینونتوری", "بتل پس\n(در حال آپدیت)" };
+					const float nav_button_width = (header_width - 48.0f) / 6.0f;
 					for (int nav_index = 0; nav_index < static_cast<int>(nav_titles.size()); ++nav_index) {
 						if (nav_index > 0) ImGui::SameLine();
 						ImGui::PushID(nav_index);
-						const auto button_label = augs::arabic_text::shape_utf8(nav_titles[static_cast<std::size_t>(nav_index)] + "\n" + "در حال آپدیت");
-						if (ImGui::Button(button_label.c_str(), ImVec2(nav_button_width, 56.0f))) md2_active_menu_page = nav_index;
+						const auto label_text = nav_index == 0 ? nav_titles[static_cast<std::size_t>(nav_index)] + "\nدر حال آپدیت" : nav_titles[static_cast<std::size_t>(nav_index)];
+						const auto button_label = augs::arabic_text::shape_utf8(label_text);
+						if (ImGui::Button(button_label.c_str(), ImVec2(nav_button_width, 56.0f))) {
+							if (nav_index == 3) ImGui::OpenPopup("##md2_battlepass_notice");
+							else {
+								md2_active_menu_page = nav_index;
+								if (nav_index == 1 || nav_index == 2) start_md2_api_request("GET", "/api/med2/inventory", nlohmann::json::object());
+							}
+						}
 						ImGui::PopID();
 					}
+					if (ImGui::BeginPopup("##md2_battlepass_notice")) {
+						const auto notice = augs::arabic_text::shape_utf8("سیستم بتل پس و جوایز فصلی در آپدیت بعدی فعال خواهد شد");
+						ImGui::TextWrapped("%s", notice.c_str());
+						if (ImGui::Button("باشه")) ImGui::CloseCurrentPopup();
+						ImGui::EndPopup();
+					}
+					ImGui::SameLine();
+					ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.48f, 0.22f, 0.72f, 1.0f));
+					ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.64f, 0.34f, 0.88f, 1.0f));
+					md2_player_profile vip_profile;
+					{ std::lock_guard<std::mutex> lock(md2_profile_mutex); vip_profile = md2_profile; }
+					const auto vip_label = augs::arabic_text::shape_utf8(vip_profile.is_vip ? "اشتراک VIP فعال - " + std::to_string(vip_profile.vip_days_remaining) + " روز" : "اشتراک VIP");
+					if (ImGui::Button(vip_label.c_str(), ImVec2(nav_button_width, 56.0f))) { md2_gold_purchase_waiting_for_focus = true; md2_gold_purchase_saw_focus_loss = false; md2_profile_last_fetch_at = -1000.0; augs::open_url("https://middleeastdefense.ir"); }
+					ImGui::PopStyleColor(2);
+					ImGui::SameLine();
+					ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.72f, 0.48f, 0.08f, 1.0f));
+					ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.62f, 0.12f, 1.0f));
+					const auto buy_gold_label = augs::arabic_text::shape_utf8("خرید گلد");
+					if (ImGui::Button(buy_gold_label.c_str(), ImVec2(nav_button_width, 56.0f))) { md2_gold_purchase_waiting_for_focus = true; md2_gold_purchase_saw_focus_loss = false; augs::open_url("https://middleeastdefense.ir"); }
+					ImGui::PopStyleColor(2);
 					ImGui::End();
 					ImGui::PopStyleVar(2);
 					ImGui::PopStyleColor(2);
 					if (md2_active_menu_page >= 0) {
-						const auto modal_title = augs::arabic_text::shape_utf8(nav_titles[static_cast<std::size_t>(md2_active_menu_page)] + " — در حال آپدیت");
-						const auto modal_message = augs::arabic_text::shape_utf8("این بخش در آپدیت بعدی فعال خواهد شد");
 						const auto close_label = augs::arabic_text::shape_utf8("بستن");
 						ImGui::SetNextWindowPos(ImVec2(display.x * 0.5f, display.y * 0.5f), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-						ImGui::SetNextWindowSize(ImVec2(std::min(430.0f, display.x - 32.0f), 185.0f), ImGuiCond_Always);
+						ImGui::SetNextWindowSize(ImVec2(std::min(850.0f, display.x - 32.0f), std::min(680.0f, display.y - 32.0f)), ImGuiCond_Always);
 						ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.055f, 0.075f, 0.11f, 0.98f));
-						ImGui::Begin("##md2_coming_soon", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
-						ImGui::TextUnformatted(modal_title.c_str());
+						ImGui::Begin("##md2_store_inventory", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings);
+						const auto page_title = augs::arabic_text::shape_utf8(nav_titles[static_cast<std::size_t>(md2_active_menu_page)]);
+						ImGui::TextUnformatted(page_title.c_str());
+						ImGui::SameLine(ImGui::GetWindowWidth() - 135.0f);
+						if (ImGui::Button(close_label.c_str(), ImVec2(110.0f, 30.0f))) md2_active_menu_page = -1;
 						ImGui::Separator();
-						ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 16.0f);
-						ImGui::TextWrapped("%s", modal_message.c_str());
-						ImGui::SetCursorPosY(ImGui::GetWindowHeight() - 48.0f);
-						ImGui::SetCursorPosX((ImGui::GetWindowWidth() - 110.0f) * 0.5f);
-						if (ImGui::Button(close_label.c_str(), ImVec2(110.0f, 32.0f))) md2_active_menu_page = -1;
-						ImGui::End();
-						ImGui::PopStyleColor();
+						if (!md2_api_request_running.load() && md2_refresh_inventory_after_action) {
+							md2_refresh_inventory_after_action = false;
+							start_md2_api_request("GET", "/api/med2/inventory", nlohmann::json::object());
+						}
+						nlohmann::json data;
+						nlohmann::json last_response;
+						std::string api_error;
+						int profile_gold = 0;
+						int profile_md = 0;
+						{
+							std::lock_guard<std::mutex> lock(md2_profile_mutex);
+							profile_gold = md2_profile.gold;
+							profile_md = md2_profile.md;
+						}
+						{
+							std::lock_guard<std::mutex> lock(md2_inventory_mutex);
+							data = md2_inventory_data;
+							last_response = md2_api_last_response;
+							api_error = md2_api_error;
+						}
+						const auto buy_gold_label = augs::arabic_text::shape_utf8("خرید گلد");
+						ImGui::Text("Gold: %d    MD: %d", data.value("gold", profile_gold), data.value("md", profile_md));
+						ImGui::SameLine();
+						ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.72f, 0.48f, 0.08f, 1.0f));
+						ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.62f, 0.12f, 1.0f));
+						if (ImGui::Button(buy_gold_label.c_str())) {
+							md2_gold_purchase_waiting_for_focus = true;
+							md2_gold_purchase_saw_focus_loss = false;
+							augs::open_url("https://middleeastdefense.ir");
+						}
+						ImGui::PopStyleColor(2);
+						if (md2_api_request_running.load()) ImGui::TextUnformatted("در حال دریافت اطلاعات فروشگاه...");
+						if (last_response.contains("message") && last_response["message"].is_string()) { const auto success_message = augs::arabic_text::shape_utf8(last_response["message"].get<std::string>()); ImGui::TextColored(ImVec4(0.4f,1.0f,0.55f,1), "%s", success_message.c_str()); }
+						if (!api_error.empty()) { const auto message = augs::arabic_text::shape_utf8(api_error); ImGui::TextColored(ImVec4(1,0.35f,0.3f,1), "%s", message.c_str()); }
+						if (md2_active_menu_page == 1) {
+							ImGui::BeginChild("##md2_store_scroll", ImVec2(0, ImGui::GetContentRegionAvail().y), false);
+							const auto crate_title = augs::arabic_text::shape_utf8("صندوق اسلحه طلایی (3,500 گلد)");
+							ImGui::TextUnformatted(crate_title.c_str());
+							if (ImGui::Button("باز کردن صندوق — 3500 Gold") && !md2_api_request_running.load()) start_md2_api_request("POST", "/api/med2/shop/open-crate", nlohmann::json::object());
+							const auto odds = data.value("crate", nlohmann::json::object()).value("oddsSummary", std::string("محتویات احتمالی این صندوق: سکه MD (۲۵۰ تا ۶۰۰ عدد - شانس ۵۵٪) | اسلحه‌های ۱ روزه (شانس ۴۰٪) | اسلحه‌های ۲ روزه (شانس ۴.۵٪) | جک‌پات اسلحه ۳۰ روزه (شانس ۰.۵٪)"));
+							const auto odds_visual = augs::arabic_text::shape_utf8(odds);
+							ImGui::TextWrapped("%s", odds_visual.c_str());
+							if (last_response.contains("rewardType")) {
+								std::string reward = last_response.value("rewardType", std::string()) == "md" ? "برنده شدی: " + std::to_string(last_response.value("mdGained", 0)) + " MD" : "تبریک! " + last_response.value("rewardName", std::string("اسلحه")) + " — " + std::to_string(last_response.value("durationDays", 0)) + " روز";
+								const auto visual_reward = augs::arabic_text::shape_utf8(reward);
+								ImGui::TextColored(ImVec4(0.4f,1.0f,0.55f,1), "%s", visual_reward.c_str());
+							}
+							ImGui::Separator();
+							const auto booster_title = augs::arabic_text::shape_utf8("بوستر ۲ برابر XP و MD");
+							ImGui::TextUnformatted(booster_title.c_str());
+							if (ImGui::Button("۷ روزه — 12,000 Gold") && !md2_api_request_running.load()) start_md2_api_request("POST", "/api/med2/shop/buy-booster", {{"boosterId", "booster_7d"}});
+							ImGui::SameLine();
+							if (ImGui::Button("۳۰ روزه — 38,000 Gold") && !md2_api_request_running.load()) start_md2_api_request("POST", "/api/med2/shop/buy-booster", {{"boosterId", "booster_30d"}});
+							/* IDs are constrained to the test_scene_flavour_ids.h shootable-weapons enum; ak47 is the API slug for BAKA47. */
+							static const std::array<std::string, 29> engine_weapon_ids = { "bilmer2000", "bilmik", "baka47", "ak47", "lews", "kek9", "sn69", "ao44", "calico", "warx", "pro90", "amplifier_arm", "datum", "elon", "blunaz", "gradobicie", "bulwark", "szczur", "zamiec", "szturm", "deagle", "awka", "bulldup2000", "galilea", "vindicator", "hunter", "cyberspray", "covert", "szkwal" };
+							const auto draw_stat = [](const char* label, int value) { const auto visual_label = augs::arabic_text::shape_utf8(label); ImGui::TextUnformatted(visual_label.c_str()); ImGui::SameLine(150.0f); ImGui::ProgressBar(std::clamp(value, 0, 100) / 100.0f, ImVec2(170.0f, 14.0f)); };
+							const auto catalog = data.value("catalog", nlohmann::json::array());
+							for (const auto& weapon : catalog) {
+								const auto weapon_id = weapon.value("weaponId", std::string());
+								if (std::find(engine_weapon_ids.begin(), engine_weapon_ids.end(), weapon_id) == engine_weapon_ids.end()) continue;
+								const auto name = augs::arabic_text::shape_utf8(weapon.value("name", weapon_id));
+								ImGui::Separator(); ImGui::TextUnformatted(name.c_str());
+								const auto stats = weapon.value("stats", nlohmann::json::object());
+								draw_stat("قدرت تخریب", stats.value("damage", 0)); draw_stat("دقت", stats.value("accuracy", 0)); draw_stat("نرخ شلیک", stats.value("fireRate", 0)); draw_stat("سرعت حرکت", stats.value("mobility", 0));
+								const auto prices = weapon.value("prices", nlohmann::json::object());
+								for (const auto* duration : { "1d", "2d", "7d", "30d" }) {
+									const auto price = prices.value(duration, nlohmann::json::object());
+									ImGui::PushID((weapon_id + duration).c_str());
+									for (const auto* currency : { "gold", "md" }) {
+										const auto label = std::string(duration) + " " + currency + " " + std::to_string(price.value(currency, 0));
+										if (ImGui::Button(label.c_str()) && !md2_api_request_running.load()) start_md2_api_request("POST", "/api/med2/shop/buy-weapon", {{"weaponId", weapon_id}, {"duration", duration}, {"currency", currency}});
+										if (currency == std::string("gold")) ImGui::SameLine();
+									}
+									ImGui::PopID();
+								}
+							}
+						ImGui::EndChild();
 					}
+					else if (md2_active_menu_page == 2) {
+						const auto inventory = data.value("inventory", nlohmann::json::array());
+						std::array<std::string, 3> slots = { "—", "—", "—" };
+						for (const auto& item : inventory) if (item.value("isEquipped", false) && !item.value("isExpired", false)) {
+							const auto slot = item.value("slot", std::string()); const auto name = item.value("name", item.value("weaponId", std::string("—")));
+							if (slot == "primary") slots[0] = name; else if (slot == "pistol") slots[1] = name; else if (slot == "melee") slots[2] = name;
+						}
+						const auto loadout_label = augs::arabic_text::shape_utf8("لوداوت فعال — اصلی: " + slots[0] + " | کلت: " + slots[1] + " | چاقو: " + slots[2]); ImGui::TextWrapped("%s", loadout_label.c_str());
+						for (const auto& item : inventory) {
+							const auto name = item.value("name", item.value("weaponId", std::string("سلاح")));
+							const bool permanent = item.value("isPermanent", false); const bool expired = item.value("isExpired", false);
+							const auto seconds = item.contains("remainingSeconds") && item["remainingSeconds"].is_number() ? item["remainingSeconds"].get<int64_t>() : int64_t(0);
+							const auto state = permanent ? std::string("دائمی") : expired ? std::string("منقضی شده") : "باقی‌مانده: " + std::to_string(seconds / 86400) + " روز و " + std::to_string((seconds % 86400) / 3600) + " ساعت";
+							const auto color = permanent ? ImVec4(0.35f,1,0.45f,1) : expired ? ImVec4(1,0.3f,0.3f,1) : ImVec4(1,0.8f,0.25f,1);
+							const auto visual = augs::arabic_text::shape_utf8(name + " — " + state); ImGui::TextColored(color, "%s", visual.c_str());
+							if (!expired && ImGui::Button(("انتخاب برای بازی / Equip##" + item.value("weaponId", std::string())).c_str()) && !md2_api_request_running.load()) start_md2_api_request("POST", "/api/med2/inventory/equip", {{"weaponId", item.value("weaponId", std::string())}});
+						}
+					}
+				ImGui::End(); ImGui::PopStyleColor();
+				}
 				}
 				if (!md2_nickname_pending && !has_current_setup() && has_main_menu() && !browse_servers_gui.dedicated_view) {
 					md2_player_profile profile;
@@ -6226,6 +6454,7 @@ work_result work(
 					ImGui::PushClipRect(nickname_pos, ImVec2(p.x + s.x - 48.0f, p.y + 62.0f), true);
 					ImGui::TextUnformatted(visual_nickname.c_str());
 					ImGui::PopClipRect();
+					if (profile.is_admin) draw->AddText(ImVec2(nickname_pos.x + nickname_size.x + 4.0f, nickname_pos.y), IM_COL32(255, 72, 72, 255), "[DEV]");
 					ImGui::SetWindowFontScale(1.0f);
 
 					const float verify_x = std::min(nickname_pos.x + nickname_size.x + 15.0f, p.x + s.x - 27.0f);
@@ -6733,6 +6962,9 @@ work_result work(
 #if BUILD_NETWORKING
 				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
+				if (!browse_servers_gui.refresh_in_progress()) {
+					browse_servers_gui.refresh_server_list(get_browse_servers_input());
+				}
 #endif
 
 				break;
@@ -6855,6 +7087,9 @@ work_result work(
 #if BUILD_NETWORKING
 				browse_servers_gui.dedicated_view = true;
 				browse_servers_gui.open();
+				if (!browse_servers_gui.refresh_in_progress()) {
+					browse_servers_gui.refresh_server_list(get_browse_servers_input());
+				}
 #endif
 				break;
 
@@ -8741,6 +8976,21 @@ work_result work(
 					return false;
 				});
 
+				std::vector<std::string> vip_nicknames;
+				visit_current_setup([&vip_nicknames](const auto& setup) {
+					if constexpr (requires { setup.find_player_metas(); }) {
+						const auto* metas = setup.find_player_metas();
+						if (metas == nullptr) return;
+						setup.on_mode_with_input([&vip_nicknames, metas](const auto& mode, const auto&) {
+							if constexpr (requires { mode.players; }) {
+								for (const auto& [player_id, player] : mode.players) {
+									if (player_id.value < metas->size() && std::string((*metas)[player_id.value].synced.badge) == "VIP") vip_nicknames.emplace_back(player.session.nickname);
+								}
+							}
+						});
+					}
+				});
+
 				return illuminated_rendering_input {
 					{ viewed_character, cone },
 					get_camera_requested_fow_expansion(),
@@ -8773,6 +9023,7 @@ work_result work(
 					viewing_config.damage_indication,
 					cached_visibility.light_requests,
 					viewing_config.streamer_mode && viewing_config.streamer_mode_flags.inworld_hud,
+					vip_nicknames,
 					std::addressof(minimap_transform),
 					thread_pool,
 					streaming.portal_swirl_data ? std::addressof(*streaming.portal_swirl_data) : nullptr

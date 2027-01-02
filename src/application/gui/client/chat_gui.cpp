@@ -1,5 +1,6 @@
 #include <cstddef>
 #include "augs/string/localization.h"
+#include "augs/string/arabic_text.h"
 #include "application/gui/client/chat_gui.h"
 #include "augs/misc/imgui/imgui_scope_wrappers.h"
 #include "augs/misc/imgui/imgui_control_wrappers.h"
@@ -274,6 +275,10 @@ bool chat_gui_state::perform_input_bar(const client_chat_settings& vars) {
 		return false;
 	}
 
+	ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.035f, 0.045f, 0.065f, 0.96f));
+	ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.08f, 0.10f, 0.14f, 1.0f));
+	auto chat_style_guard = augs::scope_guard([]() { ImGui::PopStyleColor(2); });
+
 	const auto screen_size = vec2i(ImGui::GetIO().DisplaySize);
 
 	const auto size = vec2 {
@@ -441,7 +446,7 @@ void chat_gui_state::draw_recent_messages(
 
 		const auto author_text = entry.get_author_string(streamer_mode && !entry.is_my_message);
 
-		auto message = entry.message;
+		auto message = augs::arabic_text::shape_utf8(entry.message);
 
 		if (streamer_mode) {
 			if (entry.is_user_message && !entry.is_my_message) {
@@ -453,7 +458,7 @@ void chat_gui_state::draw_recent_messages(
 		const auto author_col = entry.overridden_message_color == rgba::zero ? faction_col : entry.overridden_message_color;
 		const auto message_col =
 			entry.overridden_message_color == rgba::zero ?
-			(entry.author.empty() ? faction_col : white) :
+			(entry.author.empty() ? faction_col : entry.author_badge == "VIP" ? rgba(255, 222, 120, 255) : white) :
 			entry.overridden_message_color
 		;
 

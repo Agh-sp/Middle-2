@@ -1,4 +1,5 @@
 #include <cstddef>
+#include <algorithm>
 #include "rendering_scripts.h"
 #include "game/cosmos/cosmos.h"
 #include "game/detail/entity_handle_mixins/inventory_mixin.hpp"
@@ -88,6 +89,9 @@ void draw_sentiences_hud(const draw_sentiences_hud_input in) {
 
 		auto displayed_nickname = [&]() {
 			auto nickname = get_bbcoded_entity_name(drawn_character);
+			const auto base_nickname = std::string(nickname);
+			const bool is_vip = std::find(in.vip_nicknames.begin(), in.vip_nicknames.end(), base_nickname) != in.vip_nicknames.end();
+			if (is_vip) nickname = "[VIP] " + base_nickname;
 
 			if (in.streamer_mode || augs::has_profanity(nickname, true)) {
 				nickname = augs::localization::tr("chat.player", "Player");
@@ -161,7 +165,8 @@ void draw_sentiences_hud(const draw_sentiences_hud_input in) {
 					return formatted_string();
 				}
 
-				return formatted_string { displayed_nickname(), { in.gui_font, bar_color } };
+				const auto text_color = std::find(in.vip_nicknames.begin(), in.vip_nicknames.end(), std::string(get_bbcoded_entity_name(drawn_character))) != in.vip_nicknames.end() ? rgba(255, 220, 112, 255) : bar_color;
+				return formatted_string { displayed_nickname(), { in.gui_font, text_color } };
 			}();
 
 			const auto nickname_bbox = get_text_bbox(nickname_text);

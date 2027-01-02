@@ -6,6 +6,7 @@
 #include <optional>
 #include <random>
 #include <array>
+#include <tuple>
 #include <string>
 #include <mutex>
 #include <sodium.h>
@@ -2446,7 +2447,7 @@ void server_setup::push_report_match_webhook(const messages::match_summary_messa
 		report["players"] = nlohmann::json::array();
 		const bool first_team_won = summary.losers_abandoned || summary.first_team_score > summary.second_team_score;
 		const bool second_team_won = !summary.losers_abandoned && summary.second_team_score > summary.first_team_score;
-		auto append_players = [&](const auto& players, const bool won) {
+		auto append_players = [&report](const auto& players, const bool won) {
 			for (const auto& player : players) {
 				if (player.nickname.empty()) {
 					continue;
@@ -3812,6 +3813,189 @@ std::optional<admin_profile> server_setup::find_admin_profile_of(const std::stri
 	return ::find_admin_profile(private_vars.admin_profiles, account_id);
 }
 
+static std::string md2_primary_resource_id(const std::string& weapon_id) {
+	if (weapon_id == "ak47") return "baka47";
+	static const std::array<const char*, 27> valid_ids = {
+		"baka47", "lews", "kek9", "sn69", "ao44", "calico", "warx", "pro90", "datum", "elon", "blunaz",
+		"gradobicie", "bulwark", "szczur", "zamiec", "szturm", "awka", "bulldup2000", "galilea", "vindicator",
+		"hunter", "cyberspray", "covert", "szkwal", "bilmer2000", "bilmik", "amplifier_arm"
+	};
+	for (const auto* candidate : valid_ids) {
+		if (weapon_id == candidate) return weapon_id;
+	}
+	return {};
+}
+
+void server_setup::request_md2_inventory_for(const std::string& nickname, const bool force_refresh) {
+	if (nickname.empty()) return;
+	uint64_t request_generation = 0;
+	{
+		std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex);
+		const auto cached = md2_inventory_profile_cache.find(nickname);
+		if (!force_refresh && cached != md2_inventory_profile_cache.end() && cached->second.fetched) return;
+		if (!md2_inventory_requests_in_flight.insert(nickname).second) return;
+		if (force_refresh && cached != md2_inventory_profile_cache.end()) {
+			cached->second.fetched = false;
+			md2_site_auth_refresh_pending = true;
+		}
+		request_generation = ++md2_inventory_generations[nickname];
+	}
+#if BUILD_OPENSSL && !PLATFORM_WEB
+	push_notification_job([this, nickname, request_generation]() -> std::string {
+		md2_inventory_profile_cache_entry profile;
+		bool success = false;
+		try {
+			httplib::SSLClient client("middleeastdefense.ir");
+			client.set_connection_timeout(4, 0);
+			client.set_read_timeout(5, 0);
+			client.set_write_timeout(4, 0);
+			httplib::Params query;
+			query.emplace("nickname", nickname);
+			httplib::Headers headers;
+			if (const auto* secret = std::getenv("MD2_SERVER_SECRET"); secret != nullptr && *secret != '\0') {
+				headers.emplace("X-MD2-Server-Secret", secret);
+			}
+			const auto response = client.Get("/api/med2/inventory", query, headers);
+			if (response && response->status == 200) {
+				const auto body = nlohmann::json::parse(response->body, nullptr, false);
+				if (body.is_object() && body.value("ok", false)) {
+					const nlohmann::json* account = &body;
+					if (body.contains("profile") && body["profile"].is_object()) account = &body["profile"];
+					else if (body.contains("account") && body["account"].is_object()) account = &body["account"];
+					profile.is_admin = body.value("isAdmin", account->value("isAdmin", false));
+					profile.is_vip = body.value("isVip", account->value("isVip", false));
+					profile.vip_days_remaining = body.value("vipDaysRemaining", account->value("vipDaysRemaining", 0));
+					if (body.contains("inventory") && body["inventory"].is_array()) {
+						for (const auto& item : body["inventory"]) {
+							if (!item.is_object() || item.value("slot", std::string()) != "primary") continue;
+							if (!item.value("isEquipped", false) || item.value("isExpired", true)) continue;
+							profile.primary_weapon_resource_id = md2_primary_resource_id(item.value("weaponId", std::string()));
+							if (!profile.primary_weapon_resource_id.empty()) break;
+						}
+					}
+					profile.fetched = true;
+					success = true;
+				}
+			}
+		}
+		catch (const std::exception& e) {
+			LOG("MD2 inventory lookup failed for %x: %x", nickname, e.what());
+		}
+		{
+			std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex);
+			if (md2_inventory_generations[nickname] == request_generation) {
+				md2_inventory_requests_in_flight.erase(nickname);
+				if (success) {
+					md2_inventory_profile_cache[nickname] = profile;
+					md2_inventory_applied_round_by_nickname.erase(nickname);
+				}
+				md2_site_auth_refresh_pending = true;
+			}
+		}
+		return success ? "MD2 inventory loaded for " + nickname : "MD2 inventory unavailable for " + nickname;
+	});
+#else
+	(void)request_generation;
+	std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex);
+	md2_inventory_requests_in_flight.erase(nickname);
+#endif
+}
+
+bool server_setup::md2_site_admin_for(const std::string& nickname) const {
+	std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex);
+	const auto found = md2_inventory_profile_cache.find(nickname);
+	return found != md2_inventory_profile_cache.end() && found->second.fetched && found->second.is_admin;
+}
+
+void server_setup::append_md2_loadout_commands(mode_entropy_general& general) {
+	const auto active_player_rounds = get_arena_handle().on_mode_with_input([](const auto& mode, const auto&) {
+		std::vector<std::pair<std::string, uint32_t>> result;
+		if constexpr(std::is_same_v<remove_cref<decltype(mode)>, arena_mode>) {
+			const auto round = mode.get_current_round_number();
+			for (const auto& [id, player] : mode.players) {
+				(void)id;
+				if (!player.is_bot) result.emplace_back(std::string(player.session.nickname), round);
+			}
+		}
+		return result;
+	});
+	for (const auto& [nickname, round] : active_player_rounds) {
+		bool should_refresh = false;
+		{
+			std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex);
+			auto last_requested = md2_inventory_last_requested_round_by_nickname.find(nickname);
+			if (last_requested == md2_inventory_last_requested_round_by_nickname.end() || last_requested->second != round) {
+				md2_inventory_last_requested_round_by_nickname[nickname] = round;
+				should_refresh = true;
+			}
+		}
+		if (should_refresh) request_md2_inventory_for(nickname, true);
+	}
+
+	std::unordered_map<std::string, md2_inventory_profile_cache_entry> cached_profiles;
+	{
+		std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex);
+		cached_profiles = md2_inventory_profile_cache;
+	}
+
+	if (md2_site_auth_refresh_pending.exchange(false)) {
+		update_badges();
+	}
+
+	struct candidate_loadout {
+		std::string nickname;
+		std::string primary;
+		uint32_t round = 0;
+		entity_id character;
+	};
+	const auto candidates = get_arena_handle().on_mode_with_input([&cached_profiles](const auto& mode, const auto& input) {
+		std::vector<candidate_loadout> result;
+		if constexpr(std::is_same_v<remove_cref<decltype(mode)>, arena_mode>) {
+			const auto round = mode.get_current_round_number();
+			for (const auto& [id, player] : mode.players) {
+				(void)id;
+				if (player.is_bot || !player.controlled_character_id.is_set()) continue;
+				const auto name = std::string(player.session.nickname);
+				const auto profile = cached_profiles.find(name);
+				if (profile == cached_profiles.end() || !profile->second.fetched) continue;
+				if (!input.cosm[player.controlled_character_id].alive()) continue;
+				result.push_back({ name, profile->second.primary_weapon_resource_id, round, player.controlled_character_id });
+			}
+		}
+		return result;
+	});
+
+	std::string commands;
+	std::vector<std::tuple<std::string, uint32_t, entity_id>> scheduled;
+	{
+		std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex);
+		for (const auto& candidate : candidates) {
+			const auto last = md2_inventory_applied_round_by_nickname.find(candidate.nickname);
+			if (last != md2_inventory_applied_round_by_nickname.end() && last->second == std::make_pair(candidate.round, candidate.character)) continue;
+			if (candidate.nickname.find_first_of("\"\r\n") != std::string::npos) continue;
+			commands += "eq \"" + candidate.nickname + "\" mini_knife deagle";
+			if (!candidate.primary.empty()) commands += " " + candidate.primary;
+			commands += "\n";
+			scheduled.emplace_back(candidate.nickname, candidate.round, candidate.character);
+		}
+	}
+
+	if (commands.empty()) return;
+	if (std::holds_alternative<std::monostate>(general.special_command)) {
+		general.special_command = commands;
+	}
+	else if (auto* existing = std::get_if<custom_game_commands_string_type>(&general.special_command)) {
+		*existing += commands;
+	}
+	else {
+		return;
+	}
+	{
+		std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex);
+		for (const auto& [nickname, round, character] : scheduled) md2_inventory_applied_round_by_nickname[nickname] = { round, character };
+	}
+}
+
 std::string server_setup::calc_badge(const std::string& account_id) const {
 	if (account_id.empty()) {
 		return "";
@@ -3827,10 +4011,7 @@ std::string server_setup::calc_badge(const std::string& account_id) const {
 		return profile->badge;
 	}
 
-	if (::is_developer_account(account_id)) {
-		return "DEV";
-	}
-
+	/* Site/developer badges are never inferred from a nickname or a hard-coded account list. */
 	if (profile.has_value()) {
 		return "ADMIN";
 	}
@@ -3896,21 +4077,7 @@ void server_setup::update_badges() {
 	for_each_id_and_client([&](const auto id, auto& c) {
 		const bool integrated = is_integrated() && id == get_integrated_client_id();
 		const auto& account_id = integrated ? integrated_account_id : c.admin_account;
-		const auto new_badge = clan_name_type([&]() {
-			const auto badge = calc_badge(account_id);
-
-#if !IS_PRODUCTION_BUILD
-			/*
-				Whoever hosts with a development build is a developer.
-			*/
-
-			if (integrated && badge.empty()) {
-				return std::string("DEV");
-			}
-#endif
-
-			return badge;
-		}());
+		const auto new_badge = clan_name_type(md2_site_admin_for(c.get_nickname()) ? "DEV" : ([&]() { std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex); const auto profile = md2_inventory_profile_cache.find(std::string(c.get_nickname())); return profile != md2_inventory_profile_cache.end() && profile->second.fetched && profile->second.is_vip ? std::string("VIP") : calc_badge(account_id); })());
 
 		if (c.badge != new_badge) {
 			c.badge = new_badge;
@@ -4450,6 +4617,17 @@ void server_setup::unset_client(const client_id_type& id) {
 	if (clients[id].is_set()) {
 		LOG("Client disconnected. Details:\n%x", describe_client(id));
 
+		{
+			const auto nickname = std::string(clients[id].get_nickname());
+			std::lock_guard<std::mutex> lock(*md2_inventory_cache_mutex);
+			++md2_inventory_generations[nickname];
+			md2_inventory_requests_in_flight.erase(nickname);
+			md2_inventory_profile_cache.erase(nickname);
+			md2_inventory_last_requested_round_by_nickname.erase(nickname);
+			md2_inventory_applied_round_by_nickname.erase(nickname);
+			md2_site_auth_refresh_pending = true;
+		}
+
 		leave_open_match(clients[id].authenticated_id);
 
 		if (webrtc_server) {
@@ -4924,6 +5102,8 @@ void server_setup::advance_clients_state() {
 			if (final_nickname.empty()) {
 				return false;
 			}
+
+			request_md2_inventory_for(final_nickname);
 
 			mode_entropy_general cmd;
 
@@ -6208,19 +6388,14 @@ rcon_level_type server_setup::get_rcon_level(const client_id_type& id) const {
 
 	const auto& c = clients[id];
 
-	/*
-		The admin profile of an authenticated client authorizes it without any password.
-	*/
+	/* A site administrator is trusted only after the server-side account lookup completed. */
+	if (md2_site_admin_for(c.get_nickname())) {
+		return rcon_level_type::MASTER;
+	}
 
-	const auto profile_level = [&]() {
-		if (const auto profile = find_admin_profile_of(c.admin_account); profile.has_value()) {
-			return profile->rcon_level;
-		}
-
-		return rcon_level_type::DENIED;
-	}();
-
-	return profile_level;
+	/* Remote server controls require the site-side admin claim; ordinary RCON config alone
+	   cannot grant the MD2 Server Control panel. */
+	return rcon_level_type::DENIED;
 }
 
 static constexpr uint32_t max_wrong_passwords_per_minute_v = 5;

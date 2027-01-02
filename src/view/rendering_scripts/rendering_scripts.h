@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include <string>
 #include <vector>
 
 #include "augs/graphics/vertex.h"
@@ -90,6 +91,7 @@ struct draw_sentiences_hud_input {
 	const std::function<bool(const_entity_handle)> is_reasonably_in_view;
 	const bool streamer_mode;
 	const bool viewer_is_spectator;
+	const std::vector<std::string>& vip_nicknames;
 };
 
 struct draw_explosion_body_highlights_input {

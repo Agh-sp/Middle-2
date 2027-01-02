@@ -1,5 +1,6 @@
 #include <cstddef>
 #include <cstdint>
+#include <charconv>
 #include <stdexcept>
 #include "augs/string/hex.h"
 #include "augs/misc/future.h"
@@ -251,6 +252,13 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
 				const auto& field = value[key];
 				if (field.IsUint()) return field.GetUint();
 				if (field.IsInt() && field.GetInt() >= 0) return static_cast<uint32_t>(field.GetInt());
+				if (field.IsString()) {
+					const auto* begin = field.GetString();
+					const auto* end = begin + field.GetStringLength();
+					uint32_t parsed = 0;
+					const auto result = std::from_chars(begin, end, parsed);
+					if (result.ec == std::errc() && result.ptr == end) return parsed;
+				}
 				return 0;
 			};
 
@@ -267,7 +275,16 @@ static std::vector<server_list_entry> to_server_list(const augs::http_response& 
 				host_with_default_port address_input;
 				address_input.address = endpoint;
 				address_input.default_port = DEFAULT_GAME_PORT_V;
+#if BUILD_NATIVE_SOCKETS
+				const auto resolved_address = ::resolve_address(address_input);
+				if (resolved_address.result != resolve_result_type::OK) {
+					LOG("Ignoring server-list JSON entry with an unresolvable address: %x (%x)", endpoint, resolved_address.report());
+					continue;
+				}
+				const auto address = std::optional<netcode_address_t>(resolved_address.addr);
+#else
 				const auto address = ::find_netcode_addr(address_input);
+#endif
 				if (!address) {
 					LOG("Ignoring server-list JSON entry with an invalid address: %x", endpoint);
 					continue;
@@ -1910,6 +1927,23 @@ void browse_servers_gui_state::advance_list(const browse_servers_input& in) {
 		const auto response = augs::get_once(data->future_response);
 		auto new_list = ::to_server_list(response, error_message);
 
+		if (!error_message.empty() && dedicated_view) {
+			/* Keep the six public MD2 rooms joinable during a transient directory outage. */
+			auto fallback_response = response;
+			fallback_response.status = 200;
+			fallback_response.error.clear();
+			fallback_response.body = R"({"servers":[
+				{"name":"اتاق خاورمیانه 1","address":"188.212.97.74:54010","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 2","address":"188.212.97.74:54011","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 3","address":"188.212.97.74:54012","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 4","address":"188.212.97.74:54013","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 5","address":"188.212.97.74:54014","map":"de_silo","mode":"Arena"},
+				{"name":"اتاق خاورمیانه 6","address":"188.212.97.74:54015","map":"de_silo","mode":"Arena"}
+			]})";
+			error_message.clear();
+			new_list = ::to_server_list(fallback_response, error_message);
+		}
+
 		if (error_message.empty()) {
 			server_list = std::move(new_list);
 			fresh_list_arrived = true;
@@ -1964,42 +1998,65 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 	cached_favorite_heartbeats.load_once(in.list_cache_path.parent_path() / "favorite_heartbeats.json");
 	update_favorite_only_list(in.favorites);
 
-	if (!show) {
-		if (dedicated_view) {
+	if (dedicated_view) {
 		requested_connection.reset();
 		const auto display = ImGui::GetIO().DisplaySize;
-		ImGui::SetWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-		ImGui::SetWindowSize(display, ImGuiCond_Always);
+		ImGui::SetNextWindowPos(ImVec2(40.0f, 40.0f), ImGuiCond_Always);
+		ImGui::SetNextWindowSize(ImVec2(std::max(80.0f, display.x - 80.0f), std::max(80.0f, display.y - 80.0f)), ImGuiCond_Always);
+		constexpr auto browser_window_flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
+		// Font 0 is the primary atlas font built with the game's configured Arabic glyph ranges.
+		ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[0]);
+		ImGui::Begin("##md2_server_browser", nullptr, browser_window_flags);
+		const auto browser_pos = ImGui::GetWindowPos();
+		const auto browser_size = ImGui::GetWindowSize();
+		auto close_browser_window = []() {
+			ImGui::End();
+			ImGui::PopFont();
+		};
 		auto leave_browser = [&]() {
 			close();
 			dedicated_view = false;
 			request_return_to_main_menu = true;
 		};
 		if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
+			close_browser_window();
 			leave_browser();
 			return false;
 		}
 
 		const auto back_label = augs::arabic_text::shape_utf8("بازگشت به منوی اصلی");
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, 18.0f));
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 24.0f, browser_pos.y + 18.0f));
 		{
 			auto back_style = scoped_button_colors({ rgba(35, 145, 82, 255), rgba(48, 180, 101, 255), rgba(24, 108, 62, 255) });
 			if (ImGui::Button(back_label.c_str(), ImVec2(300.0f, 54.0f))) {
+				close_browser_window();
 				leave_browser();
 				return false;
 			}
 		}
-		ImGui::SetCursorScreenPos(ImVec2(348.0f, 18.0f));
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 348.0f, browser_pos.y + 18.0f));
 		const auto refresh_label = augs::arabic_text::shape_utf8("به‌روزرسانی لیست");
 		if (ImGui::Button(refresh_label.c_str(), ImVec2(220.0f, 54.0f))) refresh_server_list(in);
 		const auto title = augs::arabic_text::shape_utf8("ورود به سرور — اتاق‌های فعال");
-		ImGui::SetCursorScreenPos(ImVec2(590.0f, 28.0f));
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 590.0f, browser_pos.y + 18.0f));
+		{
+			const auto create_room_label = augs::arabic_text::shape_utf8("ساخت اتاق جدید");
+			auto create_style = scoped_button_colors({ rgba(35, 145, 82, 255), rgba(48, 180, 101, 255), rgba(24, 108, 62, 255) });
+			if (ImGui::Button(create_room_label.c_str(), ImVec2(210.0f, 54.0f))) {
+				request_create_room = true;
+				close_browser_window();
+				close();
+				dedicated_view = false;
+				return false;
+			}
+		}
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 820.0f, browser_pos.y + 28.0f));
 		ImGui::TextUnformatted(title.c_str());
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, 84.0f));
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 24.0f, browser_pos.y + 84.0f));
 		ImGui::Separator();
-		ImGui::SetCursorScreenPos(ImVec2(24.0f, 102.0f));
-		const float body_height = std::max(120.0f, display.y - 126.0f);
-		if (ImGui::BeginChild("##active_room_list_scroll", ImVec2(display.x - 48.0f, body_height), true)) {
+		ImGui::SetCursorScreenPos(ImVec2(browser_pos.x + 24.0f, browser_pos.y + 102.0f));
+		const float body_height = std::max(80.0f, browser_size.y - 126.0f);
+		if (ImGui::BeginChild("##active_room_list_scroll", ImVec2(browser_size.x - 48.0f, body_height), true)) {
 			if (!error_message.empty()) {
 				const auto visual_error = augs::arabic_text::shape_utf8(error_message);
 				ImGui::TextWrapped("%s", visual_error.c_str());
@@ -2053,6 +2110,7 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 			}
 		}
 		ImGui::EndChild();
+		close_browser_window();
 		if (requested_connection.has_value()) {
 			in.client_connect = *requested_connection;
 			in.displayed_connecting_server_name = displayed_connecting_server_name;
@@ -2060,8 +2118,8 @@ bool browse_servers_gui_state::perform(const browse_servers_input in) {
 		}
 		return false;
 	}
-		return false;
-	}
+
+	if (!show) return false;
 
 	/*
 		What went wrong with the server list - above all the tabs, which show what they can meanwhile.

@@ -95,7 +95,7 @@ struct editor_bomb_defusal_mode {
 	static constexpr bool json_serialize_in_parent = true;
 
 	// GEN INTROSPECTOR struct editor_bomb_defusal_mode
-	uint32_t max_team_score = 16;
+	uint32_t max_team_score = 9;
 	uint8_t default_bot_quota = 10;
 
 	uint32_t warmup_time = 15;

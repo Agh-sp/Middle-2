@@ -110,6 +110,7 @@ void enqueue_illuminated_rendering_jobs(
 	const auto pre_step_crosshair_displacement = in.pre_step_crosshair_displacement;
 
 	const auto& viewed_character = in.camera.viewed_character;
+	const auto vip_nicknames = in.vip_nicknames;
 	const auto potential_interaction = viewed_character.alive() ? ::query_use_interaction(viewed_character) : std::optional<use_interaction_variant>();
 
 	const auto viewed_character_transform = viewed_character ? viewed_character.find_viewing_transform(interp) : std::optional<transformr>();
@@ -195,7 +196,7 @@ void enqueue_illuminated_rendering_jobs(
 		return augs::line_drawer_with_default { dedicated[d].lines, necessarys.at(assets::necessary_image_id::BLANK) };
 	};
 
-	auto sentience_hud_job = [viewer_is_spectator, draw_enemy_silhouettes, &cosm, considered_fow, streamer_mode, cone, real_global_time_seconds, settings, &necessarys, &dedicated, queried_cone, &visible, viewed_character, &interp, &gui_font, indicator_meta, fog_of_war_effective, pre_step_crosshair_displacement, &damage_indication, damage_indication_settings]() {
+	auto sentience_hud_job = [viewer_is_spectator, draw_enemy_silhouettes, &cosm, considered_fow, streamer_mode, cone, real_global_time_seconds, settings, &necessarys, &dedicated, queried_cone, &visible, viewed_character, &interp, &gui_font, indicator_meta, fog_of_war_effective, pre_step_crosshair_displacement, &damage_indication, damage_indication_settings, vip_nicknames]() {
 		(void)fog_of_war_effective;
 		augs::constant_size_vector<requested_sentience_meter, 3> requested_meters;
 
@@ -296,7 +297,8 @@ void enqueue_illuminated_rendering_jobs(
 			indicator_meta,
 			is_reasonably_in_view,
 			streamer_mode,
-			viewer_is_spectator
+			viewer_is_spectator,
+			vip_nicknames
 		};
 
 		draw_sentiences_hud(input);

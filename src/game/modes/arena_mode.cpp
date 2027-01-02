@@ -228,8 +228,6 @@ void arena_mode::init_spawned(
 ) {
 	auto& cosm = in.cosm;
 	const auto handle = cosm[id];
-	const auto& faction_rules = in.rules.factions[handle.get_official_faction()];
-
 	auto access = allocate_new_entity_access();
 
 	handle.dispatch_on_having_all<components::sentience>([&](const auto& typed_handle) {
@@ -412,15 +410,19 @@ void arena_mode::init_spawned(
 			if (const auto transfers = typed_handle.template find<components::item_slot_transfers>()) {
 				transfers->num_incoming_transfers = transferred->num_incoming_transfers;
 			}
+
+			requested_equipment base_loadout;
+			base_loadout.weapon = to_entity_flavour_id(test_melee_weapons::MINI_KNIFE);
+			base_loadout.other_equipment.push_back({ 1, to_entity_flavour_id(test_shootable_weapons::DEAGLE) });
+			base_loadout.generate_for(access, typed_handle, step, 1);
 		}
 		else {
-			const auto& eq =
-				state == arena_mode_state::WARMUP
-				? faction_rules.warmup_initial_eq
-				: faction_rules.round_start_eq
-			;
-
-			eq.generate_for(access, typed_handle, step, 1);
+			/* Every Arena spawn starts with the MD2 baseline; a server-synchronized inventory command
+			   adds the one currently equipped, valid primary weapon after its account lookup completes. */
+			requested_equipment base_loadout;
+			base_loadout.weapon = to_entity_flavour_id(test_melee_weapons::MINI_KNIFE);
+			base_loadout.other_equipment.push_back({ 1, to_entity_flavour_id(test_shootable_weapons::DEAGLE) });
+			base_loadout.generate_for(access, typed_handle, step, 1);
 		}
 
 		::resurrect(step, typed_handle, in.rules.spawn_protection_ms);
@@ -1424,49 +1426,9 @@ arena_mode::round_transferred_players arena_mode::make_transferred_players(const
 				pm.saved_spells = sentience->learnt_spells;
 			}
 
-			if (const auto transfers = handle.find<components::item_slot_transfers>()) {
-				pm.num_incoming_transfers = transfers->num_incoming_transfers;
-			}
-
-			auto& eq = pm.saved_eq;
-			auto& items = eq.items;
+			/* Inventory loadouts are re-applied by the authoritative server command each round.
+			   Do not carry map/default weapons across a round boundary. */
 			pm.survived = true;
-
-			std::unordered_map<entity_id, std::size_t> id_to_container_idx;
-
-			handle.for_each_contained_item_recursive(
-				[&](const auto& typed_item) {
-					const auto flavour_id = typed_item.get_flavour_id();
-
-					if (entity_flavour_id(flavour_id) == entity_flavour_id(in.rules.bomb_flavour)) {
-						return recursive_callback_result::CONTINUE_DONT_RECURSE;
-					}
-
-					const auto slot = typed_item.get_current_slot();
-					const auto container_id = slot.get_container().get_id();
-					const auto container_index = mapped_or_default(
-						id_to_container_idx, 
-						container_id, 
-						static_cast<std::size_t>(-1)
-					);
-					
-					if (container_index == static_cast<std::size_t>(-1)) {
-						//ensure_eq(handle.get_id(), container_id);
-					}
-
-					if (typed_item.template has<invariants::container>()) {
-						const auto new_idx = eq.items.size();
-						id_to_container_idx.try_emplace(typed_item.get_id(), new_idx);
-					}
-
-					const auto source_entity_id = typed_item.get_id();
-					const auto& item = typed_item.template get<components::item>();
-
-					items.push_back({ flavour_id, item.get_charges(), item.get_raw_component().owner_meta, container_index, slot.get_type(), source_entity_id, item.get_incoming_transfer_id() });
-
-					return recursive_callback_result::CONTINUE_AND_RECURSE;
-				}
-			);
 		}
 	}
 
@@ -1970,7 +1932,8 @@ uint32_t arena_mode::get_max_team_score(const const_input_type in) const {
 		return std::max(2u, overridden.value);
 	}
 
-	const auto max_team_score = std::max(2u, in.rules.max_team_score);
+	/* MD2 competitive matches use first-to-nine regardless of map-provided defaults. */
+	const auto max_team_score = 9u;
 
 	if (short_match) {
 		/* Browser players get a shortened match - roughly half the score. */
@@ -3390,16 +3353,14 @@ per_actual_faction<uint8_t> arena_mode::get_current_num_bots_per_faction() const
 
 void arena_mode::spawn_and_kick_bots(const input_type in, const logic_step step) {
 	static const std::vector<client_nickname_type> default_bot_names = {
-		client_nickname_type("امیرحسین"),
-		client_nickname_type("Parsa_77"),
-		client_nickname_type("سجاد_تهران"),
-		client_nickname_type("Kian_Pro"),
-		client_nickname_type("مهدی_سایه"),
-		client_nickname_type("Reza_VIP"),
-		client_nickname_type("آرش_کماندو"),
-		client_nickname_type("Ali_Gamer"),
-		client_nickname_type("نیما_شوتر"),
-		client_nickname_type("Sina_021")
+		client_nickname_type("امیرحسین"), client_nickname_type("Parsa_77"), client_nickname_type("سجاد_تهران"), client_nickname_type("Kian_Pro"), client_nickname_type("مهدی_سایه"), client_nickname_type("Reza_VIP"), client_nickname_type("آرش_کماندو"), client_nickname_type("Ali_Gamer"), client_nickname_type("نیما_شوتر"), client_nickname_type("Sina_021"),
+		client_nickname_type("آرمان"), client_nickname_type("پارسا"), client_nickname_type("کیان"), client_nickname_type("سامان"), client_nickname_type("بردیا"), client_nickname_type("اشکان"), client_nickname_type("ماهان"), client_nickname_type("شایان"), client_nickname_type("طاها"), client_nickname_type("عرفان"),
+		client_nickname_type("محمدرضا"), client_nickname_type("علی‌رضا"), client_nickname_type("امیرعلی"), client_nickname_type("مهراد"), client_nickname_type("رادین"), client_nickname_type("آبتین"), client_nickname_type("یاسین"), client_nickname_type("سپهر"), client_nickname_type("سینا"), client_nickname_type("نوید"),
+		client_nickname_type("پویا"), client_nickname_type("پرهام"), client_nickname_type("کسری"), client_nickname_type("ایلیا"), client_nickname_type("مبین"), client_nickname_type("نیما"), client_nickname_type("آریا"), client_nickname_type("پارسا_تهران"), client_nickname_type("سینا_اصفهان"), client_nickname_type("کیان_شیراز"),
+		client_nickname_type("امیر_تبریز"), client_nickname_type("رادین_رشت"), client_nickname_type("ماهان_کرج"), client_nickname_type("آرمان_مشهد"), client_nickname_type("نوید_اهواز"), client_nickname_type("سجاد_قم"), client_nickname_type("یاسین_یزد"), client_nickname_type("بردیا_کرمان"), client_nickname_type("اشکان_اراک"), client_nickname_type("طاها_سنندج"),
+		client_nickname_type("ShadowIR"), client_nickname_type("TehranWolf"), client_nickname_type("PersianFalcon"), client_nickname_type("CaspianFox"), client_nickname_type("Zagros"), client_nickname_type("DesertEagleIR"), client_nickname_type("NightRider"), client_nickname_type("BluePersian"), client_nickname_type("AriaStorm"), client_nickname_type("MehrSniper"),
+		client_nickname_type("KianRush"), client_nickname_type("SinaScout"), client_nickname_type("RadinV"), client_nickname_type("MahanX"), client_nickname_type("Parya"), client_nickname_type("Nika"), client_nickname_type("Yasmin"), client_nickname_type("Taraneh"), client_nickname_type("Roya"), client_nickname_type("Melika"),
+		client_nickname_type("نازنین"), client_nickname_type("هستی"), client_nickname_type("درسا"), client_nickname_type("یلدا"), client_nickname_type("آوا"), client_nickname_type("باران"), client_nickname_type("مهسا"), client_nickname_type("ترانه"), client_nickname_type("روژان"), client_nickname_type("نگار")
 	};
 	const auto& names = in.rules.bot_names.empty() ? default_bot_names : in.rules.bot_names;
 	std::vector<client_nickname_type> shuffled_bot_names(names.begin(), names.end());

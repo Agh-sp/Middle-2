@@ -112,74 +112,9 @@ bool arena_buy_menu_gui::escape() {
 }
 
 bool arena_buy_menu_gui::control(general_gui_intent_input in) {
-	using namespace augs::event;
-	using namespace augs::event::keys;
-
-	const auto ch = in.e.get_key_change();
-
-	if (ch == key_change::PRESSED) {
-		const auto key = in.e.get_key();
-
-		if (const auto it = mapped_or_nullptr(in.controls, key)) {
-			if (*it == general_gui_intent_type::BUY_MENU) {
-				key_opened = key;
-
-				if (show) {
-					escape();
-				}
-				else {
-					show = true;
-				}
-
-				return true;
-			}
-		}
-	}
-
-	if (!show) {
-		return false;
-	}
-	
-	static const auto m = make_hotkey_map();
-
-	const auto& c = in.common_input_state;
-
-	if (ch == key_change::PRESSED) {
-		const auto key = in.e.get_key();
-
-		if (current_menu == buy_menu_type::MAIN) {
-			if (!c.keys[key::LSHIFT]) {
-				if (const auto it = mapped_or_nullptr(m, key)) {
-					current_menu = *it;
-					return true;
-				}
-			}
-		}
-
-		if (const auto n = get_number(key)) {
-			if (c.keys[key::LSHIFT]) {
-				requested_replenishables.push_back(*n);
-				selected_replenishables.emplace(*n);
-			}
-			else {
-				requested_weapons.push_back(*n);
-				selected_weapons.emplace(*n);
-			}
-
-			return true;
-		}
-	}
-
-	if (ch == key_change::RELEASED) {
-		const auto key = in.e.get_key();
-
-		if (const auto n = get_number(key)) {
-			selected_weapons.erase(*n);
-			selected_replenishables.erase(*n);
-			return true;
-		}
-	}
-
+	/* Purchases are disabled in MD2 matches; inventory-backed equipment is authoritative. */
+	(void)in;
+	show = false;
 	return false;
 }
 

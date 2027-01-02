@@ -113,6 +113,9 @@ struct cmd_line_params {
 	std::optional<port_type> first_udp_command_port;
 	std::optional<port_type> server_list_port;
 	std::optional<port_type> server_port;
+	std::optional<int> bot_quota;
+	std::string server_map;
+	std::string server_name;
 
 	bool is_updater = false;
 	augs::path_type verified_archive;
@@ -258,6 +261,15 @@ struct cmd_line_params {
 			}
 			else if (a == "--server-port") {
 				server_port = std::atoi(get_next());
+			}
+			else if (a == "--map") {
+				server_map = get_next();
+			}
+			else if (a == "--server-name" || a == "--room-name") {
+				server_name = get_next();
+			}
+			else if (a == "--bots") {
+				bot_quota = std::clamp(std::atoi(get_next()), 0, 20);
 			}
 			else if (a == "--no-update-on-launch") {
 				no_update_on_launch = true;
